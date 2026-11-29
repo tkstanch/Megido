@@ -55,6 +55,8 @@ services:
   web:
     build: .
     container_name: megido-web
+    env_file:
+      - .env
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
@@ -88,6 +90,8 @@ services:
   celery:
     build: .
     container_name: megido-celery
+    env_file:
+      - .env
     command: celery -A megido_security worker --loglevel=info --concurrency=4
     volumes:
       - .:/app
