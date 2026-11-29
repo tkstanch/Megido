@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}SQL Attacker Pro{% endblock %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div class="max-w-full mx-auto p-4 space-y-4">
+
+<!-- PRO HEADER -->
+<div class="flex justify-between items-center bg-gradient-to-r from-slate-900 to-purple-900 p-6 rounded-xl text-white">
+  <div>
+    <h1 class="text-2xl font-bold flex gap-2">🛡️ SQL Injection Attacker - Professional Edition</h1>
+    <p class="text-sm opacity-70">sqlmap engine • OOB Collaborator • WAF Bypass • Union PoC • Multi-context detection</p>
+  </div>
+  <div class="flex gap-2">
+    <span class="px-3 py-1 bg-green-500 rounded-full text-xs">sqlmap 1.8.4</span>
+    <span class="px-3 py-1 bg-purple-500 rounded-full text-xs">Collaborator Active</span>
+  </div>
+</div>
+
+<!-- STATS - Industry Standard -->
+<div class="grid grid-cols-6 gap-3">
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border-l-4 border-blue-500"><div class="text-xs uppercase">Total Scans</div><div class="text-2xl font-bold">{{ total_tasks|default:0 }}</div><div class="text-xs text-green-600">↑ 12% this week</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border-l-4 border-yellow-500"><div class="text-xs uppercase">Queued</div><div class="text-2xl font-bold">{{ pending|default:0 }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border-l-4 border-blue-400"><div class="text-xs uppercase">Running</div><div class="text-2xl font-bold">{{ running|default:0 }}</div><div class="w-full bg-gray-200 h-1 mt-1"><div class="bg-blue-500 h-1" style="width:70%"></div></div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border-l-4 border-green-500"><div class="text-xs uppercase">Confirmed</div><div class="text-2xl font-bold">{{ vulnerable|default:0 }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border-l-4 border-red-500"><div class="text-xs uppercase">Critical (RCE)</div><div class="text-2xl font-bold">{{ critical|default:0 }}</div></div>
+  <div class="bg-white dark:bg-gray-800 p-4 rounded-lg border-l-4 border-purple-500"><div class="text-xs uppercase">Bounty Eligible</div><div class="text-2xl font-bold">${{ bounty|default:0 }}</div></div>
+</div>
+
+<!-- MAIN WORKSPACE - Split like Burp -->
+<div class="grid grid-cols-12 gap-4">
+  
+  <!-- LEFT: Target Config -->
+  <div class="col-span-3 bg-white dark:bg-gray-800 rounded-xl p-4 space-y-4 border">
+    <h3 class="font-bold">🎯 Target Configuration</h3>
+    <input type="text" placeholder="https://target.com/product.php?id=1" class="w-full p-2 border rounded font-mono text-sm" id="target-url">
+    
+    <div class="grid grid-cols-2 gap-2">
+      <select class="p-2 border rounded text-sm"><option>GET</option><option>POST</option><option>JSON</option><option>Cookie</option></select>
+      <select class="p-2 border rounded text-sm"><option>Level 1</option><option>Level 3</option><option>Level 5 (All params)</option></select>
+    </div>
+
+    <h4 class="font-semibold text-xs uppercase mt-4">Techniques BEUSTQ</h4>
+    <div class="grid grid-cols-2 gap-1 text-xs">
+      <label><input type="checkbox" checked> B Boolean</label>
+      <label><input type="checkbox" checked> E Error</label>
+      <label><input type="checkbox" checked> U Union</label>
+      <label><input type="checkbox"> S Stacked</label>
+      <label><input type="checkbox" checked> T Time</label>
+      <label><input type="checkbox"> Q Inline</label>
+    </div>
+
+    <h4 class="font-semibold text-xs uppercase mt-4">WAF Bypass Tamper</h4>
+    <select multiple class="w-full p-1 border rounded text-xs h-24">
+      <option>space2comment</option><option selected>randomcase</option><option>between</option><option>charencode</option><option>equaltolike</option><option>modsecurity bypass</option>
+    </select>
+
+    <h4 class="font-semibold text-xs uppercase mt-4">OOB Channel</h4>
+    <div class="flex items-center gap-2 text-xs"><input type="checkbox" checked id="oob-check"><label>Enable Collaborator OOB (you fixed!)</label></div>
+    <input type="text" id="collab-payload" readonly placeholder="Generate from Collaborator" class="w-full p-1 border rounded text-xs font-mono bg-gray-50">
+
+    <button onclick="createAttack()" class="w-full bg-purple-600 text-white p-2 rounded font-bold mt-4">▶️ Launch Professional Scan</button>
+  </div>
+
+  <!-- CENTER: Repeater + Log -->
+  <div class="col-span-6 space-y-4">
+    <div class="bg-white dark:bg-gray-800 rounded-xl border">
+      <div class="flex border-b text-xs">
+        <button class="p-2 px-4 bg-gray-100 font-bold">Request</button>
+        <button class="p-2 px-4">Response</button>
+        <button class="p-2 px-4">Payload Log</button>
+        <button class="p-2 px-4">Compare (Diff)</button>
+      </div>
+      <div class="p-3 font-mono text-xs bg-slate-900 text-green-400 h-64 overflow-auto">
+        GET /product.php?id=1' AND 1=1-- HTTP/1.1<br>
+        Host: target.com<br><br>
+        [Payload] 1' UNION SELECT 1,2,3--<br>
+        [Technique] Boolean-based blind<br>
+        [Result] 200 OK - TRUE reflection detected<br>
+        [Evidence] Response length: 1243 vs 1189 (Δ 54 bytes)<br>
+        <span class="text-yellow-400">[+] Parameter id appears injectable</span>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 border">
+      <h4 class="font-bold text-sm">📋 Recent Tasks - Live</h4>
+      <table class="w-full text-xs mt-2"><tr class="border-b"><th>Target</th><th>Technique</th><th>Status</th><th>DBMS</th></tr>
+      <tr><td>product.php?id=</td><td>Union</td><td><span class="bg-green-100 text-green-800 px-2 rounded">Vulnerable</span></td><td>MySQL 8.0</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- RIGHT: Schema Tree -->
+  <div class="col-span-3 bg-white dark:bg-gray-800 rounded-xl p-4 border">
+    <h3 class="font-bold">🗄️ Schema Enumeration</h3>
+    <div class="text-xs font-mono mt-3 space-y-1">
+      <div>▼ information_schema (76 tables)</div>
+      <div class="ml-4">▼ acuart</div>
+      <div class="ml-8">▼ users (4 cols)</div>
+      <div class="ml-12 text-blue-600">• id, username, password, email</div>
+      <div class="ml-8">▶ products</div>
+      <div class="ml-4 opacity-50">+ 3 more DBs...</div>
+    </div>
+    <div class="mt-4 space-y-2">
+      <button class="w-full text-xs p-2 border rounded">📥 Dump Table (CSV)</button>
+      <button class="w-full text-xs p-2 border rounded">💉 Open SQL Shell</button>
+      <button class="w-full text-xs p-2 bg-red-50 border-red-200 border rounded">🔥 Generate Union PoC</button>
+    </div>
+
+    <h4 class="font-bold text-xs mt-6 uppercase">Bounty Impact</h4>
+    <div class="bg-yellow-50 p-2 rounded text-xs mt-1">
+      CVSS 9.8 - Critical<br>
+      RCE Potential: Yes<br>
+      Est. Bounty: $1500-$3000
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+async function createAttack(){
+  const url = document.getElementById('target-url').value || 'https://target.com/?id=1';
+  const res = await fetch('/collaborator/api/collaborator/create/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vuln_id:url})});
+  const data = await res.json();
+  document.getElementById('collab-payload').value = data.payload_url;
+}
+</script>
+{% endblock %}

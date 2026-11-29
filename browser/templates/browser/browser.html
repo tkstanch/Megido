@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.browser-bar{display:flex; gap:8px; padding:10px; background:#f9fafb; border-bottom:1px solid #e5e7eb; align-items:center;}
+.browser-bar input{flex:1; padding:8px 12px; border:1px solid #d1d5db; border-radius:6px;}
+.btn{padding:7px 14px; border-radius:6px; border:none; cursor:pointer; font-weight:600; font-size:13px;}
+</style>
+<div>
+<div class="browser-bar">
+<input id="url" value="http://example.com" placeholder="https://target.com - logged to Proxy" onkeydown="if(event.key==&apos;Enter&apos;) go()">
+<button class="btn" onclick="go()" style="background:#7c3aed;color:white;">Go</button>
+<button class="btn" onclick="sendToRepeater()" style="background:#f59e0b;color:white; font-weight:bold;">→ Repeater</button>
+<button class="btn" onclick="window.open(&apos;/proxy/&apos;,&apos;_blank&apos;)" style="background:#10b981;color:white;">→ Proxy</button>
+</div>
+<div style="display:flex; height:85vh;">
+<iframe id="frame" src="http://example.com" style="flex:1; border:none; border-right:1px solid #e5e7eb;"></iframe>
+<div style="width:340px; background:#fff; overflow:auto; padding:10px;">
+<h4>Browser + Proxy</h4>
+<div style="font-size:12px; background:#f3f4f6; padding:8px; border-radius:6px;">Current: <span id="current-url">http://example.com</span><br>All browses logged to Proxy</div>
+<button class="btn" style="width:100%; background:#f59e0b;color:white; margin:10px 0;" onclick="sendToRepeater()">→ Send current page to Repeater</button>
+<h4>Recent Proxy Requests</h4>
+<div id="recent" style="font-size:11px;"></div>
+</div>
+</div>
+</div>
+<script>
+function go(){
+  let u=document.getElementById("url").value;
+  if(!u.startsWith("http")) u="https://"+u;
+  document.getElementById("frame").src=u;
+  document.getElementById("current-url").innerText=u;
+  fetch("/proxy/api/log/", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({method:"GET", url:u, host:new URL(u).host, request_headers:"User-Agent: Megido-Browser\\nReferer: "+u, request_body:"", status_code:200, response_headers:"", response_body:"Browsed from Megido Browser"})});
+}
+function sendToRepeater(){
+  let u=document.getElementById("url").value;
+  localStorage.setItem("megido_target_url", u);
+  window.open("/repeater/?url="+encodeURIComponent(u), "_blank");
+}
+async function loadRecent(){
+  try{
+    let r=await fetch("/proxy/api/list/");
+    let j=await r.json();
+    document.getElementById("recent").innerHTML=j.requests.slice(0,20).map(x=>`<div style="padding:5px; border-bottom:1px solid #f3f4f6; cursor:pointer;" onclick="setUrl(&apos;${x.url}&apos;)"><b>${x.method}</b> ${x.url.substring(0,60)}<br><span style="color:#f59e0b;">→ Repeater</span></div>`).join("") || "No requests";
+  }catch(e){}
+}
+function setUrl(u){ document.getElementById("url").value=u; go(); }
+setInterval(loadRecent, 2500); loadRecent();
+</script>
+{% endblock %}

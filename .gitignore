@@ -91,3 +91,35 @@ manipulator/payloads/__pycache__/
 .aider*
 
 .venv/
+
+# local junk - never commit
+*.bak
+*.bak_*
+*.bak2
+*.orig_*
+*.broken
+*.pcap
+*.pdf
+vault/
+notes/
+SINK
+SOURCE
+Send
+TRANSFORM
+Dockerfile.bak
+docker-compose.yml.bak
+LESSONS.md
+MEGIDO_RedTeam_Full.md
+VAULT_MEGIDO_FIRST_PIPELINE.*
+test_note.py
+fix_hosts.py
+fix_router.py
+*.bak*
+*.orig*
+*.mp4
+*.mov
+*.avi
+*.mkv
+uploads/
+__pycache__/
+*.pyc

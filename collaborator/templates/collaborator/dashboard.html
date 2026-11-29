@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div class="p-6 max-w-[1400px] mx-auto">
+  <div class="flex justify-between mb-6 items-center">
+    <div>
+      <h1 class="text-2xl font-bold">Collaborator <span class="text-orange-500">OOB</span> <span class="bg-green-100 text-green-700 text-[10px] px-2 py-1 rounded ml-2">FIXED</span></h1>
+      <p class="text-xs text-gray-500 mt-1">Burp Collaborator clone — DNS/HTTP OOB for Blind SQLi, XSS, SSRF</p>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="generatePayload()" class="bg-black text-white px-5 py-2.5 rounded-xl text-sm font-bold">+ Generate Payload</button>
+      <button onclick="loadServers()" class="border px-4 py-2.5 rounded-xl text-sm">Refresh</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-3 gap-6">
+    <div class="col-span-1 space-y-4">
+      <div class="border rounded-xl p-4 bg-white shadow-sm">
+        <h3 class="font-bold text-sm mb-2">GENERATE PAYLOAD</h3>
+        <div id="payloadBox" class="bg-gray-900 text-green-400 p-3 rounded-lg font-mono text-xs break-all mb-3">Click Generate Payload</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="navigator.clipboard.writeText(document.getElementById('payloadBox').innerText)" class="border rounded-lg py-2 text-xs font-bold">Copy</button>
+          <button onclick="generatePayload()" class="bg-orange-500 text-white rounded-lg py-2 text-xs font-bold">New</button>
+        </div>
+        <div id="pollInfo" class="mt-3 text-[10px] font-mono text-gray-500 bg-gray-50 p-2 rounded break-all"></div>
+      </div>
+
+      <div class="border rounded-xl p-4 bg-white shadow-sm">
+        <h3 class="font-bold text-sm mb-3">YOUR SERVERS</h3>
+        <div id="serversList" class="space-y-2 text-xs max-h-[300px] overflow-y-auto">Loading...</div>
+      </div>
+    </div>
+
+    <div class="col-span-2 border rounded-xl p-4 bg-white shadow-sm">
+      <div class="flex justify-between items-center mb-3">
+        <h3 id="interactions-title" class="font-bold text-sm">Interactions (0)</h3>
+        <button onclick="clearCurrent()" class="text-xs border px-3 py-1.5 rounded-lg">Clear</button>
+      </div>
+      <div id="interactions-container" class="space-y-2 max-h-[600px] overflow-y-auto text-xs">
+        <p class="text-gray-400 text-center py-20">No interactions yet.<br>Generate payload → use in SQL Attacker → wait for hit.</p>
+      </div>
+      <div id="hitsBox" class="mt-4"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentServerId = null;
+let currentToken = null;
+let lastPollTime = new Date().toISOString();
+let pollingInterval = null;
+
+async function generatePayload(){
+  const box = document.getElementById('payloadBox');
+  box.innerText = 'Generating...';
+  const res = await fetch('/collaborator/api/collaborator/create/');
+  const data = await res.json();
+  currentServerId = data.server_id || data.id;
+  currentToken = data.token;
+  box.innerText = data.payload || data.domain;
+  document.getElementById('pollInfo').innerHTML = `ID: ${data.server_id}<br>Poll: ${data.poll_url || '/collaborator/api/poll/'+data.server_id+'/'+data.token+'/'}<br>DNS: ${data.dns || data.domain}<br>HTTP: ${data.http || 'http://'+data.domain}`;
+  lastPollTime = new Date().toISOString();
+  loadServers();
+  startPolling();
+  // Old API polling
+  loadInteractions();
+}
+
+async function loadServers(){
+  try{
+    const res = await fetch('/collaborator/api/servers/');
+    const servers = await res.json();
+    const list = document.getElementById('serversList');
+    if(servers.length===0){ list.innerHTML = '<p class="text-gray-400">No servers yet</p>'; return; }
+    list.innerHTML = servers.reverse().map(s=>`
+      <div onclick="selectServer('${s.id || s.server_id}')" class="server-item border rounded-lg p-2.5 cursor-pointer hover:border-orange-400 ${ (s.id||s.server_id)===currentServerId?'border-green-500 bg-green-50':''}">
+        <div class="font-bold font-mono text-[11px] break-all">${s.payload || s.domain}</div>
+        <div class="text-[10px] text-gray-500">ID: ${s.id || s.server_id} | Hits: ${s.hits || 0}</div>
+      </div>
+    `).join('');
+  }catch(e){ console.error(e); }
+}
+
+function selectServer(id){
+  currentServerId = id;
+  loadInteractions();
+  loadServers();
+}
+
+async function loadInteractions(){
+  if(!currentServerId) return;
+  try{
+    const res = await fetch(`/collaborator/api/servers/${currentServerId}/interactions/`);
+    const interactions = await res.json();
+    document.getElementById('interactions-title').textContent = `Interactions (${interactions.length})`;
+    const container = document.getElementById('interactions-container');
+    if(interactions.length===0){ container.innerHTML = '<p class="text-gray-400 text-center py-10">No hits for this server yet</p>'; return; }
+    container.innerHTML = interactions.map(i=>`
+      <div class="interaction border rounded-lg p-3 bg-gray-50">
+        <div class="flex justify-between"><strong>${i.interaction_type || i.method} ${i.http_path || i.path || ''}</strong><span class="text-[10px] text-gray-500">${new Date(i.timestamp || i.time).toLocaleString()}</span></div>
+        <div class="text-[10px] text-gray-600 mt-1">Host: ${i.host || ''} | IP: ${i.source_ip || i.ip || ''} | Method: ${i.http_method || i.method || ''}</div>
+        ${i.http_path ? `<div class="mt-1 font-mono text-[11px]">Path: ${i.http_path}</div>`:''}
+      </div>
+    `).join('');
+  }catch(e){ console.error(e); }
+}
+
+function startPolling(){
+  if(pollingInterval) clearInterval(pollingInterval);
+  pollingInterval = setInterval(()=>{
+    if(currentServerId){ loadInteractions(); }
+    // Also poll new API
+    if(currentServerId && currentToken){
+      fetch(`/collaborator/api/poll/${currentServerId}/${currentToken}/`).then(r=>r.json()).then(d=>{
+        if(d.count>0){
+          document.getElementById('hitsBox').innerHTML = d.hits.map(h=>`<div class="text-[11px] font-mono border p-2 rounded bg-green-50 mt-1">${h.method} ${h.path} from ${h.ip} at ${h.time}</div>`).join('');
+        }
+      });
+    }
+  }, 3000);
+}
+
+async function clearCurrent(){
+  if(!currentServerId) return;
+  if(!confirm('Clear interactions?')) return;
+  await fetch(`/collaborator/api/servers/${currentServerId}/interactions/clear/`, {method:'DELETE'});
+  loadInteractions();
+}
+
+window.addEventListener('load', ()=>{
+  generatePayload();
+  loadServers();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div style="padding:20px;background:#f8fafc;min-height:100vh">
+<div style="background:#0f172a;color:#fff;padding:20px;border-radius:12px">
+<h1 style="margin:0;font-size:22px">Filter Analysis Lab</h1>
+<p style="margin:6px 0 0;color:#94a3b8;font-size:13px">Character probing | Encoding matrix | Fingerprint | Scanner integration ON</p>
+</div>
+
+<div style="display:grid;grid-template-columns:380px 1fr;gap:16px;margin-top:16px">
+
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
+<h3 style="font-size:12px;margin:0 0 12px 0">Target Configuration</h3>
+<form method="POST" action="/bypasser/api/analyze/">
+{% csrf_token %}
+<label style="font-size:11px;font-weight:700">Target URL</label>
+<input name="target_url" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px;font-size:12px" placeholder="https://target.com/search?q=FUZZ" required>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+<div><label style="font-size:11px">Method</label><select name="method" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px"><option>GET</option><option>POST</option></select></div>
+<div><label style="font-size:11px">Param</label><input name="param" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px" value="q"></div>
+</div>
+<div style="margin-top:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" checked name="encoding_matrix"><label style="font-size:12px;font-weight:600">Enable Encoding Matrix</label></div>
+<div style="margin-top:6px;display:flex;gap:6px;align-items:center"><input type="checkbox" checked name="scanner_auto"><label style="font-size:12px;font-weight:600">Auto-use in Scanner (recommended)</label></div>
+<button style="width:100%;background:#0f172a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:12px">Run Analysis</button>
+</form>
+
+<div style="margin-top:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px">
+<div style="font-size:11px;font-weight:700;color:#15803d">Scanner Integration Active</div>
+<div style="font-size:11px;color:#475569;margin-top:4px">Scanner module will call bypasser engine automatically when auto-bypass is ON. Config: scanner/bypasser_integration.py</div>
+</div>
+</div>
+
+<div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
+<h3 style="font-size:12px;margin:0 0 12px 0">Lab Report</h3>
+<div style="display:flex;gap:0;border-bottom:1px solid #e2e8f0">
+<div style="padding:10px 14px;font-size:13px;font-weight:600;color:#0f172a;border-bottom:2px solid #6366f1">Character Probe</div>
+<div style="padding:10px 14px;font-size:13px;color:#64748b">Encoding Matrix</div>
+<div style="padding:10px 14px;font-size:13px;color:#64748b">Fingerprint</div>
+</div>
+<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:12px">
+<tr style="color:#64748b;text-transform:uppercase"><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Char</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Status</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Method</th></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace">&lt; &gt;</td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:#fef2f2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:10px">Blocked</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">Will test encoded variants</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace">( )</td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:#fef2f2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:10px">Blocked</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">Will test alternates</td></tr>
+</table>
+<div style="margin-top:16px;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-family:monospace;font-size:11px">Engine flow:<br>1. fingerprint(target) -> profile<br>2. probe blocked chars<br>3. generate variants via encoding.py<br>4. scanner calls engine if auto=ON</div>
+</div>
+
+</div>
+</div>
+{% endblock %}

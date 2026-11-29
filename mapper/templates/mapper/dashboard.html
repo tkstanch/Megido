@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div style="padding:24px; max-width:1600px; margin:auto;">
+  <div style="background:linear-gradient(135deg,#1e1b4b,#4f46e5); color:white; border-radius:16px; padding:20px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+      <h1 style="font-size:22px; font-weight:900;">Attack Surface Mapper v2 - Secrets + WP + APIs</h1>
+      <p style="opacity:0.8; font-size:12px;">50 endpoints • 7 params • 30 JS → finds API keys, WP users, hidden APIs, dangerous sinks</p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <input id="targetInput" value="https://www.xpi.com.br" style="padding:10px 16px; border-radius:9999px; color:black; width:340px; font-weight:bold;">
+      <button onclick="startMap()" id="mapBtn" style="background:#fde68a; color:black; padding:10px 22px; border-radius:9999px; font-weight:900; border:2px solid black; cursor:pointer;">MAP TARGET v2</button>
+    </div>
+  </div>
+
+  <div id="priorityBox" style="display:none; background:#fef3c7; border:2px solid black; border-radius:16px; padding:16px; margin-bottom:16px;">
+    <h2 style="font-weight:900;">Where to Start First (P1=critical)</h2>
+    <div id="priorityList" style="margin-top:10px;"></div>
+  </div>
+
+  <div style="display:grid; grid-template-columns: 300px 1fr 320px; gap:16px;">
+    <div>
+      <div style="background:white; border:2px solid black; border-radius:16px; padding:14px; margin-bottom:14px;">
+        <h3 style="font-weight:900;">Tech Stack + WordPress</h3>
+        <div id="techStack" style="font-size:12px; margin-top:8px;">Not mapped</div>
+        <div id="wpInfo" style="font-size:11px; margin-top:10px; background:#f3f4f6; padding:8px; border-radius:8px;"></div>
+      </div>
+      <div style="background:#fee2e2; border:2px solid black; border-radius:16px; padding:14px; margin-bottom:14px;">
+        <h3 style="font-weight:900;">Secrets in JS (CRITICAL)</h3>
+        <div id="secrets" style="font-size:11px; margin-top:8px;">Not scanned</div>
+      </div>
+      <div style="background:white; border:2px solid black; border-radius:16px; padding:14px;">
+        <h3 style="font-weight:900;">Security Misconfig</h3>
+        <div id="secIssues" style="font-size:12px; margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div style="background:white; border:2px solid black; border-radius:16px; padding:14px; margin-bottom:14px;">
+        <h3 style="font-weight:900;">App Map - <span id="endpointCount">50</span> endpoints | <span id="paramCount">7</span> params | <span id="jsCount">30</span> JS | <span id="apiCount">0</span> APIs</h3>
+        <div id="endpointList" style="margin-top:10px; max-height:380px; overflow-y:auto; font-size:11px; font-family:monospace; background:#f9fafb; padding:10px; border-radius:10px;"></div>
+      </div>
+      <div style="background:#111827; color:#86efac; border:2px solid black; border-radius:16px; padding:14px;">
+        <h3 style="color:white; font-weight:900;">Dangerous Functions</h3>
+        <div id="dangerous" style="font-size:11px; margin-top:8px;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div style="background:white; border:2px solid black; border-radius:16px; padding:14px; margin-bottom:14px;">
+        <h3 style="font-weight:900;">Hidden APIs Found</h3>
+        <div id="apis" style="font-size:11px; margin-top:8px;">None yet</div>
+      </div>
+      <div style="background:white; border:2px solid black; border-radius:16px; padding:14px; margin-bottom:14px;">
+        <h3 style="font-weight:900;">Sensitive Files</h3>
+        <div id="sensitiveFiles" style="font-size:11px; margin-top:8px;"></div>
+      </div>
+      <div style="background:#e0e7ff; border:2px solid black; border-radius:16px; padding:14px;">
+        <h3 style="font-weight:900;">Pentest Checklist for this target</h3>
+        <div style="font-size:11px; margin-top:8px; line-height:1.6;">
+          <b>1. P1 Secrets:</b> If JWT/API key found in JS → use it to auth bypass<br>
+          <b>2. P2 WP Users:</b> /wp-json/wp/v2/users → get usernames → brute /wp-login.php<br>
+          <b>3. P3 APIs:</b> Test /api/ and /graphql for IDOR<br>
+          <b>4. P4 Params:</b> documentNumber → IDOR, XSS, SQLi in Repeater<br>
+          <b>5. P5 Missing CSP:</b> If XSS found, it will execute
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+async function startMap(){
+  const target = document.getElementById('targetInput').value;
+  const btn = document.getElementById('mapBtn');
+  if(!target) return;
+  btn.textContent='MAPPING v2...'; btn.disabled=true;
+  try{
+    const res = await fetch('/mapper/api/map/', {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''}, body: JSON.stringify({url: target})});
+    const data = await res.json();
+    if(data.error){ alert(data.error); return; }
+    document.getElementById('priorityBox').style.display='block';
+    document.getElementById('priorityList').innerHTML = (data.priority_queue||[]).map((p,i)=>`<div style="display:flex; gap:10px; background:white; border:1px solid black; border-radius:10px; padding:10px; margin-bottom:6px;"><div style="background:black; color:white; width:24px; height:24px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:11px;">${i+1}</div><div style="flex:1;"><b>${p.title}</b> <span style="background:black; color:white; padding:2px 6px; border-radius:10px; font-size:9px;">${p.type}</span><br><small style="opacity:0.7;">${p.reason}</small><br><code style="font-size:9px; word-break:break-all;">${p.url}</code></div><div style="font-weight:900;">P${p.priority}</div></div>`).join('') || 'No critical';
+    document.getElementById('techStack').innerHTML = (data.tech_stack||[]).map(t=>`<div style="display:flex; justify-content:space-between; border-bottom:1px solid #eee; padding:3px 0;"><span>${t.name}</span><span style="font-family:monospace; font-size:10px;">${t.version}</span></div>`).join('') || 'WP';
+    document.getElementById('wpInfo').innerHTML = `Version: <b>${data.wp_info?.version||'unknown'}</b><br>Users enum: <b>${data.wp_info?.users_found?'YES - P2!' : 'No'}</b><br>Plugins: ${(data.wp_info?.plugins||[]).slice(0,5).join(', ')||'none detected'}<br>Exposed: ${(data.wp_info?.exposed||[]).map(e=>e.url.split('/').pop()).join(', ')||'none'}`;
+    document.getElementById('secrets').innerHTML = (data.secrets||[]).map(s=>`<div style="background:#fff; border:1px solid #fca5a5; border-radius:8px; padding:6px; margin-bottom:6px;"><b style="color:#dc2626;">${s.type}</b><br><small>${s.file}</small><br><code style="font-size:9px; word-break:break-all; background:#fef2f2; padding:2px;">${s.value}</code></div>`).join('') || '<div style="color:green;">No secrets found in 30 JS files</div>';
+    document.getElementById('secIssues').innerHTML = (data.security_issues||[]).map(s=>`<div style="background:#fef3c7; border-radius:6px; padding:6px; margin-bottom:4px;"><b>${s.title}</b> - ${s.impact}</div>`).join('') || 'OK';
+    document.getElementById('endpointCount').textContent = (data.endpoints||[]).length;
+    document.getElementById('paramCount').textContent = (data.parameters||[]).length;
+    document.getElementById('jsCount').textContent = (data.js_files||[]).length;
+    document.getElementById('apiCount').textContent = (data.apis||[]).length;
+    document.getElementById('endpointList').innerHTML = (data.endpoints||[]).slice(0,60).map(e=>`<div>• ${e}</div>`).join('') + `<div style="margin-top:10px; border-top:1px solid #ddd; padding-top:6px;"><b>Params (${(data.parameters||[]).length}):</b> ${(data.parameters||[]).join(', ')}<br><b>JS (${(data.js_files||[]).length}):</b> ${(data.js_files||[]).slice(0,10).map(j=>j.split('/').pop()).join(', ')}</div>`;
+    document.getElementById('dangerous').innerHTML = (data.dangerous_functions||[]).map(d=>`<div style="background:#1f2937; border-radius:6px; padding:6px; margin-bottom:4px;"><b style="color:#f87171;">${d.type}</b> in ${d.file}</div>`).join('') || 'No eval/innerHTML sinks';
+    document.getElementById('apis').innerHTML = (data.apis||[]).map(a=>`<div style="background:#dbeafe; border-radius:6px; padding:6px; margin-bottom:4px;"><a href="${a.url}" target="_blank" style="font-weight:bold; word-break:break-all;">${a.url}</a><br><small>${a.status} - ${a.size} bytes</small></div>`).join('') || 'No hidden APIs - check /wp-json/ manually';
+    document.getElementById('sensitiveFiles').innerHTML = (data.sensitive_files||[]).map(f=>`<div style="background:#fef2f2; border-radius:6px; padding:6px; margin-bottom:4px;"><a href="${f.url}" target="_blank" style="font-weight:bold; font-size:10px; word-break:break-all;">${f.url}</a></div>`).join('') || 'None';
+  }catch(e){ alert(e.message); }
+  finally{ btn.textContent='MAP TARGET v2'; btn.disabled=false; }
+}
+</script>
+{% endblock %}
