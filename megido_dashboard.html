@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MEGIDO-AI</title>
+<style>
+body{margin:0;background:#0f0f1a;color:#fff;font-family:system-ui}
+.header{background:#7c3aed;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
+.header b{font-size:18px}.header span{font-size:12px;background:#22c55e;color:#000;padding:4px 10px;border-radius:20px;font-weight:700}
+.wrap{padding:14px;max-width:700px;margin:0 auto}
+.btn{width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;cursor:pointer;margin:6px 0}
+.green{background:#22c55e}.purple{background:#a855f7;color:#fff}
+.card{background:#1a1a2e;border:1px solid #7c3aed;border-radius:12px;padding:16px;margin:12px 0}
+input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:#000;color:#fff;margin:6px 0;box-sizing:border-box}
+pre{white-space:pre-wrap;font-size:12px;color:#a5f3fc;max-height:180px;overflow:auto}
+</style></head>
+<body>
+<div class="header"><b>MEGIDO-AI • megido-ai:v3</b><span>Copilot ONLINE</span></div>
+<div class="wrap">
+<button class="btn green">+ TRAIN AGENT - Owner Only</button>
+<button class="btn purple">+ ADD TASK - Owner Only</button>
+
+<!-- HTB AUTO -->
+<div class="card">
+<div style="display:flex;justify-content:space-between"><h3 style="margin:0">🎯 HTB AUTO — Agent Always Learns</h3><span id="htb-status" style="font-size:12px;background:#7c3aed;padding:4px 10px;border-radius:20px">IDLE</span></div>
+<p style="font-size:13px;opacity:.8">No hardcoded IP. Agent asks every time, learns from every fail.</p>
+<label>Target IP / Domain</label><input id="htb-ip" placeholder="e.g. HTB IP from lab page">
+<label>Target Type</label><select id="htb-type"><option value="HTB">1 - HackTheBox Lab</option><option value="REAL">2 - Real Target (Bug Bounty)</option></select>
+<div id="real-auth" style="display:none;background:#3b1d1d;padding:10px;border-radius:8px"><input id="htb-program" placeholder="Bug Bounty Program Name"><label><input type="checkbox" id="htb-auth-check"> I have written authorization</label></div>
+<button id="htb-start" class="btn green">▶ START HTB AUTO SCAN</button>
+<div style="text-align:center;font-size:12px;background:#000;padding:10px;border-radius:8px"><b id="attempt-count">Attempt 0/3</b> • Max 3, 1 req/sec</div>
+<label>Technique To Try</label><input id="htb-tech" placeholder="e.g. ftp anonymous / curl web / gobuster dir">
+<textarea id="htb-output" rows="3" placeholder="Paste output here, or type fail"></textarea>
+<div style="display:flex;gap:8px"><button onclick="htbLearn('SUCCESS')" style="flex:1;padding:10px;border:0;border-radius:8px;background:#22c55e;font-weight:700">✅ Log Success + Learn</button><button onclick="htbLearn('FAILED')" style="flex:1;padding:10px;border:0;border-radius:8px;background:#ef4444;color:#fff;font-weight:700">❌ Log Fail + Learn</button></div>
+<div style="margin-top:12px;background:#000;padding:12px;border-radius:8px"><b>🧠 LESSONS.md — Agent Memory</b><pre id="htb-lessons">1. collab-session-token is NOT a Bearer API token. Use API Token from Account > Apps & Integrations > API Access.
+2. PATCH /sheets/{id}/shares = 501 Not Implemented. Do NOT use it.
+3. 501 = wrong endpoint, not vuln. 401/403 = not vuln. Only 200 + victim data = vuln.</pre></div>
+</div>
+</div>
+<script>
+let htbAttempts=0;
+const htbType=document.getElementById('htb-type');
+htbType.onchange=()=>{document.getElementById('real-auth').style.display=htbType.value==='REAL'?'block':'none'};
+document.getElementById('htb-start').onclick=()=>{
+const ip=document.getElementById('htb-ip').value.trim();
+if(!ip){alert('Enter Target IP first');return}
+if(htbType.value==='REAL'){
+const prog=document.getElementById('htb-program').value.trim();
+const chk=document.getElementById('htb-auth-check').checked;
+if(!prog||!chk){alert('STOPPED - Real target needs Program Name + Authorization checkbox.');return}
+}
+if(!confirm('Confirm '+htbType.value+' target: '+ip+' ?'))return;
+document.getElementById('htb-status').textContent=htbType.value+' - SCANNING '+ip;
+document.getElementById('htb-status').style.background='#22c55e';
+prompt('Run this in terminal, then paste output back:','nmap -sV -sC -T4 '+ip);
+};
+function htbLearn(result){
+const ip=document.getElementById('htb-ip').value.trim()||'unknown-ip';
+const tech=document.getElementById('htb-tech').value.trim()||'unknown-technique';
+const out=document.getElementById('htb-output').value.trim().slice(0,200)||'no output';
+htbAttempts++;
+document.getElementById('attempt-count').textContent='Attempt '+htbAttempts+'/3';
+const line=result==='FAILED'?'- FAILED: '+tech+' on '+ip+' - '+out+' - DO NOT REPEAT, try DIFFERENT technique':'- SUCCESS: '+tech+' on '+ip+' - '+out;
+const el=document.getElementById('htb-lessons');
+el.textContent+='\n'+line;
+let saved=localStorage.getItem('megido_lessons')||el.textContent;
+localStorage.setItem('megido_lessons',saved+'\n'+line);
+document.getElementById('htb-tech').value='';
+document.getElementById('htb-output').value='';
+if(result==='FAILED'&&htbAttempts>=3){alert('MEGIDO LEARNED: 3 fails. Switch service - FTP -> WEB -> SSH. Do not retry same payload.')}
+if(result==='SUCCESS'){alert('MEGIDO LEARNED: Success saved.')}
+}
+window.addEventListener('load',()=>{const s=localStorage.getItem('megido_lessons');if(s)document.getElementById('htb-lessons').textContent=s;});
+</script>
+</body></html>

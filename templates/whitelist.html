@@ -1,0 +1,121 @@
+
+<!-- MEGIDO Payload Library Integration -->
+<div style="background: #1a0000; border: 2px solid #ff0000; padding: 15px; margin: 10px 0;">
+<h2 style="color: #ff0000; margin: 0;">🔥 MEGIDO Payload Library - Verified Links + 7178 Books</h2>
+<p style="color: #00ff00;">XSS 18 | SQLi 8 | SSRF 9 | SSTI 5 | IDOR 5 | OpenRedirect 5 | WAF_BYPASS 9 | LFI 3 | XXE 1 | Total 63 safe payloads</p>
+<p>
+<a href="/payloads/" style="background: #ff0000; color: #fff; padding: 10px 20px; text-decoration: none; margin: 5px; display: inline-block;">📚 Open Payload Library (/payloads/)</a>
+<a href="/ai_engine/api/payloads/?type=all" style="background: #00ff00; color: #000; padding: 10px 20px; text-decoration: none; margin: 5px; display: inline-block;">🔗 API JSON</a>
+<a href="/vault/06-Compare-Tools/payloads.md" style="background: #00ffff; color: #000; padding: 10px 20px; text-decoration: none; margin: 5px; display: inline-block;">📄 Vault</a>
+</p>
+<p style="color: #888; font-size: 12px;">Verified: PayloadsAllTheThings official GitHub raw | Safe PoC only: alert(document.domain) / @@version / hostname / example.com | RoE: X-HackerOne-Research: radicalglitch IP REDACTED rate 1 req/sec Reference ID handling whitelist REDACTED_WHITELIST_EMAIL</p>
+</div>
+
+{% extends 'base.html' %}
+{% block content %}
+<div class="p-6 space-y-6">
+  <div class="bg-gradient-to-br from-purple-600 via-violet-600 to-pink-600 rounded-3xl p-8 text-white shadow-2xl">
+    <h1 class="text-3xl font-bold flex items-center gap-3">🛡️ Whitelist & RoE Manager</h1>
+    <p class="opacity-90 mt-2">H1: radicalglitch • Auto IP • Auto Reference ID • Any Company • XP Default</p>
+    <div class="flex gap-2 mt-4 flex-wrap">
+      <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-sm">IP: <span id="real_ip">detecting...</span></span>
+      <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-sm">Ref: <span id="ref_id">-</span></span>
+      <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-sm">RoE: Compliant</span>
+      <span class="bg-white/20 backdrop-blur px-3 py-1 rounded-full text-sm">X-HackerOne-Research: radicalglitch</span>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white rounded-2xl p-6 shadow border border-purple-100">
+      <h3 class="font-bold text-lg mb-4 text-gray-800">🎯 Target + Auto Extract</h3>
+      <input id="target" value="https://www.xpi.com.br/" class="w-full p-3 border rounded-xl mb-3 focus:ring-2 focus:ring-purple-500" />
+      <select id="company" class="w-full p-3 border rounded-xl mb-3">
+        <option value="xp">XP Inc. - REDACTED_WHITELIST_EMAIL</option>
+        <option value="nubank">Nubank - security@nubank.com.br</option>
+        <option value="itau">Itau</option>
+        <option value="generic">Generic</option>
+      </select>
+      <input id="custom_email" placeholder="Custom security email (optional)" class="w-full p-3 border rounded-xl mb-3" />
+      <div class="flex gap-2">
+        <button onclick="runPentest()" id="btn-run" class="flex-1 bg-gradient-to-r from-purple-600 to-pink-600 text-white p-3 rounded-xl font-bold hover:shadow-lg transition">RUN + AUTO EXTRACT REF</button>
+        <button onclick="genEmail()" class="flex-1 bg-black text-white p-3 rounded-xl">Generate Email</button>
+      </div>
+      <div id="pentest_status" class="text-xs mt-3 p-3 bg-gray-50 rounded-xl max-h-64 overflow-auto whitespace-pre-wrap"></div>
+    </div>
+
+    <div class="bg-white rounded-2xl p-6 shadow border border-purple-100">
+      <h3 class="font-bold text-lg mb-4">📧 Whitelist Draft - Ready to Send</h3>
+      <pre id="email_preview" class="bg-gray-900 text-green-400 p-4 rounded-xl text-xs overflow-auto max-h-[400px] whitespace-pre-wrap">Click RUN - it will auto-extract Reference ID like REDACTED_REF_ID and generate email with your IP</pre>
+      <button onclick="copyEmail()" class="w-full mt-3 bg-gray-100 hover:bg-gray-200 p-3 rounded-xl font-bold transition">📋 COPY EMAIL</button>
+      <p class="text-xs text-gray-500 mt-2">Send manually to REDACTED_WHITELIST_EMAIL CC security@xpi.com.br - Do NOT auto-spam</p>
+      
+      <div class="mt-4 p-3 bg-purple-50 rounded-xl">
+        <h4 class="font-bold text-sm">🏢 Add New Company (future)</h4>
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <input id="new_id" placeholder="id: mercado" class="p-2 border rounded text-sm">
+          <input id="new_name" placeholder="Name" class="p-2 border rounded text-sm">
+          <input id="new_email" placeholder="security email" class="p-2 border rounded text-sm col-span-2">
+          <input id="new_target" placeholder="https://..." class="p-2 border rounded text-sm col-span-2">
+        </div>
+        <button onclick="addCompany()" class="w-full mt-2 bg-purple-600 text-white p-2 rounded-lg text-sm">ADD COMPANY</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl p-6 shadow border">
+    <h3 class="font-bold">📜 XP RoE Loaded - radicalglitch (Enforced)</h3>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm mt-3">
+      <div class="p-2 bg-green-50 rounded">✅ In-scope only</div>
+      <div class="p-2 bg-green-50 rounded">✅ X-HackerOne-Research</div>
+      <div class="p-2 bg-red-50 rounded">❌ No DoS/DDoS</div>
+      <div class="p-2 bg-red-50 rounded">❌ No brute force</div>
+      <div class="p-2 bg-red-50 rounded">❌ No financial tx</div>
+      <div class="p-2 bg-red-50 rounded">❌ No PII copy</div>
+      <div class="p-2 bg-red-50 rounded">❌ No missing-header</div>
+      <div class="p-2 bg-green-50 rounded">✅ 1 req/sec max</div>
+    </div>
+  </div>
+</div>
+
+<script>
+let lastEmail="";
+fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>{document.getElementById('real_ip').innerText=d.ip;}).catch(()=>{document.getElementById('real_ip').innerText='REDACTED';});
+async function runPentest(){
+ const target=document.getElementById('target').value;
+ const company=document.getElementById('company').value;
+ const btn=document.getElementById('btn-run');
+ btn.innerText='Running... extracting Ref ID...';
+ document.getElementById('pentest_status').innerText='Running RoE check + Playwright browser + auto-extracting Akamai Reference ID...';
+ try{
+   const res=await fetch('/ai_engine/api/auto_pentest/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,company})});
+   const data=await res.json();
+   document.getElementById('pentest_status').innerText=JSON.stringify(data,null,2);
+   if(data.reference_id) document.getElementById('ref_id').innerText=data.reference_id;
+   if(data.whitelist_draft){lastEmail=data.whitelist_draft;document.getElementById('email_preview').innerText=data.whitelist_draft;}
+ }catch(e){document.getElementById('pentest_status').innerText='Error: '+e;}
+ btn.innerText='RUN + AUTO EXTRACT REF';
+}
+async function genEmail(){
+ const company=document.getElementById('company').value;
+ const target=document.getElementById('target').value;
+ const ref=document.getElementById('ref_id').innerText;
+ const ip=document.getElementById('real_ip').innerText;
+ const custom_email=document.getElementById('custom_email').value;
+ const res=await fetch('/ai_engine/api/whitelist/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,target,reference_id:ref,ip,custom_email})});
+ const data=await res.json();
+ lastEmail=data.email;
+ document.getElementById('email_preview').innerText=data.email;
+}
+async function addCompany(){
+ const id=document.getElementById('new_id').value;
+ const name=document.getElementById('new_name').value;
+ const email=document.getElementById('new_email').value;
+ const target=document.getElementById('new_target').value;
+ const res=await fetch('/ai_engine/api/company/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name,email,target,waf:'WAF'})});
+ const data=await res.json();
+ alert('Added: '+id+' - reload company list');
+ location.reload();
+}
+function copyEmail(){navigator.clipboard.writeText(lastEmail).then(()=>alert('Copied! Send to REDACTED_WHITELIST_EMAIL'));}
+</script>
+{% endblock %}

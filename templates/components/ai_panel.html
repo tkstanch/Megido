@@ -1,0 +1,80 @@
+{% if user.is_superuser %}
+<div style="padding:8px 12px;text-align:right;background:rgba(0,0,0,0.15)">
+  <a href="/ai_engine/train/" style="background:#00ff88;color:#000;padding:8px 14px;font-weight:bold;text-decoration:none;border-radius:6px;font-size:13px">🧠 TRAIN AGENT - Owner Only</a>
+</div>
+<!-- HTB AUTO - Agent Always Learns - START -->
+<div id="htb-auto" style="margin:12px 0;padding:14px;border-radius:12px;background:#1a1a2e;border:1px solid #7c3aed;color:#fff">
+<h3 style="margin:0;font-size:15px">🎯 HTB AUTO — Agent Always Learns</h3>
+<input id="htb-ip" placeholder="Target IP - paste from HTB lab page" style="width:100%;padding:10px;border-radius:8px;background:#000;color:#fff;margin:6px 0;border:1px solid #444">
+<select id="htb-type" style="width:100%;padding:10px;border-radius:8px;background:#000;color:#fff;border:1px solid #444"><option value="HTB">1 - HackTheBox Lab</option><option value="REAL">2 - Real Target (Bug Bounty)</option></select>
+<div id="real-auth" style="display:none;background:#3b1d1d;padding:10px;border-radius:8px;margin:6px 0"><input id="htb-program" placeholder="Bug Bounty Program" style="width:100%;padding:8px;background:#000;color:#fff"><label style="font-size:13px"><input type="checkbox" id="htb-auth-check"> I have written authorization</label></div>
+<button id="htb-start" style="width:100%;padding:12px;background:#22c55e;font-weight:700;border:0;border-radius:8px;cursor:pointer;margin-top:6px">▶ START HTB AUTO SCAN</button>
+<p id="attempt-count" style="text-align:center;font-size:12px">Attempt 0/3 • Max 3, 1 req/sec</p>
+<input id="htb-tech" placeholder="Technique e.g. ftp anonymous" style="width:100%;padding:10px;background:#000;color:#fff;border-radius:8px;border:1px solid #444">
+<textarea id="htb-output" rows="2" placeholder="Paste output or type fail" style="width:100%;padding:10px;background:#000;color:#fff;border-radius:8px;border:1px solid #444"></textarea>
+<div style="display:flex;gap:8px;margin-top:8px"><button onclick="htbLearn('SUCCESS')" style="flex:1;padding:10px;background:#22c55e;border:0;border-radius:8px;font-weight:700">✅ Learn Success</button><button onclick="htbLearn('FAILED')" style="flex:1;padding:10px;background:#ef4444;color:#fff;border:0;border-radius:8px;font-weight:700">❌ Learn Fail</button></div>
+<pre id="htb-lessons" style="white-space:pre-wrap;color:#a5f3fc;font-size:11px;background:#000;padding:8px;border-radius:8px;max-height:120px;overflow:auto">1. collab-session-token is NOT Bearer token.
+2. PATCH /sheets/{id}/shares = 501. Do NOT use.
+3. 501 = wrong endpoint. Only 200 + victim data = vuln.</pre>
+</div>
+<script>
+let htbAttempts=0;
+document.getElementById('htb-type').onchange=function(){document.getElementById('real-auth').style.display=this.value==='REAL'?'block':'none'};
+document.getElementById('htb-start').onclick=function(){var ip=document.getElementById('htb-ip').value.trim();if(!ip){alert('Enter Target IP');return}if(document.getElementById('htb-type').value==='REAL'&&(!document.getElementById('htb-program').value||!document.getElementById('htb-auth-check').checked)){alert('STOPPED - Need Program + Authorization');return}prompt('Run in terminal:','nmap -sV -sC -T4 '+ip)};
+async function htbLearn(r){
+  var ip=document.getElementById('htb-ip').value.trim();
+  var t=document.getElementById('htb-tech').value.trim();
+  var o=document.getElementById('htb-output').value.slice(0,2000);
+  if(!ip){alert('Enter Target IP first - e.g. HTB IP from lab page');document.getElementById('htb-ip').focus();return;}
+  if(!t){alert('Enter Technique first - e.g. ftp anonymous, IDOR /download/0, cap_setuid python');document.getElementById('htb-tech').focus();return;}
+  htbAttempts++;document.getElementById('attempt-count').textContent='Attempt '+htbAttempts+'/3';
+  var line=r==='FAILED'?'- FAILED: '+t+' on '+ip+' - '+o+' - DO NOT REPEAT':'- SUCCESS: '+t+' on '+ip+' - '+o;
+  var el=document.getElementById('htb-lessons');el.textContent+='\n'+line;
+  localStorage.setItem('megido_lessons',el.textContent);
+  // SAVE TO MEGIDO BACKEND - this is what was missing. Same CSRF pattern as sendAI()
+  try{
+    var m=document.cookie.match('(^|;)\\s*csrftoken\\s*=\\s*([^;]+)');var csrf=m?m.pop():'';
+    var res=await fetch('/ai_engine/api/learn/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({technique:t,target:ip,output:o,lab:document.getElementById('htb-type')?.value||'HTB',success:r==='SUCCESS',status:r})});
+    var data=await res.json();
+    if(data.ok){el.textContent+='\n  -> SAVED to lessons.json: '+t;}
+    else{el.textContent+='\n  -> BACKEND ERROR: '+(data.error||'unknown');alert('Backend learn failed: '+(data.error||'check Django logs'));}
+  }catch(e){el.textContent+='\n  -> FETCH ERROR: '+e.message;alert('Learn NOT saved to Megido - backend /ai_engine/api/learn/ missing. Add backend patch below.');}
+  document.getElementById('htb-tech').value='';document.getElementById('htb-output').value='';
+  if(r==='FAILED'&&htbAttempts>=3)alert('MEGIDO LEARNED: 3 fails. Switch service.');
+}
+window.addEventListener('load',function(){var s=localStorage.getItem('megido_lessons');if(s)document.getElementById('htb-lessons').textContent=s;});
+</script>
+<!-- HTB AUTO - END -->
+
+{% endif %}
+
+<div id="megido-ai-panel" class="card mt-3 shadow-lg" style="border-left: 4px solid #7c3aed;">
+  <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(90deg,#7c3aed,#a78bfa); color:white;">
+    <span><i class="fas fa-robot"></i> MEGIDO-AI • {{ AI_MODEL }} • {{ vuln_type|default:"Copilot" }}</span>
+    <div><small class="badge bg-light text-dark">{{ AI_ENABLED|yesno:"ONLINE,OFFLINE" }}</small></div>
+  </div>
+  <div class="card-body">
+    <div id="ai-chat-log" style="max-height:320px; overflow-y:auto; font-size:13px; background:#0f0f0f; color:#e2e8f0; padding:12px; border-radius:8px; margin-bottom:10px;">
+      <div class="text-muted"><i class="fas fa-brain"></i> Hi, I am MEGIDO Agent. Paste a target to start. I will think across all your training, then give you the next exact command.</div>
+    </div>
+    <div class="input-group">
+      <input id="ai-input" type="text" class="form-control form-control-sm" placeholder="Ask AI..." onkeypress="if(event.key==='Enter') sendAI()">
+      <button class="btn btn-sm" style="background:#7c3aed;color:white;" onclick="sendAI()"><i class="fas fa-paper-plane"></i></button>
+    </div>
+  </div>
+</div>
+<script>
+function getCookie(n){let m=document.cookie.match('(^|;)\\s*'+n+'\\s*=\\s*([^;]+)');return m?m.pop():'';}
+async function sendAI(){
+  const i=document.getElementById('ai-input'), log=document.getElementById('ai-chat-log');
+  const q=i.value.trim(); if(!q) return;
+  log.innerHTML+=`<div style='margin:6px 0'><b style='color:#a78bfa'>You:</b> ${q}</div>`; i.value=''; log.scrollTop=9999;
+  log.innerHTML+=`<div id='ai-thinking' class='text-muted'><i class='fas fa-spinner fa-spin'></i> Thinking...</div>`;
+  try{
+    const r=await fetch('/ai_engine/api/ask/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({app: location.pathname.split('/')[1]||'scanner', question:q, vuln_type: '{{ vuln_type|default:"general" }}'})});
+    const d=await r.json(); document.getElementById('ai-thinking')?.remove();
+    log.innerHTML+=`<div style='margin:6px 0;border-left:2px solid #7c3aed;padding-left:8px'><b>MEGIDO-AI:</b> <span style='white-space:pre-wrap'>${d.answer}</span></div>`;
+  }catch(e){document.getElementById('ai-thinking')?.remove(); log.innerHTML+=`<div class='text-danger'>Error: ${e.message}</div>`;}
+  log.scrollTop=9999;
+}
+</script>

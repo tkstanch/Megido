@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div style="padding:16px; font-family:monospace;">
+<h2>Interceptor <span id="status">OFF</span> <span id="count">(0)</span></h2>
+<div style="display:flex; gap:8px; margin:12px 0;">
+<button id="toggle" onclick="toggle()" style="padding:8px 16px; background:#7c3aed;color:white; border:none; border-radius:6px;">Intercept OFF</button>
+<button onclick="forward()" style="padding:8px 16px; background:#10b981;color:white; border:none; border-radius:6px;">Forward</button>
+<button onclick="drop()" style="padding:8px 16px; background:#ef4444;color:white; border:none; border-radius:6px;">Drop</button>
+<button onclick="toRepeater()" style="padding:8px 16px; background:#f59e0b;color:white; border:none; border-radius:6px; font-weight:bold;">→ Repeater</button>
+</div>
+<div id="queue-info" style="padding:10px; background:#f3f4f6; border-radius:6px;">No intercepted requests</div>
+<pre id="raw" style="background:#0f172a; color:#e2e8f0; padding:12px; border-radius:6px; min-height:300px; white-space:pre-wrap; margin-top:10px;"></pre>
+<textarea id="edit" style="width:100%; height:180px; margin-top:10px; font-family:monospace; padding:10px;"></textarea>
+</div>
+<script>
+let current=null;
+async function load(){
+  let r=await fetch("/interceptor/api/queue/");
+  let j=await r.json();
+  document.getElementById("status").innerText=j.enabled?"ON":"OFF";
+  document.getElementById("toggle").innerText="Intercept: "+(j.enabled?"ON":"OFF");
+  document.getElementById("count").innerText="("+j.count+")";
+  if(j.queue.length==0){ document.getElementById("queue-info").innerText="No requests - enable intercept"; return; }
+  current=j.queue[0];
+  document.getElementById("queue-info").innerHTML="<b>"+current.method+" "+current.url+"</b>";
+  document.getElementById("raw").innerText=current.method+" "+current.url+"\\n"+(current.request_headers||"")+"\\n\\n"+(current.request_body||"");
+  document.getElementById("edit").value=document.getElementById("raw").innerText;
+}
+function toggle(){ fetch("/interceptor/api/toggle/", {method:"POST", headers:{"Content-Type":"application/json","X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}, body:"{}"}).then(load); }
+function forward(){ fetch("/interceptor/api/forward/", {method:"POST", headers:{"X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}}).then(load); }
+function drop(){ fetch("/interceptor/api/drop/", {method:"POST", headers:{"X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}}).then(load); }
+function toRepeater(){
+  if(!current) return;
+  localStorage.setItem("megido_target_url", current.url);
+  window.open("/repeater/?url="+encodeURIComponent(current.url), "_blank");
+}
+setInterval(load, 1500); load();
+</script>
+{% endblock %}

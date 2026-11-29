@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div class="p-6 max-w-7xl mx-auto">
+  <h1 class="text-2xl font-bold">🔌 App Management Dashboard</h1>
+  <p class="text-sm text-gray-500 mt-1">Total: {{total}} | Enabled: {{enabled}} | Disabled: {{disabled}} — Industry standard control plane</p>
+  
+  <div class="grid grid-cols-3 gap-4 my-6">
+    <div class="bg-white p-4 rounded-xl border shadow text-center"><div class="text-2xl font-bold">{{total}}</div><div class="text-xs text-gray-500">Total Apps</div></div>
+    <div class="bg-white p-4 rounded-xl border shadow text-center"><div class="text-2xl font-bold text-green-600">{{enabled}}</div><div class="text-xs text-gray-500">Enabled</div></div>
+    <div class="bg-white p-4 rounded-xl border shadow text-center"><div class="text-2xl font-bold text-red-600">{{disabled}}</div><div class="text-xs text-gray-500">Disabled</div></div>
+  </div>
+
+  {% if apps %}
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+    {% for app in apps %}
+    <div class="bg-white p-4 rounded-xl border-2 {% if app.is_enabled %}border-green-200 bg-green-50/50{% else %}border-red-200 bg-red-50/50{% endif %}" data-app-id="{{app.id}}">
+      <div class="flex justify-between items-start">
+        <div class="flex gap-3"><span class="text-2xl">{{app.icon}}</span><div><div class="font-bold flex gap-2">{{app.display_name}} {% if app.is_core %}<span class="text-[9px] bg-black text-white px-1.5 py-0.5 rounded">CORE</span>{% endif %}</div><div class="text-xs text-gray-600">{{app.description}}</div><div class="text-[10px] text-gray-400 mt-1">{{app.app_name}} • {{app.category}}</div></div></div>
+        <label class="relative inline-flex items-center cursor-pointer"><input type="checkbox" class="sr-only peer" {% if app.is_enabled %}checked{% endif %} {% if app.is_core %}disabled{% endif %} onchange="toggleApp({{app.id}}, this)"><div class="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-green-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div></label>
+      </div>
+      <div class="mt-3 flex gap-1 flex-wrap">{% for cap in app.get_capabilities_list %}<span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{{cap}}</span>{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bg-white p-10 rounded-xl border text-center"><h3>⚠️ No Apps Found</h3><p class="text-sm text-gray-500">Run: python manage.py populate_apps</p></div>
+  {% endif %}
+
+  <div class="bg-white mt-8 rounded-xl border p-4"><h3 class="font-bold text-sm mb-2">📜 Audit Trail</h3><table class="w-full text-xs"><thead class="text-gray-400"><tr><th class="text-left p-2">Time</th><th>App</th><th>User</th><th>Change</th></tr></thead><tbody>{% for log in logs %}<tr class="border-t"><td class="p-2">{{log.timestamp|date:"M d H:i:s"}}</td><td>{{log.app_config.display_name}}</td><td>{{log.user.username|default:"system"}}</td><td>{% if log.new_state %}<span class="text-green-600">ENABLED</span>{% else %}<span class="text-red-600">DISABLED</span>{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="p-4 text-center text-gray-400">No activity</td></tr>{% endfor %}</tbody></table></div>
+</div>
+<script>
+function getCookie(n){let v=null; if(document.cookie){for(let c of document.cookie.split(';')){c=c.trim(); if(c.startsWith(n+'=')){v=decodeURIComponent(c.substring(n.length+1)); break;}}} return v;}
+function toggleApp(id, cb){fetch(`/app-manager/api/apps/${id}/toggle/`,{method:'POST', headers:{'X-CSRFToken':getCookie('csrftoken'),'Content-Type':'application/json'}}).then(r=>r.json()).then(d=>{if(!d.success){alert(d.error); cb.checked=!cb.checked;}else location.reload();}).catch(e=>{alert(e); cb.checked=!cb.checked;});}
+</script>
+{% endblock %}

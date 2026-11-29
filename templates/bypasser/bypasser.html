@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Bypasser - Megido{% endblock %}
+{% block extra_style %}
+.glass-card { background: #111827; border: 1px solid #1f2937; border-radius: 16px; }
+.tech-card { background: #0e172a; border: 1px solid #1e293b; border-radius: 10px; transition: all .2s; }
+.tech-card:hover { border-color: #7c3aed; }
+.tech-card.active { border-color: #8b5cf6; background: linear-gradient(135deg, #1e1b4b 0%, #1e293b 100%); box-shadow: 0 0 20px rgba(139,92,246,0.2); }
+.status-200 { color: #10b981; background: rgba(16,185,129,0.1); }
+.status-403 { color: #ef4444; background: rgba(239,68,68,0.1); }
+.status-401 { color: #f59e0b; background: rgba(245,158,11,0.1); }
+{% endblock %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div class="min-h-screen -m-6 lg:-m-8 p-6 bg-[#080b12] text-slate-200">
+  <div class="flex justify-between items-start mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-white flex items-center gap-3">🚧 Bypasser <span class="text-xs font-normal bg-violet-600 px-2.5 py-1 rounded-full">PRO</span></h1>
+      <p class="text-sm text-slate-500 mt-1">403 Forbidden & WAF Bypass Tester — Industry Standard</p>
+    </div>
+    <div class="flex gap-2">
+      <button id="clearBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm">Clear</button>
+      <button id="startBtn" class="px-6 py-2.5 rounded-lg bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white text-sm font-semibold shadow-lg shadow-violet-900/30">▶ Start Probing</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-12 gap-6">
+    <div class="col-span-12 lg:col-span-4 space-y-4">
+      <div class="glass-card p-5">
+        <h3 class="font-semibold text-white text-sm mb-3">TARGET</h3>
+        <input id="targetUrl" placeholder="https://example.com/admin" class="w-full bg-[#0b1220] border border-slate-800 rounded-lg px-4 py-3 text-sm text-white focus:border-violet-600 focus:outline-none">
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <div><label class="text-[11px] text-slate-500">METHOD</label><select id="method" class="w-full mt-1 bg-[#0b1220] border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>GET</option><option>POST</option><option>HEAD</option></select></div>
+          <div><label class="text-[11px] text-slate-500">THREADS</label><select class="w-full mt-1 bg-[#0b1220] border border-slate-800 rounded-lg px-3 py-2 text-sm"><option>10</option><option>20</option><option>50</option></select></div>
+        </div>
+      </div>
+      <div class="glass-card p-5">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-semibold text-white text-sm">BYPASS TECHNIQUES</h3>
+          <span class="text-[11px] text-slate-500" id="techCount">4 selected</span>
+        </div>
+        <div class="space-y-2" id="techniques">
+          <label class="tech-card active flex items-center gap-3 p-3 cursor-pointer"><input type="checkbox" checked class="accent-violet-600"><div><div class="text-sm font-medium text-white">Path Normalization</div><div class="text-[11px] text-slate-500">/%2e/admin, /admin/., //admin//</div></div></label>
+          <label class="tech-card active flex items-center gap-3 p-3 cursor-pointer"><input type="checkbox" checked class="accent-violet-600"><div><div class="text-sm font-medium text-white">Verb Tampering</div><div class="text-[11px] text-slate-500">POST, HEAD, OPTIONS, TRACE</div></div></label>
+          <label class="tech-card active flex items-center gap-3 p-3 cursor-pointer"><input type="checkbox" checked class="accent-violet-600"><div><div class="text-sm font-medium text-white">Header Bypass</div><div class="text-[11px] text-slate-500">X-Original-URL, X-Rewrite-URL</div></div></label>
+          <label class="tech-card active flex items-center gap-3 p-3 cursor-pointer"><input type="checkbox" checked class="accent-violet-600"><div><div class="text-sm font-medium text-white">Protocol Bypass</div><div class="text-[11px] text-slate-500">http://%09, 0.0.0.0 bypass</div></div></label>
+        </div>
+      </div>
+    </div>
+    <div class="col-span-12 lg:col-span-8">
+      <div class="glass-card p-0 overflow-hidden min-h-[600px] flex flex-col">
+        <div class="flex justify-between items-center px-5 py-4 border-b border-slate-800">
+          <h3 class="font-semibold text-white text-sm">RESULTS <span class="ml-2 text-xs font-normal text-slate-500" id="resultCount">0 requests</span></h3>
+          <div class="flex gap-2 text-[11px]"><span class="px-2 py-1 rounded status-200">200 BYPASSED</span><span class="px-2 py-1 rounded status-403">403 Blocked</span></div>
+        </div>
+        <div class="flex-1 overflow-auto">
+          <table class="w-full text-sm">
+            <thead class="sticky top-0 bg-[#0b1220] text-[11px] text-slate-500 uppercase"><tr><th class="p-3 text-left">Technique</th><th class="text-left">Payload</th><th class="text-left">Status</th><th class="text-left">Length</th></tr></thead>
+            <tbody id="resultsBody" class="divide-y divide-slate-800/50">
+              <tr><td colspan="4" class="p-20 text-center text-slate-500 text-sm">Ready to probe — enter target and hit Start Probing</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_script %}
+<script>
+const updateCount = () => { const c = document.querySelectorAll('#techniques input:checked').length; document.getElementById('techCount').textContent = c + ' selected'; };
+document.querySelectorAll('#techniques input').forEach(i => {
+  i.addEventListener('change', () => { i.closest('.tech-card').classList.toggle('active', i.checked); updateCount(); });
+});
+document.getElementById('clearBtn').addEventListener('click', () => { document.getElementById('resultsBody').innerHTML = '<tr><td colspan="4" class="p-20 text-center text-slate-500">Cleared</td></tr>'; });
+document.getElementById('startBtn').addEventListener('click', () => {
+  const url = document.getElementById('targetUrl').value;
+  if(!url){ alert('Enter target URL'); return; }
+  fetch('/bypasser/api/probe/', { method: 'POST', headers: {'Content-Type':'application/json','X-CSRFToken':'{{ csrf_token }}'}, body: JSON.stringify({url}) })
+  .then(r=>r.json()).then(data=>{
+    const body = document.getElementById('resultsBody'); body.innerHTML='';
+    (data.results||[]).forEach(res=>{
+      const cls = res.status==200?'status-200':res.status==403?'status-403':'status-401';
+      body.innerHTML += '<tr class="hover:bg-slate-800/30"><td class="p-3 text-white">'+res.technique+'</td><td class="font-mono text-xs text-slate-400">'+res.payload+'</td><td><span class="px-2 py-1 rounded text-xs '+cls+'">'+res.status+'</span></td><td class="text-slate-500">'+res.length+'</td></tr>';
+    });
+  });
+});
+updateCount();
+</script>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div class="p-6 bg-[#0f172a] min-h-screen text-white">
+<a href="{% url 'forensics:dashboard' %}" class="text-sm text-gray-400">← Back</a>
+<h1 class="text-2xl font-bold mt-2">Search Artifacts - {{ q }}</h1>
+<form method="get" class="my-4"><input name="q" value="{{ q }}" placeholder="Search hash, filename, ip, registry, malware..." class="w-full bg-black/50 border border-gray-700 rounded-lg px-4 py-2"></form>
+{% for a in artifacts %}
+<div class="p-3 bg-[#1e293b] rounded-lg mb-2 border-l-2 {% if a.is_malicious %}border-red-500{% else %}border-blue-500{% endif %}"><div class="font-bold">{{ a.artifact_type }} - {{ a.name }}</div><pre class="text-xs text-gray-300 whitespace-pre-wrap">{{ a.value|truncatechars:300 }}</pre><div class="text-[10px] text-gray-500">{{ a.evidence.case.case_id }} • {{ a.created_at }}</div></div>
+{% empty %}<p class="text-gray-500">No results</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<style>
+.proxy-wrap{font-family:monospace; padding:16px;}
+.btn{padding:6px 12px; border-radius:6px; border:none; cursor:pointer; font-weight:600; font-size:12px;}
+table.proxy{width:100%; border-collapse:collapse; font-size:12px;}
+table.proxy th{position:sticky; top:0; background:#f3f4f6; padding:8px; border-bottom:2px solid #e5e7eb; text-align:left;}
+table.proxy td{padding:6px 8px; border-bottom:1px solid #f3f4f6; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+pre.raw{white-space:pre-wrap; word-break:break-all; font-size:11px; background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; min-height:150px;}
+</style>
+<div class="proxy-wrap">
+<h2>HTTP Proxy <span id="proxy-status" style="color:#10b981; font-size:14px;">● Running</span> <span style="font-size:13px;">Total: <b id="total-count">0</b></span></h2>
+<div style="display:flex; gap:8px; margin:12px 0;">
+<button class="btn" id="intercept-btn" onclick="toggleIntercept()" style="background:#7c3aed;color:white;">Intercept: OFF</button>
+<button class="btn" onclick="clearProxy()" style="background:#374151;color:white;">Clear</button>
+<button class="btn" onclick="sendSelectedToRepeater()" style="background:#f59e0b;color:white; font-weight:bold;">→ Send to Repeater</button>
+<button class="btn" onclick="sendSelectedToInterceptor()" style="background:#10b981;color:white;">→ Interceptor</button>
+</div>
+<div style="border:1px solid #e5e7eb; border-radius:8px; overflow:auto; max-height:40vh;">
+<table class="proxy"><thead><tr><th>#</th><th>Method</th><th>Host</th><th>URL</th><th>Status</th><th>Action</th></tr></thead><tbody id="proxy-body"><tr><td colspan=6 style="text-align:center;padding:30px;">Loading...</td></tr></tbody></table>
+</div>
+<div style="display:flex; gap:12px; margin-top:12px; height:45vh;">
+<div style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:10px; overflow:auto;"><b>Request</b> <span id="detail-url" style="font-size:11px; color:#6b7280;"></span><pre class="raw" id="detail-req">Select a request</pre></div>
+<div style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:10px; overflow:auto;"><b>Response</b> <button class="btn" style="background:#f59e0b;color:white; float:right;" onclick="sendSelectedToRepeater()">→ Repeater</button><pre class="raw" id="detail-res" style="background:#f8fafc; color:#0f172a;"></pre></div>
+</div>
+</div>
+<script>
+let selected=null, interceptOn=false;
+async function load(){
+  try{
+    let r=await fetch("/proxy/api/list/"); let j=await r.json();
+    document.getElementById("total-count").innerText=j.total;
+    let tbody=document.getElementById("proxy-body");
+    if(!j.requests || j.requests.length==0){ tbody.innerHTML="<tr><td colspan=6 style=text-align:center;padding:20px;>No requests yet. Use Browser tab -> Go to http://example.com</td></tr>"; return; }
+    tbody.innerHTML="";
+    j.requests.forEach(req=>{
+      let tr=document.createElement("tr"); tr.style.cursor="pointer";
+      tr.innerHTML=`<td>${req.id}</td><td>${req.method}</td><td>${req.host}</td><td title="${req.url}">${req.url.substring(0,100)}</td><td>${req.status_code||200}</td><td><button class="btn" style="background:#f59e0b;color:white;" onclick="sendToRepeaterId(${req.id}, event)">Repeater</button></td>`;
+      tr.onclick=()=>selectId(req.id); tbody.appendChild(tr);
+    });
+  }catch(e){}
+}
+async function selectId(id){
+  let r=await fetch("/proxy/api/detail/"+id+"/"); let j=await r.json(); selected=j;
+  document.getElementById("detail-url").innerText=j.method+" "+j.url;
+  document.getElementById("detail-req").innerText=j.method+" "+j.url+"\\n"+(j.request_headers||"")+"\\n\\n"+(j.request_body||"");
+  document.getElementById("detail-res").innerText="HTTP "+j.status_code+"\\n"+(j.response_headers||"")+"\\n\\n"+(j.response_body||"").substring(0,5000);
+}
+function sendToRepeaterId(id, ev){ if(ev) ev.stopPropagation(); selectId(id).then(()=>setTimeout(sendSelectedToRepeater,300)); }
+function sendSelectedToRepeater(){
+  if(!selected){ alert("Select request"); return; }
+  localStorage.setItem("megido_target_url", selected.url);
+  localStorage.setItem("megido_repeater_method", selected.method);
+  localStorage.setItem("megido_repeater_headers", selected.request_headers||"");
+  localStorage.setItem("megido_repeater_body", selected.request_body||"");
+  window.open("/repeater/?url="+encodeURIComponent(selected.url), "_blank");
+}
+function sendSelectedToInterceptor(){
+  if(!selected) return;
+  fetch("/interceptor/api/queue/", {method:"POST", headers:{"Content-Type":"application/json","X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}, body: JSON.stringify(selected)}).then(()=>{ alert("Sent to Interceptor"); window.location="/interceptor/"; });
+}
+function toggleIntercept(){
+  interceptOn=!interceptOn;
+  document.getElementById("intercept-btn").innerText="Intercept: "+(interceptOn?"ON":"OFF");
+  document.getElementById("intercept-btn").style.background=interceptOn?"#ef4444":"#7c3aed";
+  fetch("/interceptor/api/toggle/", {method:"POST", headers:{"Content-Type":"application/json","X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}, body: JSON.stringify({on: interceptOn})});
+}
+function clearProxy(){ fetch("/proxy/api/clear/", {method:"POST", headers:{"X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}}).then(load); }
+setInterval(load, 2000); load();
+</script>
+{% endblock %}

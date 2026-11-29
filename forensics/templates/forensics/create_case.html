@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block extra_style %}
+body { background: #080b12 !important; }
+.forensic-card { background: #111827; border: 1px solid #1f2937; border-radius: 12px; }
+.forensic-card-header { border-bottom: 1px solid #1f2937; padding: 14px 18px; }
+.forensic-input { background: #0b1220; border: 1px solid #233045; color: #e5e7eb; }
+.forensic-input:focus { border-color: #0ea5e9; outline: none; box-shadow: 0 0 0 2px rgba(14,165,233,0.2); }
+{% endblock %}
+{% block content %}
+{% include 'components/ai_panel.html' %}
+
+<div class="min-h-screen -m-6 lg:-m-8 p-6 bg-[#080b12] text-slate-200">
+
+  <h1 class="text-xl font-bold text-white mb-6">New Forensic Case</h1>
+  <div class="forensic-card p-6 max-w-xl">
+    <form method="post" class="space-y-4">{% csrf_token %}
+      <div><label class="text-xs text-slate-400">Title</label><input name="title" required class="forensic-input w-full rounded-lg px-4 py-2 mt-1"></div>
+      <div><label class="text-xs text-slate-400">Type</label><select name="case_type" class="forensic-input w-full rounded-lg px-4 py-2 mt-1"><option value="ransomware">Ransomware</option><option value="malware">Malware</option><option value="data_breach">Data Breach</option><option value="apt">APT</option></select></div>
+      <div><label class="text-xs text-slate-400">Description</label><textarea name="description" rows="3" class="forensic-input w-full rounded-lg px-4 py-2 mt-1"></textarea></div>
+      <button class="w-full bg-sky-600 text-white py-3 rounded-lg font-semibold">Create Case</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+/* MEGIDO FORENSICS PRO - DARK THEME FIX */
+body { background: #0a0e14 !important; color: #e1e7ef !important; }
+
+.card, .bg-white, [class*="bg-white"], .shadow, .rounded {
+  background: #141a26 !important;
+  color: #e1e7ef !important;
+  border: 1px solid #1e293b !important;
+}
+
+.text-gray-900, .text-black, .text-gray-800 {
+  color: #e1e7ef !important;
+}
+.text-gray-500, .text-gray-600, .text-gray-400 {
+  color: #94a3b8 !important;
+}
+
+/* Artifacts */
+.artifact-card {
+  background: #141a26 !important;
+  border-left: 4px solid #334155 !important;
+}
+.artifact-card.malicious {
+  border-left-color: #ef4444 !important;
+  background: #1a1214 !important;
+  box-shadow: 0 0 15px rgba(239,68,68,0.15) !important;
+}
+.artifact-card.yara_match {
+  border-left-color: #f59e0b !important;
+  background: #1a160e !important;
+}
+
+/* Buttons */
+.btn, button, .bg-blue-500, .bg-blue-600 {
+  background: #0ea5e9 !important;
+  color: white !important;
+  border: none !important;
+}
+.btn-danger, .bg-red-500, .bg-red-600 {
+  background: #dc2626 !important;
+}
+
+/* Inputs */
+input, textarea, select {
+  background: #0f172a !important;
+  color: #e1e7ef !important;
+  border: 1px solid #334155 !important;
+}
+
+/* Tables */
+table { background: #141a26 !important; }
+th { background: #0f172a !important; color: #94a3b8 !important; }
+td { border-color: #1e293b !important; }
+
+/* Timeline */
+.timeline { border-left: 2px solid #1e293b !important; }
+.timeline-event { background: #141a26 !important; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #0a0e14; }
+::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }

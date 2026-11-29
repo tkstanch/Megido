@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Scan Schedule Dark</title><style>
+body{background:#0f172a;color:white;margin:0;padding:14px;font-family:system-ui}
+.card{background:white;color:black;border:3px solid black;border-radius:12px;padding:14px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px} th,td{border:3px solid black;padding:8px;text-align:left;font-size:12px} th{background:black;color:white}
+</style></head><body>
+<div style="background:linear-gradient(135deg,#7c3aed,#4c1d95);padding:14px;border-radius:14px;border:3px solid #a78bfa;display:flex;justify-content:space-between;align-items:center;">
+<h1 style="margin:0;font-size:18px;">Scan Schedule - Dark Industry Standard</h1>
+<a href="/data-tracer/" style="background:white;color:#7c3aed;padding:8px 16px;border-radius:999px;text-decoration:none;font-weight:900;border:3px solid black;">Back to Tracer</a>
+</div>
+<div class="card">
+<h2 style="margin:0 0 10px 0;">Scheduled Scans - 3 Active</h2>
+<table>
+<tr><th>Target</th><th>Frequency</th><th>Type</th><th>Engines</th><th>Next Run</th><th>Status</th></tr>
+<tr><td><b>xpi.com.br</b></td><td>Daily 2 AM</td><td>IDOR + PII</td><td>15 Engines</td><td>Tomorrow 02:00</td><td><span style="background:#86efac;padding:2px 8px;border-radius:999px;font-weight:900;">Active</span></td></tr>
+<tr><td><b>api.xpi.com.br</b></td><td>Weekly Mon</td><td>API BOLA</td><td>API Security + JWT</td><td>Mon 03:00</td><td><span style="background:#fde68a;padding:2px 8px;border-radius:999px;font-weight:900;">Pending</span></td></tr>
+<tr><td><b>www.xpi.com.br</b></td><td>Hourly</td><td>Secrets Scan</td><td>TruffleHog + Creds</td><td>In 1 hour</td><td><span style="background:#86efac;padding:2px 8px;border-radius:999px;font-weight:900;">Active</span></td></tr>
+</table>
+<div style="margin-top:12px;display:flex;gap:8px;">
+<button style="background:black;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;">+ New Schedule</button>
+<button style="background:#d97706;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="location.href='/data-tracer/comparison/'">Compare Results</button>
+</div>
+</div>
+</body></html>
