@@ -123,3 +123,4 @@ fix_router.py
 uploads/
 __pycache__/
 *.pyc
+*.full
