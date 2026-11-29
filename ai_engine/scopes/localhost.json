@@ -1,0 +1,24 @@
+{
+  "program": "Local Lab",
+  "platform": "Local",
+  "mode": "FULL_EXPLOIT_ALLOWED",
+  "match": {
+    "domains": [
+      "localhost",
+      "127.0.0.1"
+    ],
+    "ports": [
+      3000,
+      80,
+      8080,
+      8888
+    ]
+  },
+  "allowed": [
+    "full_exploit"
+  ],
+  "forbidden": [],
+  "rules": {
+    "note": "Juice Shop / DVWA / your own apps"
+  }
+}

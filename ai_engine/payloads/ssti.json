@@ -1,0 +1,15 @@
+{
+  "type": "ssti",
+  "updated": "2026-11-02T00:57:59.488844",
+  "verified_source": "https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Server%20Side%20Template%20Injection/README.md",
+  "safe_payloads": [
+    "{{7*7}}",
+    "${7*7}",
+    "#{7*7}",
+    "{{config}}",
+    "{{self.__class__}}",
+    "{{7*'7'}}",
+    "{% set x=7*7 %}{{x}}"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}

