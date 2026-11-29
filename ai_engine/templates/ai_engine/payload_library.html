@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MEGIDO Payload Library - Verified Links + 7178 Books</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body { font-family: monospace; background: #0a0a0a; color: #00ff00; margin: 0; padding: 20px; }
+h1 { color: #ff0000; border-bottom: 2px solid #ff0000; }
+h2 { color: #00ffff; margin-top: 30px; }
+.payload-box { background: #111; border: 1px solid #333; padding: 10px; margin: 5px 0; word-break: break-all; }
+.safe { color: #00ff00; }
+.vuln-tab { display: inline-block; padding: 8px 15px; margin: 5px; background: #222; border: 1px solid #00ff00; cursor: pointer; }
+.vuln-tab.active { background: #00ff00; color: #000; }
+.header { background: #1a0000; padding: 15px; border: 1px solid #ff0000; margin-bottom: 20px; }
+button { background: #ff0000; color: #fff; border: none; padding: 10px 20px; cursor: pointer; margin: 5px; }
+button:hover { background: #ff3333; }
+a { color: #00ffff; }
+pre { background: #000; padding: 10px; overflow-x: auto; }
+</style>
+</head>
+<body>
+<div class="header">
+<h1>🔥 MEGIDO Payload Library - Verified Links + 7178 Books</h1>
+<p><strong>RoE:</strong> IP {{ roe.ip }} | Header {{ roe.header }} | Rate {{ roe.rate }} | Whitelist {{ roe.whitelist }}</p>
+<p><strong>Total:</strong> {{ total_types }} vuln types | {{ total_payloads }} safe payloads | Master: {{ master_path }}</p>
+<p><strong>Verified Sources:</strong> PayloadsAllTheThings (official GitHub raw) + SecLists + 7178 security books - All safe PoC only</p>
+<p><a href="/whitelist/">← Back to /whitelist/ Dashboard</a> | <a href="/ai_engine/api/payloads/?type=all">API JSON</a> | <a href="/vault/06-Compare-Tools/payloads.md">Vault MD</a></p>
+</div>
+
+<h2>🎯 Inject Payloads for Target</h2>
+<input type="text" id="target" value="https://www.xpi.com.br/" style="width: 400px; background: #000; color: #0f0; border: 1px solid #0f0; padding: 8px;">
+<select id="vuln" style="background: #000; color: #0f0; border: 1px solid #0f0; padding: 8px;">
+{% for vuln_type in payloads.keys %}
+<option value="{{ vuln_type }}">{{ vuln_type|upper }} ({{ payloads|length }})</option>
+{% endfor %}
+</select>
+<button onclick="inject()">Inject Verified Payloads</button>
+<button onclick="fetchPayloads()">🔄 Fetch from Verified Links</button>
+<pre id="injectResult">Select target and vuln type, then click Inject</pre>
+
+<h2>📚 Payload Tabs - Click to View</h2>
+<div id="tabs">
+{% for vuln_type, plist in payloads.items %}
+<span class="vuln-tab" onclick="showTab('{{ vuln_type }}')">{{ vuln_type|upper }} ({{ plist|length }})</span>
+{% endfor %}
+</div>
+
+{% for vuln_type, plist in payloads.items %}
+<div id="tab-{{ vuln_type }}" class="tab-content" style="display: {% if forloop.first %}block{% else %}none{% endif %};">
+<h2>{{ vuln_type|upper }} - {{ plist|length }} Safe Payloads - Verified: PayloadsAllTheThings + Books</h2>
+<p>Safe PoC only: alert(document.domain) / @@version / hostname / example.com / 2 test accounts | No destruction | RoE {{ roe.header }} IP {{ roe.ip }}</p>
+{% for p in plist %}
+<div class="payload-box"><span class="safe">✅</span> <code>{{ p }}</code> <button onclick="copyPayload('{{ p|escapejs }}')">Copy</button></div>
+{% endfor %}
+</div>
+{% endfor %}
+
+<script>
+function showTab(vuln) {
+  document.querySelectorAll('.tab-content').forEach(el => el.style.display='none');
+  document.getElementById('tab-'+vuln).style.display='block';
+  document.querySelectorAll('.vuln-tab').forEach(el => el.classList.remove('active'));
+  event.target.classList.add('active');
+}
+function inject() {
+  const target = document.getElementById('target').value;
+  const vuln = document.getElementById('vuln').value;
+  document.getElementById('injectResult').textContent = `Injecting ${vuln} payloads for ${target}...`;
+  fetch(`/ai_engine/api/payload_inject/?target=${encodeURIComponent(target)}&vuln=${vuln}`)
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('injectResult').textContent = JSON.stringify(data, null, 2).substring(0, 8000);
+    });
+}
+function fetchPayloads() {
+  document.getElementById('injectResult').textContent = 'Fetching from verified links (PayloadsAllTheThings)...';
+  fetch('/ai_engine/api/payloads/?type=all')
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('injectResult').textContent = `Fetched ${Object.keys(data).length} vuln types, total ${Object.values(data).flat().length} payloads from verified links`;
+      location.reload();
+    });
+}
+function copyPayload(text) {
+  navigator.clipboard.writeText(text);
+  alert('Copied: ' + text.substring(0, 50));
+}
+</script>
+
+<h2>📄 Vault Integration</h2>
+<pre>
+# Vault Notes with Payloads:
+- vault/06-Compare-Tools/payloads.md ({{ total_payloads }} payloads)
+- vault/02-Vulnerability/injection_xss.md
+- vault/02-Vulnerability/injection_sqli.md
+- vault/02-Vulnerability/injection_ssrf.md
+- vault/02-Vulnerability/injection_ssti.md
+- vault/02-Vulnerability/injection_idor.md
+- vault/02-Vulnerability/injection_openredirect.md
+- vault/02-Vulnerability/injection_waf_bypass.md
+- ai_engine/payloads/master_payloads.json
+- ai_engine/payloads/raw_verified/*.md (raw verified sources)
+</pre>
+
+<h2>🔐 Safe PoC Rules (RoE)</h2>
+<pre>
+- XSS: alert(document.domain) only, no document.cookie theft
+- SQLi: @@version only, no DROP/DELETE/UPDATE, no full DB dump
+- SSRF: hostname listing only, no IAM cred exfil, safe targets 127.0.0.1:80
+- IDOR: 2 test accounts YOU OWN ONLY, never real user data
+- Open Redirect: example.com safe domain only
+- Rate limit 1 req/sec, header X-HackerOne-Research: radicalglitch
+- WAF blocked? Extract Reference ID 0.xxx.1793492820.xxx -> draft REDACTED_WHITELIST_EMAIL
+- IP: REDACTED whitelisted
+</pre>
+</body>
+</html>

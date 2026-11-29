@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><title>Train Agent - Owner Only</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{font-family:monospace;background:#0a0a0a;color:#00ff88;padding:15px}.card{border:1px solid #00ff88;padding:15px;margin:10px 0;background:#111}input,button{padding:12px;margin:5px;background:#000;color:#00ff88;border:1px solid #00ff88;width:95%}button{cursor:pointer;background:#00ff88;color:#000;font-weight:bold}a{color:#00ff88}</style></head><body>
+<h1>🧠 Train Agent - Owner Only (admin)</h1>
+<p>Upload video / PDF / DOCX / TXT / HTML. Only superuser sees this. It goes into BookKnowledge, so <b>api/ask</b> uses it immediately.</p>
+<div class="card"><form method="post" enctype="multipart/form-data">{% csrf_token %}
+<input type="text" name="title" placeholder="Title (optional, defaults to filename)">
+<input type="file" name="file" required accept=".pdf,.txt,.md,.docx,.csv,.json,.html,.htm,.mp4,.mp3,.wav,.m4a,.webm,.mov,.mkv">
+<button>Upload & Train</button></form>
+{% for m in messages %}<p>{{ m }}</p>{% endfor %}</div>
+<div class="card"><h2>Recent Training Data (latest 50)</h2><ul>
+{% for d in docs %}<li>{{ d.title }} - {{ d.content|truncatechars:80 }} - <a href="{% url 'train_delete' d.pk %}">Delete all parts</a></li>
+{% empty %}<li>None yet</li>{% endfor %}</ul></div>
+<p><a href="/ai_engine/">← Back to Dashboard</a></p></body></html>

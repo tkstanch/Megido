@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html><head><title>MEGIDO - radicalglitch</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:monospace;background:#0a0a0a;color:#00ff88;padding:15px}
+.card{border:1px solid #00ff88;padding:15px;margin:10px 0;background:#111}
+input,select,button{padding:12px;margin:5px;background:#000;color:#00ff88;border:1px solid #00ff88;width:95%}
+button{cursor:pointer;background:#00ff88;color:#000;font-weight:bold}
+pre{white-space:pre-wrap;background:#000;padding:10px;border:1px solid #333;overflow:auto;max-height:400px}
+.badge{padding:3px 8px;background:#00ff88;color:#000}
+</style></head><body>
+<div style="padding:10px 15px;background:#000;text-align:right"><a href="/ai_engine/train/" style="background:#00ff88;color:#000;padding:10px 16px;font-weight:bold;text-decoration:none;border-radius:6px">🧠 TRAIN AGENT - Owner Only</a> <span style="color:#888;font-size:12px">admin only</span></div>
+<h1>🤖 MEGIDO AI - H1: radicalglitch</h1>
+<div class="card">
+<h3>🎯 Auto Pentest + Auto Ref ID + Auto IP</h3>
+<input id="target" value="https://www.xpi.com.br/">
+<select id="company"><option value="xp">XP Inc.</option><option value="nubank">Nubank</option><option value="generic">Generic</option></select>
+<input id="proxy" placeholder="Proxy optional">
+<button onclick="runPentest()">RUN AUTO PENTEST</button>
+<div id="pentest_result"><pre>Idle...</pre></div>
+</div>
+<div class="card">
+<h3>📧 Auto Whitelist Draft</h3>
+<p>IP: <span id="real_ip" class="badge">detecting...</span> | Ref: <span id="ref_id" class="badge">-</span></p>
+<input id="custom_email" placeholder="Custom security email">
+<button onclick="genWhitelist()">GENERATE WHITELIST EMAIL</button>
+<div id="whitelist_result"><pre>Click generate...</pre></div>
+<button onclick="copyEmail()">COPY EMAIL</button>
+</div>
+<div class="card">
+<h3>🏢 Add New Company</h3>
+<input id="new_id" placeholder="id e.g. mercado">
+<input id="new_name" placeholder="Name">
+<input id="new_email" placeholder="security email">
+<input id="new_target" placeholder="https://...">
+<button onclick="addCompany()">ADD COMPANY</button>
+<div id="company_result"><pre></pre></div>
+</div>
+<script>
+let lastEmail="";
+fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(d=>{
+ document.getElementById('real_ip').innerText=d.ip;
+}).catch(()=>{document.getElementById('real_ip').innerText='REDACTED'});
+async function runPentest(){
+ const target=document.getElementById('target').value;
+ const company=document.getElementById('company').value;
+ const proxy=document.getElementById('proxy').value;
+ document.getElementById('pentest_result').innerHTML='<pre>Running + extracting Ref ID...</pre>';
+ const res=await fetch('/ai_engine/api/auto_pentest/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target,company,proxy})});
+ const data=await res.json();
+ document.getElementById('pentest_result').innerHTML='<pre>'+JSON.stringify(data,null,2)+'</pre>';
+ if(data.reference_id) document.getElementById('ref_id').innerText=data.reference_id;
+ if(data.whitelist_draft){lastEmail=data.whitelist_draft;document.getElementById('whitelist_result').innerHTML='<pre>'+data.whitelist_draft+'</pre>';}
+}
+async function genWhitelist(){
+ const company=document.getElementById('company').value;
+ const target=document.getElementById('target').value;
+ const ref=document.getElementById('ref_id').innerText;
+ const ip=document.getElementById('real_ip').innerText;
+ const custom_email=document.getElementById('custom_email').value;
+ const res=await fetch('/ai_engine/api/whitelist/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({company,target,reference_id:ref,ip:ip,custom_email:custom_email})});
+ const data=await res.json();
+ lastEmail=data.email;
+ document.getElementById('whitelist_result').innerHTML='<pre>'+data.email+'</pre>';
+}
+async function addCompany(){
+ const id=document.getElementById('new_id').value;
+ const name=document.getElementById('new_name').value;
+ const email=document.getElementById('new_email').value;
+ const target=document.getElementById('new_target').value;
+ const res=await fetch('/ai_engine/api/company/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,name,email,target,waf:'WAF'})});
+ const data=await res.json();
+ document.getElementById('company_result').innerHTML='<pre>'+JSON.stringify(data,null,2)+'</pre>';
+ const sel=document.getElementById('company');const opt=document.createElement('option');opt.value=id;opt.text=name;sel.appendChild(opt);
+}
+function copyEmail(){navigator.clipboard.writeText(lastEmail).then(()=>alert('Copied - send to REDACTED_WHITELIST_EMAIL'));}
+</script>
+</body></html>
