@@ -1,113 +1,95 @@
-{% extends 'base.html' %}
-
-{% block title %}HTTP Proxy - Megido Security{% endblock %}
-
-{% block extra_style %}
-.request-list {
-    margin-top: 20px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    overflow: hidden;
-}
-.request-item {
-    padding: 15px;
-    border-bottom: 1px solid #ddd;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    cursor: pointer;
-    transition: background 0.2s;
-}
-.request-item:hover {
-    background: #f8f9fa;
-}
-.request-method {
-    font-weight: bold;
-    padding: 5px 10px;
-    border-radius: 3px;
-    color: white;
-}
-.method-GET { background: #28a745; }
-.method-POST { background: #007bff; }
-.method-PUT { background: #ffc107; color: #333; }
-.method-DELETE { background: #dc3545; }
-.status-code {
-    padding: 5px 10px;
-    border-radius: 3px;
-    font-weight: bold;
-}
-.status-2xx { background: #d4edda; color: #155724; }
-.status-3xx { background: #fff3cd; color: #856404; }
-.status-4xx { background: #f8d7da; color: #721c24; }
-.status-5xx { background: #d6d8db; color: #1b1e21; }
-{% endblock %}
-
+{% extends "base.html" %}
 {% block content %}
-<h2>HTTP Proxy</h2>
-<p>Monitor and analyze HTTP/HTTPS traffic passing through the proxy.</p>
+{% include 'components/ai_panel.html' %}
 
-<div class="info" style="margin: 20px 0;">
-    <p><strong>Proxy Status:</strong> <span id="proxy-status">Loading...</span></p>
-    <p><strong>Total Requests:</strong> <span id="total-requests">0</span></p>
+<div style="font-family:ui-monospace, monospace; padding:20px;">
+<h2 style="margin:0;">HTTP Proxy <span id="proxy-status" style="color:#10b981;">● Running</span> Total: <b id="total-count">0</b></h2>
+<p style="color:#6b7280; font-size:13px;">Monitor and analyze HTTP/HTTPS traffic passing through the proxy. Burp-like industry standard.</p>
+
+<div style="display:flex; gap:8px; margin:15px 0; flex-wrap:wrap;">
+<button id="intercept-btn" onclick="toggleIntercept()" style="padding:8px 14px; background:#7c3aed; color:white; border:none; border-radius:6px; font-weight:600;">Intercept: OFF</button>
+<button onclick="clearProxy()" style="padding:8px 14px; background:#374151; color:white; border:none; border-radius:6px;">Clear</button>
+<button onclick="sendSelectedToRepeater()" style="padding:8px 16px; background:#f59e0b; color:white; border:none; border-radius:6px; font-weight:bold;">→ Send to Repeater</button>
+<button onclick="sendSelectedToInterceptor()" style="padding:8px 14px; background:#10b981; color:white; border:none; border-radius:6px;">→ Send to Interceptor</button>
+<span style="font-size:12px; color:#6b7280; padding:8px;">Listener 0.0.0.0:8080 | Browser proxy 127.0.0.1:8080</span>
 </div>
 
-<div class="request-list" id="request-list">
-    <div style="padding: 20px; text-align: center; color: #666;">
-        Loading requests...
-    </div>
+<div style="border:1px solid #e5e7eb; border-radius:8px; overflow:auto; max-height:38vh;">
+<table style="width:100%; font-size:12px; border-collapse:collapse;">
+<thead style="position:sticky; top:0; background:#f3f4f6;">
+<tr><th style="padding:8px; text-align:left;">#</th><th style="padding:8px; text-align:left;">Method</th><th style="padding:8px; text-align:left;">Host</th><th style="padding:8px; text-align:left;">URL</th><th style="padding:8px;">Status</th><th style="padding:8px;">Length</th><th style="padding:8px;">Action</th></tr>
+</thead>
+<tbody id="proxy-body"><tr><td colspan=7 style="text-align:center; padding:30px; color:#6b7280;">Loading requests... If empty, go to Browser tab and browse.</td></tr></tbody>
+</table>
 </div>
-{% endblock %}
 
-{% block extra_script %}
+<div style="display:flex; gap:12px; margin-top:15px; height:50vh;">
+<div style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:10px; overflow:auto; display:flex; flex-direction:column;">
+<div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>Request</b><span id="detail-url" style="font-size:11px; color:#6b7280; max-width:65%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span></div>
+<pre id="detail-req" style="flex:1; background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; white-space:pre-wrap; word-break:break-all; font-size:11px; overflow:auto;">Select a request from table above</pre>
+</div>
+<div style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:10px; overflow:auto; display:flex; flex-direction:column;">
+<div style="display:flex; justify-content:space-between; margin-bottom:6px;"><b>Response</b><button onclick="sendSelectedToRepeater()" style="background:#f59e0b; color:white; border:none; padding:3px 10px; border-radius:4px; font-size:11px; font-weight:bold;">→ Repeater</button></div>
+<pre id="detail-res" style="flex:1; background:#f8fafc; color:#111; padding:10px; border-radius:6px; white-space:pre-wrap; word-break:break-all; font-size:11px; overflow:auto;"></pre>
+</div>
+</div>
+</div>
+
 <script>
-async function loadRequests() {
-    try {
-        const response = await MegidoErrorHandler.fetchWithRetry('/proxy/api/requests/', {
-            errorContext: 'Load proxy requests',
-            onRetry: (attempt, maxAttempts, delay) => {
-                document.getElementById('proxy-status').textContent = `Retrying (${attempt}/${maxAttempts})...`;
-            }
-        });
-        const requests = await response.json();
-        
-        document.getElementById('total-requests').textContent = requests.length;
-        document.getElementById('proxy-status').textContent = 'Active';
-        
-        const listDiv = document.getElementById('request-list');
-        if (requests.length === 0) {
-            listDiv.innerHTML = '<div style="padding: 20px; text-align: center; color: #666;">No requests captured yet</div>';
-            return;
-        }
-        
-        listDiv.innerHTML = requests.map(req => {
-            const statusClass = req.status_code ? 
-                `status-${Math.floor(req.status_code / 100)}xx` : '';
-            return `
-                <div class="request-item">
-                    <div>
-                        <span class="request-method method-${req.method}">${req.method}</span>
-                        <span style="margin-left: 10px;">${req.url}</span>
-                    </div>
-                    <div>
-                        ${req.status_code ? `<span class="status-code ${statusClass}">${req.status_code}</span>` : ''}
-                        <span style="margin-left: 10px; color: #666; font-size: 0.9em;">${new Date(req.timestamp).toLocaleString()}</span>
-                    </div>
-                </div>
-            `;
-        }).join('');
-    } catch (error) {
-        console.error('Error loading requests:', error);
-        document.getElementById('proxy-status').textContent = 'Error';
-        
-        // Show user-facing error notification
-        MegidoErrorHandler.showErrorNotification(error, {
-            title: 'Failed to Load Proxy Requests',
-            retryCallback: loadRequests
-        });
+let selected=null, interceptOn=false;
+async function load(){
+  try{
+    let r=await fetch("/proxy/api/list/"); let j=await r.json();
+    document.getElementById("proxy-status").innerText="● "+(j.status||"Running");
+    document.getElementById("proxy-status").style.color="#10b981";
+    document.getElementById("total-count").innerText=j.total;
+    let tbody=document.getElementById("proxy-body");
+    if(!j.requests || j.requests.length==0){
+      tbody.innerHTML="<tr><td colspan=7 style=text-align:center;padding:25px;color:#6b7280;>No requests yet.<br><br>1. Go to <a href='/browser/'>Browser tab</a> -> type http://example.com -> Go<br>2. Or set system proxy to 127.0.0.1:8080<br>3. Requests will appear here with Send to Repeater button</td></tr>";
+      return;
     }
+    tbody.innerHTML="";
+    j.requests.forEach(req=>{
+      let tr=document.createElement("tr");
+      tr.style.cursor="pointer"; tr.style.borderBottom="1px solid #f3f4f6";
+      tr.onmouseover=function(){this.style.background="#f9fafb"}; tr.onmouseout=function(){this.style.background="white"};
+      tr.innerHTML=`<td style="padding:6px 8px;">${req.id}</td><td style="padding:6px 8px;"><span style="background:${req.method=="POST"?"#fef3c7":"#dbeafe"}; padding:2px 6px; border-radius:3px; font-weight:600;">${req.method}</span></td><td style="padding:6px 8px;">${(req.host||"").substring(0,30)}</td><td style="padding:6px 8px; max-width:320px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${req.url}">${req.url}</td><td style="padding:6px 8px;">${req.status_code||200}</td><td style="padding:6px 8px;">${req.length||0}</td><td style="padding:6px 8px;"><button style="background:#f59e0b; color:white; border:none; padding:3px 10px; border-radius:4px; font-size:11px; font-weight:bold; cursor:pointer;" onclick="sendToRepeaterId(${req.id}, event)">Repeater</button></td>`;
+      tr.onclick=()=>selectId(req.id);
+      tbody.appendChild(tr);
+    });
+  }catch(e){ console.log("load error", e); }
 }
-
-loadRequests();
-setInterval(loadRequests, 5000); // Refresh every 5 seconds
+async function selectId(id){
+  try{
+    let r=await fetch("/proxy/api/detail/"+id+"/"); let j=await r.json(); selected=j;
+    document.getElementById("detail-url").innerText=j.method+" "+j.url;
+    document.getElementById("detail-req").innerText=j.method+" "+j.url+"\n"+(j.request_headers||"")+"\n\n"+(j.request_body||"");
+    document.getElementById("detail-res").innerText="HTTP "+j.status_code+"\n"+(j.response_headers||"")+"\n\n"+(j.response_body||"").substring(0,8000);
+  }catch(e){}
+}
+function sendToRepeaterId(id, ev){ if(ev) ev.stopPropagation(); selectId(id).then(()=>setTimeout(sendSelectedToRepeater,400)); }
+function sendSelectedToRepeater(){
+  if(!selected){ alert("Click a request in table first"); return; }
+  localStorage.setItem("megido_target_url", selected.url);
+  localStorage.setItem("megido_repeater_method", selected.method);
+  localStorage.setItem("megido_repeater_headers", selected.request_headers||"");
+  localStorage.setItem("megido_repeater_body", selected.request_body||"");
+  localStorage.setItem("megido_repeater_response", selected.response_body||"");
+  let url="/repeater/?url="+encodeURIComponent(selected.url)+"&method="+selected.method;
+  window.open(url, "_blank");
+}
+function sendSelectedToInterceptor(){
+  if(!selected){ alert("Select request first"); return; }
+  fetch("/interceptor/api/queue/", {method:"POST", headers:{"Content-Type":"application/json","X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}, body: JSON.stringify(selected)}).then(()=>{ alert("Sent to Interceptor"); window.location="/interceptor/"; });
+}
+function toggleIntercept(){
+  interceptOn=!interceptOn;
+  let btn=document.getElementById("intercept-btn");
+  btn.innerText="Intercept: "+(interceptOn?"ON":"OFF");
+  btn.style.background=interceptOn?"#ef4444":"#7c3aed";
+  fetch("/interceptor/api/toggle/", {method:"POST", headers:{"Content-Type":"application/json","X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}, body: JSON.stringify({on: interceptOn})});
+}
+function clearProxy(){ fetch("/proxy/api/clear/", {method:"POST", headers:{"X-CSRFToken": (document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||""}}).then(load); }
+setInterval(load, 2000); load();
 </script>
 {% endblock %}

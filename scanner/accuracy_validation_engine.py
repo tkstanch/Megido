@@ -617,3 +617,75 @@ class MultiStageValidator:
             'average_consensus': avg_consensus,
             'ground_truth_size': len(self.ground_truth.verified_vulns) + len(self.ground_truth.verified_fps)
         }
+
+# --- PRACTICAL PATCH FOR MEGIDO ---
+class PracticalValidator:
+    """Real-world validator that plugs into your existing engine"""
+    INFO_KEYWORDS = ["google translate", "waf detected", "cloudflare", "domain-melding", "access-control-allow"]
+
+    def validate_finding(self, finding: dict) -> ValidationReport:
+        evidences = []
+        passed = []
+        failed = []
+        finding_id = str(finding.get('id', 'temp'))
+
+        # Stage 1: Filter info-noise (your screenshot is full of this)
+        desc = (finding.get('description') or finding.get('name') or '').lower()
+        if any(k in desc for k in self.INFO_KEYWORDS):
+            finding['severity'] = 'info'
+            finding['confidence_score'] = 15
+            finding['false_positive'] = True
+            # Still keep but as info
+            failed.append(ValidationStage.INITIAL)
+            evidences.append(ValidationEvidence(
+                stage=ValidationStage.INITIAL,
+                method="info_filter",
+                confidence=0.95,
+                evidence={"reason": "Informational exposure, not exploitable vuln"}
+            ))
+        else:
+            passed.append(ValidationStage.INITIAL)
+
+        # Stage 2: Evidence must exist
+        has_evidence = bool(finding.get('evidence') or finding.get('payload') or finding.get('proof'))
+        if has_evidence:
+            passed.append(ValidationStage.CROSS_CHECK)
+            evidences.append(ValidationEvidence(
+                stage=ValidationStage.CROSS_CHECK,
+                method="evidence_present",
+                confidence=0.8,
+                evidence={"evidence_len": len(str(finding.get('evidence','')))}
+            ))
+        else:
+            failed.append(ValidationStage.CROSS_CHECK)
+
+        # Stage 3: Parameter must be identified
+        if finding.get('parameter') or finding.get('param'):
+            passed.append(ValidationStage.STATISTICAL)
+            finding['exploitable'] = True
+        else:
+            finding['exploitable'] = False
+            failed.append(ValidationStage.STATISTICAL)
+
+        final_conf = 90 if len(passed) >= 3 else 65 if len(passed) == 2 else 30
+        result = ValidationResult.VERIFIED if final_conf >= 60 else ValidationResult.REJECTED
+
+        report = ValidationReport(
+            finding_id=finding_id,
+            final_result=result,
+            final_confidence=final_conf,
+            stages_passed=passed,
+            stages_failed=failed,
+            evidence=evidences,
+            statistical_metrics={"passed": len(passed), "failed": len(failed)},
+            consensus_score=final_conf/100,
+            ground_truth_match=None,
+            recommendations=["Add parameter"] if not has_evidence else []
+        )
+
+        # Attach to finding for UI
+        finding['confidence_score'] = final_conf
+        finding['confidence'] = 'high' if final_conf >= 80 else 'medium' if final_conf >= 50 else 'low'
+        finding['validation_report'] = report.to_dict()
+
+        return report

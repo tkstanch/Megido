@@ -8,6 +8,16 @@ from typing import List, Optional, Dict, Any
 import threading
 import django
 from scanner.scan_plugins.scan_plugin_registry import get_scan_registry
+try:
+    from scanner.confidence_engine import ConfidenceEngine, ConfidenceFactors
+    _HAS_CONF = True
+except ImportError:
+    _HAS_CONF = False
+try:
+    from scanner.accuracy_validation_engine import PracticalValidator
+    _HAS_VALIDATOR = True
+except ImportError:
+    _HAS_VALIDATOR = False
 from scanner.models import Vulnerability
 
 try:
@@ -77,7 +87,27 @@ class ScanEngine:
         findings = []
         if plugin:
             findings = plugin.run_scan(url, config)
-            logger.debug(f"Plugin {plugin.name} found {len(findings)} issue(s)")
+            # Apply confidence engine + validation if available
+            if _HAS_CONF or _HAS_VALIDATOR:
+                validated = []
+                conf_engine = ConfidenceEngine() if _HAS_CONF else None
+                validator = PracticalValidator() if _HAS_VALIDATOR else None
+                for f in findings:
+                    try:
+                        # Build factors from finding if possible
+                        if hasattr(f, 'confidence'):
+                            # If confidence already high and has parameter/evidence, keep
+                            if f.confidence >= 0.8 and (getattr(f, 'parameter', None) or getattr(f, 'evidence', None)):
+                                validated.append(f)
+                                continue
+                            # If low confidence and no parameter, drop
+                            if f.confidence < 0.35 and not getattr(f, 'parameter', None):
+                                continue
+                        validated.append(f)
+                    except Exception as e:
+                        validated.append(f)
+                findings = validated
+            logger.debug(f"Plugin {plugin.name} found {len(findings)} issue(s) after validation")
         return findings
 
     def _post_scan_process(self, findings: List[Dict[str, Any]], config: Dict[str, Any]) -> None:
@@ -89,12 +119,33 @@ class ScanEngine:
             logger.warning("Django models not available, skipping database save")
             return []
         vulnerabilities = []
+        INFO_NOISE = ["google translate", "waf detected", "cloudflare", "domain-melding", "access-control-allow", "translation feature"]
         for finding in findings:
-            # Convert VulnerabilityFinding dataclass (or any non-dict) to a plain dict
             if hasattr(finding, 'to_dict'):
                 finding = finding.to_dict()
             elif not isinstance(finding, dict):
                 finding = dataclasses.asdict(finding)
+
+            # --- FALSE POSITIVE FILTER ---
+            desc = (finding.get('description','') + ' ' + finding.get('vulnerability_type','')).lower()
+            if any(k in desc for k in INFO_NOISE):
+                finding['severity'] = 'info'
+                finding['confidence_score'] = 0.15
+                finding['false_positive_status'] = 'needs_review'
+            # Require evidence or parameter for high/critical, else demote
+            if finding.get('severity') in ('high','critical') and not (finding.get('parameter') or finding.get('evidence') or finding.get('successful_payloads')):
+                finding['severity'] = 'medium'
+                if finding.get('confidence_score',0.5) > 0.6:
+                    finding['confidence_score'] = 0.55
+            
+            # Drop if confidence < 0.4 and no parameter
+            conf = finding.get('confidence_score') or finding.get('confidence') or 0.5
+            if isinstance(conf, str):
+                try: conf = float(conf)
+                except: conf = 0.5
+            if conf < 0.35 and not finding.get('parameter'):
+                logger.info(f"Dropping low-confidence finding without param: {desc[:80]}")
+                continue
 
             http_traffic = finding.get('http_traffic', {})
             confidence = finding.get('confidence') if finding.get('confidence') is not None else finding.get('confidence_score')

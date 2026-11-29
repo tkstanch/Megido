@@ -1,186 +1,170 @@
 {% extends "base.html" %}
-{% load static %}
-{% block title %}Case {{ case.case_number }} - Digital Forensics - Megido Security{% endblock %}
+{% block extra_style %}
+body { background: #0f172a !important; }
+.scan-pulse { animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.5} }
+{% endblock %}
 {% block content %}
-<div class="container mx-auto px-4 py-8">
-  <div class="max-w-6xl mx-auto">
-    <div class="mb-6">
-      <a href="{% url 'forensics:case_list' %}" class="text-blue-600 hover:text-blue-800 inline-flex items-center mb-2">
-        <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-        Back to Cases
-      </a>
-      <div class="flex items-start justify-between">
+{% include 'components/ai_panel.html' %}
+
+<div class="p-6 bg-[#0f172a] min-h-screen text-white -m-6 lg:-m-8">
+  <div class="p-6">
+    <a href="{% url 'forensics:dashboard' %}" class="text-sm text-gray-400 hover:text-white">← Back to Forensics</a>
+    
+    <div class="flex justify-between items-start mt-3">
+      <div>
+        <h1 class="text-2xl font-bold">{{ case.case_id }} - {{ case.title }} <span class="text-xs bg-purple-600 px-2 py-1 rounded ml-2">{{ case.get_case_type_display }}</span></h1>
+        <p class="text-xs text-gray-400 mt-1">Created: {{ case.created_at }} • Status: {{ case.status|default:"open" }}</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="{% url 'forensics:upload_evidence' case.case_id %}" class="bg-blue-600 hover:bg-blue-500 px-4 py-2 rounded-lg text-sm font-semibold">+ Add Evidence</a>
+        <a href="{% url 'forensics:generate_report' case.case_id %}" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded-lg text-sm">Generate Report</a>
+      </div>
+    </div>
+
+    <!-- LIVE STATUS BANNER - THIS WAS MISSING -->
+    <div id="liveStatus" class="mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-3 w-3 bg-amber-400 rounded-full scan-pulse"></div>
         <div>
-          <h1 class="text-3xl font-bold text-gray-900">{{ case.case_number }}</h1>
-          <p class="text-xl text-gray-600 mt-1">{{ case.title }}</p>
-        </div>
-        <div class="flex gap-2">
-          <a href="{% url 'forensics:report_generate' case.pk %}?format=html" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm">Generate Report</a>
-          <a href="{% url 'forensics:report_generate' case.pk %}?format=json" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm">JSON Report</a>
+          <div class="text-sm font-bold text-amber-300" id="statusTitle">Ready - No active scans</div>
+          <div class="text-xs text-amber-200/70" id="statusDesc">Upload evidence to start ClamAV + YARA scan. Timeline will update live.</div>
         </div>
       </div>
+      <div class="text-xs text-gray-400" id="statusTime">Live • Auto-refresh 5s</div>
     </div>
-    {% if messages %}{% for message in messages %}<div class="mb-4 p-4 rounded {% if message.tags == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
-    <!-- Case Info -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-      <div class="bg-white rounded-lg shadow-md p-4">
-        <dt class="text-xs font-medium text-gray-500 uppercase">Status</dt>
-        <dd class="mt-1"><span class="px-2 py-1 text-sm rounded-full {% if case.status == 'open' %}bg-green-100 text-green-800{% elif case.status == 'active' %}bg-blue-100 text-blue-800{% else %}bg-gray-100 text-gray-800{% endif %}">{{ case.get_status_display }}</span></dd>
-      </div>
-      <div class="bg-white rounded-lg shadow-md p-4">
-        <dt class="text-xs font-medium text-gray-500 uppercase">Classification</dt>
-        <dd class="mt-1 text-sm font-medium text-gray-900">{{ case.get_classification_display }}</dd>
-      </div>
-      <div class="bg-white rounded-lg shadow-md p-4">
-        <dt class="text-xs font-medium text-gray-500 uppercase">Created</dt>
-        <dd class="mt-1 text-sm text-gray-900">{{ case.created_at|date:"Y-m-d H:i" }}</dd>
-      </div>
-    </div>
-    {% if case.description %}
-    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-      <h2 class="text-lg font-semibold text-gray-900 mb-2">Description</h2>
-      <p class="text-gray-700">{{ case.description }}</p>
-    </div>
-    {% endif %}
-    <!-- Evidence Items -->
-    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-      <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-        <h2 class="text-xl font-semibold text-gray-900">Evidence Items ({{ evidence_items|length }})</h2>
-      </div>
-      {% if evidence_items %}
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50"><tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Acquisition</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Verified</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-          </tr></thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for ev in evidence_items %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ ev.name }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ ev.get_acquisition_type_display }}</td>
-              <td class="px-6 py-4 text-sm">{% if ev.integrity_verified %}<span class="text-green-600">✓</span>{% else %}<span class="text-gray-400">-</span>{% endif %}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ ev.acquisition_timestamp|date:"Y-m-d" }}</td>
-              <td class="px-6 py-4 text-sm"><a href="{% url 'forensics:evidence_detail' ev.pk %}" class="text-blue-600 hover:text-blue-900">View</a></td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-      <div class="p-6 text-center text-gray-500">No evidence items.</div>
-      {% endif %}
-    </div>
-    <!-- Files -->
-    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-xl font-semibold text-gray-900">Files ({{ files|length }})</h2>
-      </div>
-      {% if files %}
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50"><tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Filename</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Size</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Entropy</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-          </tr></thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for f in files %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ f.original_filename }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ f.file_type }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ f.file_size|filesizeformat }}</td>
-              <td class="px-6 py-4 text-sm {% if f.entropy and f.entropy > 7.2 %}text-red-600{% elif f.entropy and f.entropy > 6.8 %}text-yellow-600{% else %}text-gray-500{% endif %}">{{ f.entropy|floatformat:2|default:"-" }}</td>
-              <td class="px-6 py-4 text-sm"><a href="{% url 'forensics:file_detail' f.pk %}" class="text-blue-600 hover:text-blue-900">View</a></td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-      <div class="p-6 text-center text-gray-500">No files linked to this case.</div>
-      {% endif %}
-    </div>
-    <!-- IOCs -->
-    {% if iocs %}
-    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-xl font-semibold text-gray-900">IOC Indicators ({{ iocs|length }}+)</h2>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50"><tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Value</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Confidence</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Source</th>
-          </tr></thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for ioc in iocs %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ ioc.ioc_type }}</td>
-              <td class="px-6 py-4 text-sm font-mono text-gray-700 break-all">{{ ioc.ioc_value|truncatechars:80 }}</td>
-              <td class="px-6 py-4 text-sm"><span class="px-2 py-1 rounded text-xs {% if ioc.confidence == 'high' %}bg-red-100 text-red-800{% elif ioc.confidence == 'medium' %}bg-yellow-100 text-yellow-800{% else %}bg-gray-100 text-gray-800{% endif %}">{{ ioc.confidence }}</span></td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ ioc.source }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    {% endif %}
-    <!-- Timeline -->
-    {% if timeline %}
-    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-xl font-semibold text-gray-900">Timeline ({{ timeline|length }} events)</h2>
-      </div>
-      <div class="p-6">
-        <div class="space-y-2">
-          {% for ev in timeline %}
-          <div class="flex gap-4 py-2 border-b border-gray-100">
-            <span class="text-xs text-gray-400 font-mono w-36 shrink-0">{{ ev.event_time|date:"Y-m-d H:i" }}</span>
-            <span class="text-xs px-2 py-0.5 bg-blue-100 text-blue-800 rounded shrink-0">{{ ev.event_type }}</span>
-            <span class="text-sm text-gray-700">{{ ev.description }}</span>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mt-6">
+      <!-- Left -->
+      <div class="lg:col-span-2 space-y-4">
+        <form method="get" class="flex gap-2">
+          <input name="search" value="{{ search }}" placeholder="Search artifacts: hash, ip, filename, registry, email..." class="flex-1 bg-black/50 border border-gray-700 rounded-lg px-4 py-2 text-sm text-white placeholder-gray-500">
+          <button class="bg-slate-800 border border-slate-700 px-4 py-2 rounded-lg text-sm">Search</button>
+        </form>
+
+        <div class="bg-black/70 rounded-xl p-4 border border-gray-800">
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-bold">Artifacts ({{ evidences|length }} evidences) • Chain of Custody Enforced</h3>
+            <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-400" id="artifactCount">{{ artifacts|length }} IOCs</span>
           </div>
-          {% endfor %}
+          
+          <div class="space-y-2 max-h-[600px] overflow-auto pr-1" id="artifactList">
+            {% for art in artifacts %}
+            <div class="p-3 bg-[#1e293b] rounded-lg border-l-2 {% if art.is_malicious %}border-red-500{% else %}border-blue-500{% endif %}">
+              <div class="flex justify-between text-xs">
+                <span class="font-bold uppercase tracking-wide {% if art.is_malicious %}text-red-400{% else %}text-blue-400{% endif %}">{{ art.artifact_type }} {% if art.is_malicious %}● THREAT{% endif %}</span>
+                <span class="text-gray-400">Conf: {{ art.confidence }}% • {{ art.created_at|date:"H:i:s" }}</span>
+              </div>
+              <div class="font-mono text-sm mt-1 text-white">{{ art.name }}</div>
+              <pre class="text-xs text-gray-300 mt-1 whitespace-pre-wrap break-all">{{ art.value|truncatechars:500 }}</pre>
+            </div>
+            {% empty %}
+            <div class="text-center py-10 border border-dashed border-gray-700 rounded-lg">
+              <p class="text-gray-400 text-sm font-medium">No artifacts yet. Upload evidence.</p>
+              <p class="text-gray-500 text-xs mt-1">After upload you'll see: ClamAV result, YARA matches, extracted hashes/IPs/domains</p>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Right -->
+      <div class="space-y-4">
+        <div class="bg-black/70 rounded-xl p-4 border border-gray-800">
+          <div class="flex justify-between items-center mb-2">
+            <h4 class="font-bold text-white">Evidences</h4>
+            <span class="text-xs text-gray-500">{{ evidences|length }} files</span>
+          </div>
+          {% if evidences %}
+            {% for ev in evidences %}
+            <div class="mt-2 p-3 bg-[#1e293b] rounded-lg border border-slate-700/50">
+              <div class="flex justify-between items-start">
+                <div class="font-bold text-sm text-white truncate w-32">{{ ev.name }}</div>
+                {% if ev.is_malicious or ev.status == 'infected' %}
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 font-bold">THREAT</span>
+                {% elif ev.status == 'scanning' %}
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 scan-pulse font-bold">SCANNING</span>
+                {% else %}
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-green-500/20 text-green-400">CLEAN</span>
+                {% endif %}
+              </div>
+              <div class="text-xs text-gray-400 mt-1">{{ ev.get_evidence_type_display }} • {{ ev.size }} bytes</div>
+              <div class="font-mono text-[10px] truncate text-gray-500 mt-1">SHA256: {{ ev.sha256|truncatechars:24 }}</div>
+              {% if ev.yara_matches or ev.clamav_result %}
+              <div class="mt-2 text-[11px] p-1.5 bg-black/40 rounded">
+                {% if ev.clamav_result %}<div class="text-gray-300">ClamAV: <span class="{% if 'FOUND' in ev.clamav_result %}text-red-400{% else %}text-green-400{% endif %}">{{ ev.clamav_result|truncatechars:60 }}</span></div>{% endif %}
+                {% if ev.yara_matches %}<div class="text-amber-300">YARA: {{ ev.yara_matches }}</div>{% endif %}
+              </div>
+              {% endif %}
+            </div>
+            {% endfor %}
+          {% else %}
+            <p class="text-xs text-gray-500 mt-2">No evidence uploaded yet.</p>
+          {% endif %}
+        </div>
+
+        <div class="bg-black/70 rounded-xl p-4 border border-gray-800">
+          <div class="flex justify-between items-center">
+            <h4 class="font-bold text-white">Timeline ({{ timeline.count }})</h4>
+            <span class="h-2 w-2 bg-green-500 rounded-full animate-pulse"></span>
+          </div>
+          <div class="mt-3 space-y-2 max-h-[350px] overflow-auto pr-1" id="timelineBox">
+            {% for t in timeline %}
+            <div class="text-xs border-l-2 {% if 'threat' in t.event_type or 'malicious' in t.description %}border-red-500{% elif 'scan' in t.event_type %}border-amber-500{% else %}border-gray-600{% endif %} pl-2 py-1">
+              <div class="font-bold text-gray-300">{{ t.timestamp|date:"H:i:s" }} - {{ t.event_type }}</div>
+              <div class="text-gray-400">{{ t.description|truncatechars:100 }}</div>
+            </div>
+            {% empty %}
+            <p class="text-xs text-gray-500">Timeline will show: upload, ClamAV start/finish, YARA hits, IOC extraction.</p>
+            {% endfor %}
+            <div id="liveLog" class="text-[11px] font-mono text-green-400 mt-2"></div>
+          </div>
         </div>
       </div>
     </div>
-    {% endif %}
-    <!-- Reports -->
-    {% if reports %}
-    <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
-      <div class="px-6 py-4 border-b border-gray-200">
-        <h2 class="text-xl font-semibold text-gray-900">Reports</h2>
-      </div>
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200">
-          <thead class="bg-gray-50"><tr>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Title</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Format</th>
-            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Generated</th>
-          </tr></thead>
-          <tbody class="bg-white divide-y divide-gray-200">
-            {% for r in reports %}
-            <tr class="hover:bg-gray-50">
-              <td class="px-6 py-4 text-sm text-gray-900">{{ r.title }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ r.get_report_type_display }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ r.format|upper }}</td>
-              <td class="px-6 py-4 text-sm text-gray-500">{{ r.generated_at|date:"Y-m-d H:i" }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    {% endif %}
   </div>
 </div>
+
+<script>
+(function(){
+  const hasEvidence = {{ evidences|length }};
+  const timelineCount = {{ timeline.count|default:0 }};
+  const statusTitle = document.getElementById('statusTitle');
+  const statusDesc = document.getElementById('statusDesc');
+  const liveStatus = document.getElementById('liveStatus');
+  const liveLog = document.getElementById('liveLog');
+
+  function log(msg){
+    const d = document.createElement('div');
+    d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    liveLog.prepend(d);
+  }
+
+  if(hasEvidence === 0){
+    statusTitle.textContent = 'Ready - Waiting for evidence';
+    statusDesc.textContent = 'Click + Add Evidence to start analysis pipeline';
+    liveStatus.className = 'mt-4 p-3 rounded-lg border border-slate-700 bg-slate-800/50 flex items-center justify-between';
+    log('No evidence yet');
+  } else {
+    // Check if any scanning text exists
+    const pageText = document.body.innerText.toLowerCase();
+    if(pageText.includes('scanning')){
+      statusTitle.textContent = '● Scanning in progress - ClamAV + YARA';
+      statusDesc.textContent = 'ClamAV checking megido-clamav:3310, YARA matching rules... auto-refreshing';
+      liveStatus.className = 'mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 flex items-center justify-between';
+      log('Scan pipeline running...');
+    } else {
+      statusTitle.textContent = `✓ Scan complete - ${timelineCount} events, ${hasEvidence} evidences`;
+      statusDesc.textContent = 'All evidence processed. Check artifacts and generate report.';
+      liveStatus.className = 'mt-4 p-3 rounded-lg border border-green-500/30 bg-green-500/10 flex items-center justify-between';
+      log(`Complete: ${hasEvidence} evidences processed`);
+    }
+  }
+
+  // Auto-refresh if scanning
+  if(document.body.innerText.toLowerCase().includes('scanning')){
+    setTimeout(()=> location.reload(), 4000);
+  }
+})();
+</script>
 {% endblock %}

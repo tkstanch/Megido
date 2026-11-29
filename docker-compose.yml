@@ -1,5 +1,4 @@
 services:
-  # Redis for Celery broker and result backend
   redis:
     image: redis:7-alpine
     container_name: megido-redis
@@ -14,7 +13,6 @@ services:
     networks:
       - megido-network
 
-  # ClamAV antivirus daemon
   clamav:
     image: clamav/clamav:latest
     container_name: megido-clamav
@@ -27,16 +25,18 @@ services:
       interval: 30s
       timeout: 10s
       retries: 5
-      start_period: 120s  # ClamAV takes time to update virus definitions
+      start_period: 120s
     restart: unless-stopped
     networks:
       - megido-network
 
-  # PostgreSQL database
   db:
     image: postgres:16-alpine
     container_name: megido-db
+    ports:
+      - "5432:5432"
     environment:
+      - H1_USER=${H1_USER:-radicalglitch}
       - POSTGRES_DB=megido_db
       - POSTGRES_USER=megido_user
       - POSTGRES_PASSWORD=megido_pass
@@ -51,23 +51,33 @@ services:
     networks:
       - megido-network
 
-  # Django application
   web:
     build: .
     container_name: megido-web
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
       - media-files:/app/media
       - static-files:/app/staticfiles
+      - /app/.venv
+      - /app/__pycache__
     ports:
       - "8000:8000"
     environment:
+      - H1_USER=${H1_USER:-radicalglitch}
       - CLAMAV_HOST=clamav
       - CLAMAV_PORT=3310
       - CLAMAV_TIMEOUT=60
       - DJANGO_SETTINGS_MODULE=megido_security.settings
       - CELERY_BROKER_URL=redis://redis:6379/0
+      - PYTHONUNBUFFERED=1
+      - WATCHFILES_FORCE_POLLING=true
+      - DB_HOST=db
+      - DB_PORT=5432
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - DB_HOST=db
       - DB_NAME=megido_db
@@ -84,20 +94,26 @@ services:
     networks:
       - megido-network
 
-  # Celery worker for background tasks
   celery:
     build: .
     container_name: megido-celery
+    env_file:
+      - .env
     command: celery -A megido_security worker --loglevel=info --concurrency=4
     volumes:
       - .:/app
       - media-files:/app/media
     environment:
+      - H1_USER=${H1_USER:-radicalglitch}
       - CLAMAV_HOST=clamav
       - CLAMAV_PORT=3310
       - CLAMAV_TIMEOUT=60
       - DJANGO_SETTINGS_MODULE=megido_security.settings
       - CELERY_BROKER_URL=redis://redis:6379/0
+      - PYTHONUNBUFFERED=1
+      - WATCHFILES_FORCE_POLLING=true
+      - DB_HOST=db
+      - DB_PORT=5432
       - CELERY_RESULT_BACKEND=redis://redis:6379/0
       - DB_HOST=db
       - DB_NAME=megido_db

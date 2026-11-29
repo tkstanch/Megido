@@ -1,369 +1,136 @@
-{% extends 'base.html' %}
-
-{% block title %}Collaborator - Megido Security{% endblock %}
-
-{% block extra_style %}
-.server-form {
-    background: #f8f9fa;
-    padding: 20px;
-    border-radius: 5px;
-    margin: 20px 0;
-}
-.server-list {
-    margin-top: 30px;
-}
-.server-item {
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    padding: 15px;
-    margin: 10px 0;
-    background: white;
-    cursor: pointer;
-    transition: all 0.3s;
-}
-.server-item:hover {
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    border-color: #667eea;
-}
-.server-item.active {
-    border-color: #28a745;
-    border-left: 5px solid #28a745;
-}
-.server-item.inactive {
-    opacity: 0.6;
-    border-left: 5px solid #dc3545;
-}
-.interactions-panel {
-    margin-top: 30px;
-    display: none;
-}
-.interactions-panel.show {
-    display: block;
-}
-.interaction {
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    padding: 15px;
-    margin: 10px 0;
-    background: #f8f9fa;
-}
-.interaction-http { border-left: 5px solid #007bff; }
-.interaction-dns { border-left: 5px solid #28a745; }
-.interaction-smtp { border-left: 5px solid #ffc107; }
-.interaction-other { border-left: 5px solid #6c757d; }
-input[type="text"] {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    margin-bottom: 10px;
-}
-textarea {
-    width: 100%;
-    padding: 10px;
-    border: 1px solid #ddd;
-    border-radius: 5px;
-    margin-bottom: 10px;
-    font-family: monospace;
-    min-height: 100px;
-}
-button {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border: none;
-    padding: 12px 24px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-size: 1em;
-    margin-right: 10px;
-}
-button:hover {
-    opacity: 0.9;
-}
-button.secondary {
-    background: #6c757d;
-}
-button.danger {
-    background: #dc3545;
-}
-.info {
-    background: #e7f3ff;
-    padding: 15px;
-    border-radius: 5px;
-    margin: 10px 0;
-    border-left: 5px solid #007bff;
-}
-.badge {
-    display: inline-block;
-    padding: 5px 10px;
-    border-radius: 3px;
-    font-size: 0.85em;
-    margin-left: 10px;
-}
-.badge-success { background: #28a745; color: white; }
-.badge-danger { background: #dc3545; color: white; }
-{% endblock %}
-
+{% extends "base.html" %}
 {% block content %}
-<h2>Collaborator</h2>
-<p>Monitor and track interactions with configured domains or IP addresses. Similar to Burp Suite Collaborator.</p>
+{% include 'components/ai_panel.html' %}
 
-<div class="info">
-    <strong>ℹ️ How it works:</strong> 
-    Configure a domain or IP address that you control. When external systems interact with it (HTTP requests, DNS queries, etc.), 
-    those interactions are logged here in real-time. This is useful for detecting blind vulnerabilities like SSRF, XXE, and out-of-band injections.
-</div>
+<div class="p-6 max-w-[1400px] mx-auto">
+  <div class="flex justify-between mb-6 items-center">
+    <div>
+      <h1 class="text-2xl font-bold">Collaborator <span class="text-orange-500">OOB</span> <span class="bg-green-100 text-green-700 text-[10px] px-2 py-1 rounded ml-2">FIXED</span></h1>
+      <p class="text-xs text-gray-500 mt-1">Burp Collaborator clone — DNS/HTTP OOB for Blind SQLi, XSS, SSRF</p>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="generatePayload()" class="bg-black text-white px-5 py-2.5 rounded-xl text-sm font-bold">+ Generate Payload</button>
+      <button onclick="loadServers()" class="border px-4 py-2.5 rounded-xl text-sm">Refresh</button>
+    </div>
+  </div>
 
-<div class="server-form">
-    <h3>Configure Collaborator Server</h3>
-    <div style="margin-top: 15px;">
-        <label>Domain:</label>
-        <input type="text" id="server-domain" placeholder="collaborate.example.com">
-    </div>
-    <div style="margin-top: 10px;">
-        <label>IP Address (optional):</label>
-        <input type="text" id="server-ip" placeholder="192.168.1.100">
-    </div>
-    <div style="margin-top: 10px;">
-        <label>Description (optional):</label>
-        <textarea id="server-description" placeholder="Testing environment for XYZ application"></textarea>
-    </div>
-    <button onclick="createServer()">Create Server</button>
-</div>
-
-<div class="server-list" id="server-list">
-    <h3>Configured Servers</h3>
-    <div id="servers-container">
-        <p style="color: #666;">Loading servers...</p>
-    </div>
-</div>
-
-<div class="interactions-panel" id="interactions-panel">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-        <h3 id="interactions-title">Interactions</h3>
-        <div>
-            <button onclick="pollInteractions()" class="secondary">Refresh</button>
-            <button onclick="clearInteractions()" class="danger">Clear All</button>
+  <div class="grid grid-cols-3 gap-6">
+    <div class="col-span-1 space-y-4">
+      <div class="border rounded-xl p-4 bg-white shadow-sm">
+        <h3 class="font-bold text-sm mb-2">GENERATE PAYLOAD</h3>
+        <div id="payloadBox" class="bg-gray-900 text-green-400 p-3 rounded-lg font-mono text-xs break-all mb-3">Click Generate Payload</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="navigator.clipboard.writeText(document.getElementById('payloadBox').innerText)" class="border rounded-lg py-2 text-xs font-bold">Copy</button>
+          <button onclick="generatePayload()" class="bg-orange-500 text-white rounded-lg py-2 text-xs font-bold">New</button>
         </div>
-    </div>
-    <div id="interactions-container">
-        <p style="color: #666;">No interactions recorded yet.</p>
-    </div>
-</div>
-{% endblock %}
+        <div id="pollInfo" class="mt-3 text-[10px] font-mono text-gray-500 bg-gray-50 p-2 rounded break-all"></div>
+      </div>
 
-{% block extra_script %}
+      <div class="border rounded-xl p-4 bg-white shadow-sm">
+        <h3 class="font-bold text-sm mb-3">YOUR SERVERS</h3>
+        <div id="serversList" class="space-y-2 text-xs max-h-[300px] overflow-y-auto">Loading...</div>
+      </div>
+    </div>
+
+    <div class="col-span-2 border rounded-xl p-4 bg-white shadow-sm">
+      <div class="flex justify-between items-center mb-3">
+        <h3 id="interactions-title" class="font-bold text-sm">Interactions (0)</h3>
+        <button onclick="clearCurrent()" class="text-xs border px-3 py-1.5 rounded-lg">Clear</button>
+      </div>
+      <div id="interactions-container" class="space-y-2 max-h-[600px] overflow-y-auto text-xs">
+        <p class="text-gray-400 text-center py-20">No interactions yet.<br>Generate payload → use in SQL Attacker → wait for hit.</p>
+      </div>
+      <div id="hitsBox" class="mt-4"></div>
+    </div>
+  </div>
+</div>
+
 <script>
 let currentServerId = null;
+let currentToken = null;
+let lastPollTime = new Date().toISOString();
 let pollingInterval = null;
-let lastPollTime = null;
 
-// Load servers on page load
-window.addEventListener('DOMContentLoaded', loadServers);
+async function generatePayload(){
+  const box = document.getElementById('payloadBox');
+  box.innerText = 'Generating...';
+  const res = await fetch('/collaborator/api/collaborator/create/');
+  const data = await res.json();
+  currentServerId = data.server_id || data.id;
+  currentToken = data.token;
+  box.innerText = data.payload || data.domain;
+  document.getElementById('pollInfo').innerHTML = `ID: ${data.server_id}<br>Poll: ${data.poll_url || '/collaborator/api/poll/'+data.server_id+'/'+data.token+'/'}<br>DNS: ${data.dns || data.domain}<br>HTTP: ${data.http || 'http://'+data.domain}`;
+  lastPollTime = new Date().toISOString();
+  loadServers();
+  startPolling();
+  // Old API polling
+  loadInteractions();
+}
 
-async function loadServers() {
-    try {
-        const response = await MegidoErrorHandler.fetchWithRetry('/collaborator/api/servers/', {
-            errorContext: 'Load collaborator servers'
-        });
-        const servers = await response.json();
-        
-        const container = document.getElementById('servers-container');
-        if (servers.length === 0) {
-            container.innerHTML = '<p style="color: #666;">No servers configured yet.</p>';
-            return;
+async function loadServers(){
+  try{
+    const res = await fetch('/collaborator/api/servers/');
+    const servers = await res.json();
+    const list = document.getElementById('serversList');
+    if(servers.length===0){ list.innerHTML = '<p class="text-gray-400">No servers yet</p>'; return; }
+    list.innerHTML = servers.reverse().map(s=>`
+      <div onclick="selectServer('${s.id || s.server_id}')" class="server-item border rounded-lg p-2.5 cursor-pointer hover:border-orange-400 ${ (s.id||s.server_id)===currentServerId?'border-green-500 bg-green-50':''}">
+        <div class="font-bold font-mono text-[11px] break-all">${s.payload || s.domain}</div>
+        <div class="text-[10px] text-gray-500">ID: ${s.id || s.server_id} | Hits: ${s.hits || 0}</div>
+      </div>
+    `).join('');
+  }catch(e){ console.error(e); }
+}
+
+function selectServer(id){
+  currentServerId = id;
+  loadInteractions();
+  loadServers();
+}
+
+async function loadInteractions(){
+  if(!currentServerId) return;
+  try{
+    const res = await fetch(`/collaborator/api/servers/${currentServerId}/interactions/`);
+    const interactions = await res.json();
+    document.getElementById('interactions-title').textContent = `Interactions (${interactions.length})`;
+    const container = document.getElementById('interactions-container');
+    if(interactions.length===0){ container.innerHTML = '<p class="text-gray-400 text-center py-10">No hits for this server yet</p>'; return; }
+    container.innerHTML = interactions.map(i=>`
+      <div class="interaction border rounded-lg p-3 bg-gray-50">
+        <div class="flex justify-between"><strong>${i.interaction_type || i.method} ${i.http_path || i.path || ''}</strong><span class="text-[10px] text-gray-500">${new Date(i.timestamp || i.time).toLocaleString()}</span></div>
+        <div class="text-[10px] text-gray-600 mt-1">Host: ${i.host || ''} | IP: ${i.source_ip || i.ip || ''} | Method: ${i.http_method || i.method || ''}</div>
+        ${i.http_path ? `<div class="mt-1 font-mono text-[11px]">Path: ${i.http_path}</div>`:''}
+      </div>
+    `).join('');
+  }catch(e){ console.error(e); }
+}
+
+function startPolling(){
+  if(pollingInterval) clearInterval(pollingInterval);
+  pollingInterval = setInterval(()=>{
+    if(currentServerId){ loadInteractions(); }
+    // Also poll new API
+    if(currentServerId && currentToken){
+      fetch(`/collaborator/api/poll/${currentServerId}/${currentToken}/`).then(r=>r.json()).then(d=>{
+        if(d.count>0){
+          document.getElementById('hitsBox').innerHTML = d.hits.map(h=>`<div class="text-[11px] font-mono border p-2 rounded bg-green-50 mt-1">${h.method} ${h.path} from ${h.ip} at ${h.time}</div>`).join('');
         }
-        
-        container.innerHTML = servers.map(server => `
-            <div class="server-item ${server.is_active ? 'active' : 'inactive'}" onclick="selectServer(${server.id}, this)">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <strong>${server.domain}</strong>
-                        ${server.is_active ? '<span class="badge badge-success">Active</span>' : '<span class="badge badge-danger">Inactive</span>'}
-                        <div style="margin-top: 5px; color: #666; font-size: 0.9em;">
-                            ${server.ip_address ? 'IP: ' + server.ip_address : 'No IP configured'}
-                        </div>
-                        ${server.description ? '<div style="margin-top: 5px; color: #666; font-size: 0.9em;">' + server.description + '</div>' : ''}
-                    </div>
-                    <div style="text-align: right;">
-                        <div style="font-size: 1.2em; font-weight: bold;">${server.interaction_count}</div>
-                        <div style="color: #666; font-size: 0.85em;">interactions</div>
-                    </div>
-                </div>
-            </div>
-        `).join('');
-        
-    } catch (error) {
-        console.error('Error loading servers:', error);
-        document.getElementById('servers-container').innerHTML = '<p style="color: #dc3545;">Error loading servers.</p>';
-        
-        // Show user-facing error notification
-        MegidoErrorHandler.showErrorNotification(error, {
-            title: 'Failed to Load Collaborator Servers',
-            retryCallback: loadServers
-        });
+      });
     }
+  }, 3000);
 }
 
-async function createServer() {
-    const domain = document.getElementById('server-domain').value;
-    const ip = document.getElementById('server-ip').value;
-    const description = document.getElementById('server-description').value;
-    
-    if (!domain) {
-        alert('Please enter a domain');
-        return;
-    }
-    
-    try {
-        const response = await MegidoErrorHandler.fetchWithRetry('/collaborator/api/servers/', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({domain, ip_address: ip, description}),
-            errorContext: 'Create collaborator server'
-        });
-        
-        if (response.ok) {
-            document.getElementById('server-domain').value = '';
-            document.getElementById('server-ip').value = '';
-            document.getElementById('server-description').value = '';
-            await loadServers();
-        } else {
-            const error = await response.json();
-            alert('Error creating server: ' + JSON.stringify(error));
-        }
-    } catch (error) {
-        console.error('Error creating server:', error);
-        alert('Error creating server: ' + error.message);
-        
-        // Show user-facing error notification
-        MegidoErrorHandler.showErrorNotification(error, {
-            title: 'Failed to Create Collaborator Server',
-            retryCallback: createServer
-        });
-    }
+async function clearCurrent(){
+  if(!currentServerId) return;
+  if(!confirm('Clear interactions?')) return;
+  await fetch(`/collaborator/api/servers/${currentServerId}/interactions/clear/`, {method:'DELETE'});
+  loadInteractions();
 }
 
-async function selectServer(serverId, element) {
-    currentServerId = serverId;
-    
-    // Highlight selected server
-    document.querySelectorAll('.server-item').forEach(item => {
-        item.style.background = 'white';
-    });
-    element.style.background = '#e7f3ff';
-    
-    // Show interactions panel
-    document.getElementById('interactions-panel').classList.add('show');
-    
-    // Stop any existing polling
-    if (pollingInterval) {
-        clearInterval(pollingInterval);
-    }
-    
-    // Load interactions
-    await loadInteractions();
-    
-    // Start polling for new interactions
-    lastPollTime = new Date().toISOString();
-    pollingInterval = setInterval(pollInteractions, 5000);
-}
-
-async function loadInteractions() {
-    if (!currentServerId) return;
-    
-    try {
-        const response = await MegidoErrorHandler.fetchWithRetry(
-            `/collaborator/api/servers/${currentServerId}/interactions/`,
-            { errorContext: 'Load interactions' }
-        );
-        const interactions = await response.json();
-        
-        document.getElementById('interactions-title').textContent = `Interactions (${interactions.length})`;
-        
-        const container = document.getElementById('interactions-container');
-        if (interactions.length === 0) {
-            container.innerHTML = '<p style="color: #666;">No interactions recorded yet.</p>';
-            return;
-        }
-        
-        container.innerHTML = interactions.map(interaction => `
-            <div class="interaction interaction-${interaction.interaction_type_code}">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
-                    <div>
-                        <strong>${interaction.interaction_type}</strong>
-                        <span style="color: #666; margin-left: 10px;">${new Date(interaction.timestamp).toLocaleString()}</span>
-                    </div>
-                    <div style="color: #666;">
-                        from ${interaction.source_ip}
-                    </div>
-                </div>
-                ${interaction.http_method ? `
-                    <div style="margin-top: 8px;">
-                        <strong>HTTP:</strong> ${interaction.http_method} ${interaction.http_path || '/'}
-                    </div>
-                ` : ''}
-                ${interaction.dns_query_type ? `
-                    <div style="margin-top: 8px;">
-                        <strong>DNS:</strong> ${interaction.dns_query_type} query for ${interaction.dns_query_name}
-                    </div>
-                ` : ''}
-            </div>
-        `).join('');
-        
-    } catch (error) {
-        console.error('Error loading interactions:', error);
-        // Silent failure for polling - log to console only
-        // This prevents notification spam during background polling operations
-    }
-}
-
-async function pollInteractions() {
-    if (!currentServerId || !lastPollTime) return;
-    
-    try {
-        const response = await fetch(`/collaborator/api/servers/${currentServerId}/interactions/poll/?since=${lastPollTime}`);
-        const newInteractions = await response.json();
-        
-        if (newInteractions.length > 0) {
-            // Update last poll time
-            lastPollTime = new Date().toISOString();
-            // Reload all interactions
-            await loadInteractions();
-            // Also reload servers to update counts
-            await loadServers();
-        }
-    } catch (error) {
-        console.error('Error polling interactions:', error);
-    }
-}
-
-async function clearInteractions() {
-    if (!currentServerId) return;
-    
-    if (!confirm('Are you sure you want to clear all interactions for this server?')) {
-        return;
-    }
-    
-    try {
-        const response = await fetch(`/collaborator/api/servers/${currentServerId}/interactions/clear/`, {
-            method: 'DELETE'
-        });
-        
-        if (response.ok) {
-            await loadInteractions();
-            await loadServers();
-        }
-    } catch (error) {
-        console.error('Error clearing interactions:', error);
-    }
-}
-
-// Clean up polling on page unload
-window.addEventListener('beforeunload', () => {
-    if (pollingInterval) {
-        clearInterval(pollingInterval);
-    }
+window.addEventListener('load', ()=>{
+  generatePayload();
+  loadServers();
 });
 </script>
 {% endblock %}

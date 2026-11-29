@@ -1,24 +1,12 @@
-from django.urls import path, include
+from django.urls import path
 from . import views
-from . import dashboard_views
-from browser.views import launch_pyqt_browser
 
 app_name = 'discover'
-
 urlpatterns = [
-    # Web UI routes
-    path('', views.discover_home, name='home'),
-    path('scan/', views.start_scan, name='start_scan'),
-    path('report/<int:scan_id>/', views.view_report, name='view_report'),
-    path('history/', views.scan_history, name='history'),
-    path('scan-status/<int:scan_id>/', views.scan_status, name='scan_status'),
-    path('api/launch-desktop-browser/', launch_pyqt_browser, name='launch_desktop_browser'),
-    
-    # Dashboard routes
-    path('dashboard/', dashboard_views.user_dashboard, name='user_dashboard'),
-    path('dashboard/admin/', dashboard_views.admin_dashboard, name='admin_dashboard'),
-    path('dashboard/analytics-api/', dashboard_views.analytics_api, name='analytics_api'),
-    
-    # REST API routes
-    path('api/v1/', include('discover.api_urls')),
+    path('', views.discover_dashboard, name='dashboard'),
+    path('start/', views.discover_dashboard, name='start'),
+    path('api/create/', views.api_create_scan, name='api_create'),
+    path('api/status/<int:scan_id>/', views.api_scan_status, name='api_status'),
+    path('api/export/<int:scan_id>/', views.api_export, name='api_export'),
+    path('api/recent/', lambda r: __import__('django.http').http.JsonResponse(list(__import__('discover.models', fromlist=['DiscoverScan']).DiscoverScan.objects.filter(user=r.user).order_by('-created_at').values('id','target','target_type','status')[:20]), safe=False), name='api_recent'),
 ]

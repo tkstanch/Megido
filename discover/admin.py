@@ -182,3 +182,22 @@ class ReconReportAdmin(admin.ModelAdmin):
     def title_short(self, obj):
         return obj.title[:80] if obj.title else '—'
     title_short.short_description = 'Title'
+
+# ===== PRO Extension Admins =====
+from .models import DiscoverScan as ProDiscoverScan, DiscoverEntity as ProDiscoverEntity, DiscoverReport as ProDiscoverReport
+
+@admin.register(ProDiscoverScan)
+class ProDiscoverScanAdmin(admin.ModelAdmin):
+    list_display = ('id','target','target_type','status','confidence_threshold','created_at')
+    list_filter = ('status','target_type')
+    search_fields = ('target',)
+
+@admin.register(ProDiscoverEntity)
+class ProDiscoverEntityAdmin(admin.ModelAdmin):
+    list_display = ('id','scan','entity_type','value','source','confidence','is_verified','created_at')
+    list_filter = ('entity_type','source','is_verified')
+    search_fields = ('value',)
+
+@admin.register(ProDiscoverReport)
+class ProDiscoverReportAdmin(admin.ModelAdmin):
+    list_display = ('id','scan','risk_score','created_at')

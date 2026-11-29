@@ -3,100 +3,169 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>{% block title %}Megido Security{% endblock %}</title>
-
-    <meta http-equiv="X-Content-Type-Options" content="nosniff">
-    <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';">
-
     <link rel="stylesheet" href="/static/css/tailwind.output.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
     {% block extra_css %}{% endblock %}
-
     <style>
-        * {
-            transition-property: background-color, border-color, color, fill, stroke;
-            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-            transition-duration: 200ms;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-        }
-
+        *{transition-property:background-color,border-color,color,fill,stroke;transition-timing-function:cubic-bezier(0.4,0,0.2,1);transition-duration:200ms}
+        body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
         {% block extra_style %}{% endblock %}
     </style>
 </head>
 <body class="h-full bg-midnight-indigo bg-cyber-grid">
     <div class="flex h-full scanlines">
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 xl:w-72 glass-strong border-r border-gray-200/50 dark:border-gray-700/50 transform -translate-x-full lg:translate-x-0 transition-all duration-300">
-            <div class="sticky top-0 z-10 flex items-center gap-3 px-4 py-5 lg:py-6 border-b border-gray-200/50 dark:border-gray-700/50 bg-gradient-to-r from-primary-500 to-secondary-500 backdrop-blur-xl">
-                <div class="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 rounded-lg bg-white/20 backdrop-blur-sm shadow-lg">
-                    <svg class="icon-responsive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 00[...]
-                    </svg>
+        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 xl:w-72 glass-strong border-r border-gray-200/50 dark:border-gray-700/50 transform -translate-x-full lg:translate-x-0 transition-all duration-300 overflow-y-auto">
+            <div class="sticky top-0 z-10 flex items-center gap-3 px-4 py-5 border-b border-gray-200/50 dark:border-gray-700/50 bg-gradient-to-r from-primary-500 to-secondary-500 backdrop-blur-xl">
+                <div class="flex items-center justify-center w-10 h-10 rounded-lg bg-white/20 backdrop-blur-sm shadow-lg">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg>
                 </div>
                 <div>
-                    <h1 class="text-base lg:text-lg font-bold text-white">Megido Security</h1>
-                    <p class="text-xs lg:text-sm text-white/80">Penetration Testing</p>
+                    <h1 class="text-base font-bold text-white">Megido Security</h1>
+                    <p class="text-xs text-white/80">Penetration Testing</p>
                 </div>
             </div>
-
-            <nav class="py-4 lg:py-6 space-y-4 lg:space-y-6 px-3" aria-label="Main navigation">
+            <nav class="py-6 space-y-6 px-3" aria-label="Main navigation">
                 <div>
-                    <div class="px-3 mb-2 lg:mb-3">
-                        <h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Core Tools</h2>
-                    </div>
+                    <div class="px-3 mb-3"><h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Core Tools</h2></div>
                     <div class="space-y-1">
-                        <a href="/" class="group flex items-center gap-2 lg:gap-3 px-3 py-3 lg:py-3 text-sm lg:text-sm font-medium rounded-xl transition-all duration-200 touch-target {% if request.path == '/' %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gradient-to-r hover:from-primary-50 hover:to-secondary-50 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">
-                            <svg class="w-5 h-5 flex-shrink-0 {% if request.path == '/' %}{% else %}group-hover:scale-110 transition-transform{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                            </svg>
-                            <span class="truncate">Dashboard</span>
-                            {% if request.path == '/' %}<span class="ml-auto w-1.5 h-1.5 bg-white rounded-full animate-pulse flex-shrink-0"></span>{% endif %}
+                        <a href="/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if request.path == '/' %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gradient-to-r hover:from-primary-50 hover:to-secondary-50 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🏠 <span>Dashboard</span></a>
+                        <a href="/scanner/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/scanner/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🔍 <span>Scanner</span></a>
+                        <a href="/discover/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/discover/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🎯 <span>Discover</span></a>
+                        <a href="/manipulator/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/manipulator/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🔧 <span>Manipulator</span></a>
+                        <a href="/recon/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/recon/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">👁️ <span>Recon</span></a>
+                        <a href="/forensics/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/forensics/' in request.path %}bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🔬 <span>Forensics</span></a>
+                        <a href="/notes/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/notes/' in request.path %}bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">📝 <span>Notes Vault</span></a>
+                    </div>
+                </div>
+                <div>
+                    <div class="px-3 mb-3"><h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Attack Tools</h2></div>
+                    <div class="space-y-1">
+                        <a href="/sql-attacker/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if 'sql' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">💉 <span>SQL Attacker</span></a>
+                        <a href="/bypasser/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/bypasser/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🚧 <span>Bypasser</span></a>
+
+                        <a href="/whitelist/" class="flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-purple-50 hover:text-purple-700 transition text-gray-700">
+                          <span>🛡️</span> Whitelist & RoE
                         </a>
+                        <a href="/spider/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/spider/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🕷️ <span>Spider</span></a>
+                        <a href="/repeater/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/repeater/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🔁 <span>Repeater</span></a>
+                    </div>
+                </div>
+                <div>
+                    <div class="px-3 mb-3"><h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Proxy & Analysis</h2></div>
+                    <div class="space-y-1">
+                        <a href="/proxy/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if request.path == '/proxy/' %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🔄 <span>Proxy</span></a>
+                        <a href="/interceptor/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/interceptor/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">✋ <span>Interceptor</span></a>
+                        <a href="/response-analyser/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if 'response' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">📊 <span>Response Analyser</span></a>
+                    </div>
+                </div>
+                <div>
+                    <div class="px-3 mb-3"><h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Advanced Tools</h2></div>
+                    <div class="space-y-1">
+                        <a href="/mapper/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/mapper/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🗺️ <span>Mapper</span></a>
+                        <a href="/data-tracer/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if 'data' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">📡 <span>Data Tracer</span></a>
+                        <a href="/collaborator/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/collaborator/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🤝 <span>Collaborator</span></a>
+                        <a href="/malware-analyser/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if 'malware' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🦠 <span>Malware Analyser</span></a>
+                        <a href="/decompiler/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/decompiler/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">📦 <span>Decompiler</span></a>
+                    </div>
+                </div>
+                <div>
+                    <div class="px-3 mb-3"><h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">System</h2></div>
+                    <div class="space-y-1">
+                        <a href="/browser/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/browser/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">🌐 <span>Browser</span></a>
+                        <a href="/app-manager/" class="group flex items-center gap-3 px-3 py-3 text-sm font-medium rounded-xl {% if '/app-manager/' in request.path %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gray-100 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">⚙️ <span>App Manager</span></a>
                     </div>
                 </div>
             </nav>
         </aside>
-
         <main class="flex-1 lg:ml-64 xl:ml-72 flex flex-col min-h-screen">
-            <div class="flex-1 padding-responsive animate-fade-in container-responsive">
+            <div class="flex-1 p-6 lg:p-8 animate-fade-in">
                 {% block content %}{% endblock %}
             </div>
         </main>
     </div>
-
-    <script src="/static/megido-error-handler.js"></script>
-    <script src="/static/js/megido-utils.js"></script>
-    <script src="/static/js/megido-responsive.js"></script>
-    <script src="/static/js/megido-toast.js"></script>
-    <script src="/static/js/megido-process-tracker.js"></script>
-    <script src="/static/js/megido-cancel-helper.js"></script>
-    <script src="/static/js/megido-extreme-ui.js"></script>
-    <script src="/static/js/megido-particles.js"></script>
-    <script src="/static/js/megido-cursor.js"></script>
-    <script src="/static/js/megido-cursor-ultra.js"></script>
-    <script src="/static/js/megido-theme-customizer.js"></script>
-
-    <script>
-        (function() {
-            'use strict';
-            window.MEGIDO_DEBUG = {% if debug %}true{% else %}false{% endif %};
-            if (window.MegidoErrorHandler) {
-                window.MegidoErrorHandler.setDebugMode(window.MEGIDO_DEBUG);
-            }
-        })();
-    </script>
-
     {% block extra_script %}{% endblock %}
-    {% block extra_js %}{% endblock %}
+<script>
+// MEGIDO Scanner -> Repeater FIX - auto-fill target URL
+(function(){
+  function getScannerUrl(btn){
+    let card = btn.closest('div');
+    let attempts = 0;
+    while(card && attempts < 6){
+      let text = card.innerText || "";
+      let m = text.match(/https?:\/\/[^\s"'<>]+\?[^\s"'<>]*apiKey=[^\s"'<>]+/);
+      if(m) return m[0];
+      let m2 = text.match(/https?:\/\/www\.xpi\.com\.br\/[^\s"'<>]+/);
+      if(m2) return m2[0];
+      let m3 = text.match(/https?:\/\/[^\s"'<>]{10,}/);
+      if(m3) return m3[0];
+      card = card.parentElement;
+      attempts++;
+    }
+    // fallback: find blue box in page
+    let blue = document.querySelector('div.bg-blue-900, div[class*="bg-blue"]');
+    if(blue && blue.innerText.includes('http')) return blue.innerText.trim();
+    return "";
+  }
+  function hookScanner(){
+    document.querySelectorAll('button').forEach(btn=>{
+      if(!btn.innerText.includes('Repeater')) return;
+      if(btn.dataset.fixed) return;
+      btn.dataset.fixed="1";
+      btn.addEventListener('click', function(e){
+        let url = getScannerUrl(btn);
+        if(!url){
+          // try get from page
+          let all = document.body.innerText.match(/https:\/\/www\.xpi\.com\.br\/api\/users\?apiKey=[^\s]+/);
+          if(all) url = all[0];
+        }
+        if(url){
+          console.log("Saving scanner URL:", url);
+          localStorage.setItem('megido_target_url', url);
+          sessionStorage.setItem('megido_target_url', url);
+        }
+      }, true);
+    });
+  }
+  function fillRepeater(){
+    if(!location.pathname.includes('/repeater')) return;
+    let p = new URLSearchParams(location.search);
+    let target = p.get('url') || localStorage.getItem('megido_target_url') || sessionStorage.getItem('megido_target_url');
+    if(!target) return;
+    target = decodeURIComponent(target);
+    function doFill(){
+      let inputs = document.querySelectorAll('input[type="text"], input[type="url"], input');
+      let urlInput = null;
+      for(let i of inputs){
+        if(i.value.includes('httpbin.org') || i.value.includes('http') || i.placeholder?.includes('http')){
+          urlInput = i; break;
+        }
+      }
+      if(!urlInput) urlInput = inputs[1] || inputs[0];
+      if(urlInput && urlInput.value !== target){
+        urlInput.value = target;
+        urlInput.dispatchEvent(new Event('input', {bubbles:true}));
+        urlInput.dispatchEvent(new Event('change', {bubbles:true}));
+        urlInput.focus();
+        console.log("Repeater URL set to:", target);
+        setTimeout(()=>{
+          let btn = [...document.querySelectorAll('button')].find(b=>b.innerText.includes('Auto-Build'));
+          if(btn) btn.click();
+        }, 800);
+      }
+    }
+    doFill();
+    setTimeout(doFill, 500);
+    setTimeout(doFill, 1500);
+  }
+  // run
+  hookScanner();
+  fillRepeater();
+  setInterval(hookScanner, 1000);
+  setInterval(fillRepeater, 1000);
+  new MutationObserver(()=>{hookScanner(); fillRepeater();}).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
+
 </body>
 </html>

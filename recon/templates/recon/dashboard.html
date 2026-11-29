@@ -1,73 +1,69 @@
-{% extends 'base.html' %}
-{% load static %}
-
-{% block title %}Recon Dashboard{% endblock %}
-
+{% extends "base.html" %}
+{% block title %}Recon - Web Hacking{% endblock %}
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-6">
-    <!-- Breadcrumb -->
-    <nav class="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
-        <a href="/" class="hover:text-primary-600 dark:hover:text-primary-400">Megido Security</a>
-        <span>/</span>
-        <span class="text-gray-900 dark:text-white font-medium">Recon</span>
-    </nav>
+{% include 'components/ai_panel.html' %}
 
-    <!-- Hero -->
-    <div class="card">
-        <div class="card-body">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h1 class="text-3xl font-bold text-gray-900 dark:text-white mb-1">🕵️ Recon</h1>
-                    <p class="text-gray-600 dark:text-gray-400">Web Hacking Reconnaissance — WHOIS, subdomains, ports, directories, buckets, GitHub, and fingerprinting.</p>
-                </div>
-                <a href="{% url 'recon:create_project' %}" class="btn btn-primary">+ New Project</a>
-            </div>
-        </div>
-    </div>
+<style>
+  .card{background:#151a23;border:1px solid #232a36;border-radius:14px}
+  .input-dark{background:#0b0e14;border:1px solid #232a36;color:#e5e7eb;border-radius:12px;padding:12px 16px}
+  .badge{font-size:10px;padding:4px 10px;border-radius:99px;font-weight:800}
+</style>
+<div class="p-6 max-w-[1600px] mx-auto">
+  <div class="flex justify-between items-center mb-6">
+    <div><h1 class="text-3xl font-black text-white">🕵️ Recon <span class="text-purple-400">Pro</span></h1><p class="text-sm text-gray-500 mt-1">Industry Standard • WHOIS, Subdomains (crt.sh), Ports (Shodan), Dirs, Buckets, GitHub, Fingerprinting • All Stored & Searchable</p></div>
+    <button onclick="createProject()" class="bg-gradient-to-r from-purple-600 to-blue-600 text-white px-5 py-2.5 rounded-xl font-black text-sm">+ New Project</button>
+  </div>
 
-    {% if messages %}
-    <div class="space-y-2">
-        {% for message in messages %}
-        <div class="rounded-lg p-4 {% if message.tags == 'error' %}bg-red-900/20 border border-red-700 text-red-300{% elif message.tags == 'success' %}bg-green-900/20 border border-green-700 text-green-300{% else %}bg-blue-900/20 border border-blue-700 text-blue-300{% endif %}">
-            {{ message }}
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
+  <div class="grid grid-cols-3 gap-4 mb-6">
+    <div class="card p-4 flex gap-3"><input id="globalSearch" placeholder="Search ALL findings: subdomain, port, tech, domain, project..." value="{{ fq }}" class="input-dark flex-1 text-sm" onkeydown="if(event.key==='Enter')doGlobalSearch()"><button onclick="doGlobalSearch()" class="bg-white text-black px-4 rounded-xl font-bold text-sm">Search</button></div>
+    <div class="card p-4 flex gap-3"><input id="projectSearch" placeholder="Search projects..." value="{{ q }}" class="input-dark flex-1 text-sm" onkeydown="if(event.key==='Enter')window.location='?q='+this.value"><button onclick="window.location='?q='+document.getElementById('projectSearch').value" class="bg-gray-800 text-white px-4 rounded-xl font-bold text-sm">Filter</button></div>
+    <div class="card p-4 text-xs text-gray-400 flex items-center justify-between"><span>Total Projects: <b class="text-white">{{ projects|length }}</b> • Findings searchable with confidence scoring</span><button onclick="exportAll()" class="text-blue-400 font-bold">Export</button></div>
+  </div>
 
-    <!-- Projects -->
-    {% if projects %}
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {% for project in projects %}
-        <div class="card hover:border-primary-500 transition-colors">
-            <div class="card-body space-y-3">
-                <div class="flex items-start justify-between">
-                    <h3 class="text-lg font-semibold text-white">{{ project.name }}</h3>
-                    <span class="text-xs px-2 py-1 rounded-full {% if project.is_active %}bg-green-900 text-green-300{% else %}bg-gray-700 text-gray-400{% endif %}">
-                        {% if project.is_active %}Active{% else %}Inactive{% endif %}
-                    </span>
-                </div>
-                {% if project.description %}
-                <p class="text-sm text-gray-400">{{ project.description|truncatechars:100 }}</p>
-                {% endif %}
-                <div class="grid grid-cols-2 gap-2 text-xs text-gray-500">
-                    <span>📋 {{ project.tasks.count }} tasks</span>
-                    <span>🗓 {{ project.created_at|date:"M d, Y" }}</span>
-                </div>
-                <a href="{% url 'recon:project_detail' project.pk %}" class="btn btn-primary w-full text-center text-sm">
-                    Open Project →
-                </a>
-            </div>
-        </div>
-        {% endfor %}
+  <div class="grid grid-cols-3 gap-6">
+    <div class="col-span-2 space-y-3">
+      {% for p in projects %}
+      <div class="card p-5 flex justify-between hover:border-purple-500/50 cursor-pointer" onclick="window.location='/recon/project/{{ p.id }}/'">
+        <div><div class="font-black text-white">{{ p.name }} <span class="text-xs font-normal text-gray-500 ml-2">{{ p.targets_count }} targets • {{ p.findings_count }} findings</span></div><div class="text-xs text-gray-500 mt-1">{{ p.description|default:"No description" }}</div><div class="text-[11px] text-gray-600 mt-2">{{ p.updated_at|date:"Y-m-d H:i" }}</div></div>
+        <div class="flex flex-col items-end gap-2"><span class="badge bg-purple-900/30 text-purple-300">ACTIVE</span><span class="text-xs text-blue-400">Open →</span></div>
+      </div>
+      {% empty %}
+      <div class="card p-12 text-center"><div class="text-gray-500 mb-4">No recon projects yet. Create industry standard project with stored searchable findings.</div><button onclick="createProject()" class="bg-purple-600 text-white px-6 py-2.5 rounded-xl font-black">Create your first project</button></div>
+      {% endfor %}
     </div>
-    {% else %}
-    <div class="card">
-        <div class="card-body text-center py-12">
-            <p class="text-gray-500 text-lg mb-4">No recon projects yet.</p>
-            <a href="{% url 'recon:create_project' %}" class="btn btn-primary">Create your first project</a>
+    <div>
+      <div class="card p-0 overflow-hidden">
+        <div class="p-4 border-b border-gray-800 flex justify-between"><h3 class="font-black text-white text-xs uppercase">Recent Findings (Searchable)</h3><span class="badge bg-gray-800 text-gray-400">{{ findings|length }}</span></div>
+        <div id="globalResults" class="p-2 space-y-1 max-h-[700px] overflow-auto">
+          {% for f in findings %}
+          <div class="bg-[#0b0e14] border border-gray-800 rounded-lg p-2.5 text-xs flex justify-between"><div><span class="text-[10px] font-black uppercase text-blue-400">{{ f.finding_type }}</span> <span class="font-mono text-gray-300">{{ f.value|truncatechars:60 }}</span><div class="text-[10px] text-gray-600">{{ f.source }} • {{ f.project.name }}</div></div><div class="flex flex-col items-end"><span class="font-bold {% if f.confidence > 80 %}text-green-400{% elif f.confidence > 60 %}text-yellow-400{% else %}text-gray-500{% endif %}">{{ f.confidence }}%</span>{% if f.is_verified %}<span class="text-[9px] bg-green-900 text-green-300 px-1.5 rounded-full">VERIFIED</span>{% endif %}</div></div>
+          {% empty %}<div class="text-center py-8 text-gray-600 text-xs">Search for findings across all projects</div>{% endfor %}
         </div>
+      </div>
     </div>
-    {% endif %}
+  </div>
 </div>
+<script>
+function createProject(){
+  const name=prompt('Project name: e.g., Client Pentest Q4');
+  if(!name)return;
+  const desc=prompt('Description (optional):')||'';
+  fetch('/recon/api/project/create/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({name:name,description:desc})}).then(r=>r.json()).then(d=>{if(d.id)window.location='/recon/project/'+d.id+'/';});
+}
+function doGlobalSearch(){
+  const q=document.getElementById('globalSearch').value;
+  if(q.length<2)return alert('Enter 2+ chars');
+  fetch('/recon/api/search/?q='+encodeURIComponent(q)).then(r=>r.json()).then(data=>{
+    let html='';
+    data.forEach(f=>{
+      const c=f.conf>80?'text-green-400':f.conf>60?'text-yellow-400':'text-gray-500';
+      html+=`<div class="bg-[#0b0e14] border border-gray-800 rounded-lg p-2.5 text-xs flex justify-between"><div><span class="text-[10px] font-black uppercase text-blue-400">${f.type}</span> <span class="font-mono text-gray-300">${f.value.substring(0,80)}</span><div class="text-[10px] text-gray-600">${f.source} • ${f.project} • ${f.target}</div></div><div class="flex flex-col items-end"><span class="font-bold ${c}">${f.conf}%</span>${f.verified?'<span class="text-[9px] bg-green-900 text-green-300 px-1 rounded-full">VERIFIED</span>':''}</div></div>`;
+    });
+    if(data.length===0)html='<div class="text-center py-6 text-gray-600">No results for '+q+'</div>';
+    document.getElementById('globalResults').innerHTML=html;
+  });
+}
+function getCookie(n){let v=document.cookie.match('(^|;)\\s*'+n+'\\s*=\\s*([^;]+)');return v?v.pop():'';}
+function exportAll(){window.location='/recon/api/search/?q=';}
+</script>
 {% endblock %}

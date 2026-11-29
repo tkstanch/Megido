@@ -1110,3 +1110,87 @@ def from_interceptor(request):
             else f'Intercepted request imported into Repeater as "{name}" for manual editing.'
         ),
     }, status=201)
+
+@api_view(['POST'])
+def repeater_direct_send(request):
+    """Direct send for new UI - collects url, method, headers, body and auto-builds"""
+    url = request.data.get('url','')
+    if not url:
+        return Response({'error':'url required'}, status=400)
+    method = request.data.get('method','GET')
+    headers_raw = request.data.get('headers',{})
+    body = request.data.get('body','')
+    
+    # headers can be dict or json string
+    if isinstance(headers_raw, dict):
+        headers = headers_raw
+    else:
+        try:
+            headers = json.loads(headers_raw) if headers_raw else {}
+        except:
+            headers = {}
+    
+    # Auto-build host header from URL
+    try:
+        from urllib.parse import urlparse
+        parsed = urlparse(url)
+        if parsed.hostname and 'Host' not in headers and 'host' not in headers:
+            headers['Host'] = parsed.hostname
+    except:
+        pass
+
+    # Create temp request
+    req = RepeaterRequest.objects.create(
+        url=url,
+        method=method,
+        headers=json.dumps(headers),
+        body=body,
+        name=f'Direct {method} {url[:50]}',
+        source='repeater-ui'
+    )
+    
+    # Send using same logic as send_request
+    tab = None
+    verify_ssl = False
+    timeout = request.data.get('timeout', 15)
+    follow_redirects = request.data.get('follow', True)
+    
+    if body and headers.get('Content-Type','')=='' and method in ['POST','PUT','PATCH']:
+        # Auto-detect body type and set Content-Type if missing
+        try:
+            json.loads(body)
+            headers['Content-Type']='application/json'
+        except:
+            if '=' in body:
+                headers['Content-Type']='application/x-www-form-urlencoded'
+    
+    start=time.time()
+    try:
+        resp = requests.request(
+            method=method,
+            url=url,
+            headers=headers,
+            data=body if body else None,
+            timeout=float(timeout),
+            verify=verify_ssl,
+            allow_redirects=bool(follow_redirects)
+        )
+        elapsed=(time.time()-start)*1000
+        r = RepeaterResponse.objects.create(
+            request=req,
+            status_code=resp.status_code,
+            headers=json.dumps(dict(resp.headers)),
+            body=resp.text,
+            response_time=elapsed
+        )
+        return Response({
+            'id': r.id,
+            'request_id': req.id,
+            'status': resp.status_code,
+            'reason': resp.reason,
+            'response_headers': dict(resp.headers),
+            'body': resp.text[:50000],
+            'time_ms': elapsed
+        })
+    except Exception as e:
+        return Response({'error': str(e), 'request_id': req.id}, status=502)

@@ -1,16 +1,14 @@
 from django.urls import path
 from . import views
-from browser.views import launch_pyqt_browser
-
-app_name = 'collaborator'
 
 urlpatterns = [
-    path('', views.collaborator_dashboard, name='dashboard'),
-    path('api/servers/', views.collaborator_servers, name='servers'),
-    path('api/servers/<int:server_id>/', views.collaborator_server_detail, name='server_detail'),
-    path('api/servers/<int:server_id>/interactions/', views.interactions, name='interactions'),
-    path('api/servers/<int:server_id>/interactions/log/', views.log_interaction, name='log_interaction'),
-    path('api/servers/<int:server_id>/interactions/clear/', views.clear_interactions, name='clear_interactions'),
-    path('api/servers/<int:server_id>/interactions/poll/', views.poll_interactions, name='poll_interactions'),
-    path('api/launch-desktop-browser/', launch_pyqt_browser, name='launch_desktop_browser'),
+    path('api/collaborator/create/', views.create_payload, name='create_payload'),
+    path('api/poll/<str:server_id>/<str:token>/', views.poll_payload, name='poll_payload'),
+    path('api/hits/', views.list_hits, name='list_hits'),
+    path('api/servers/', views.list_servers, name='list_servers'),
+    path('api/servers/<str:server_id>/interactions/', views.server_interactions, name='server_interactions'),
+    path('api/servers/<str:server_id>/interactions/poll/', views.server_interactions_poll, name='server_interactions_poll'),
+    path('api/servers/<str:server_id>/interactions/clear/', views.clear_interactions, name='clear_interactions'),
+    path('dashboard/', views.dashboard, name='dashboard'),
+    path('', views.index, name='index'),
 ]
