@@ -1,0 +1,13 @@
+{
+  "type": "idor",
+  "updated": "2026-11-02T00:57:59.489296",
+  "verified_source": "https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Insecure%20Direct%20Object%20References/README.md",
+  "safe_payloads": [
+    "1001",
+    "1002",
+    "Change ID from 1002 (your account) to 1001 (your other test account)",
+    "Use UUID enumeration only for test accounts you own",
+    "/api/user/1001 with token of 1002 -> 200 proves BOLA"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}

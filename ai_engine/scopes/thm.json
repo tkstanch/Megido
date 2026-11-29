@@ -1,0 +1,24 @@
+{
+  "program": "TryHackMe",
+  "platform": "THM",
+  "mode": "FULL_EXPLOIT_ALLOWED",
+  "match": {
+    "cidrs": [
+      "10.0.0.0/8"
+    ]
+  },
+  "allowed": [
+    "nmap",
+    "gobuster",
+    "sqli_dump",
+    "rce_poc",
+    "privesc_check",
+    "full_exploit"
+  ],
+  "forbidden": [
+    "attack_other_users_machines"
+  ],
+  "rules": {
+    "note": "Only YOUR THM machine"
+  }
+}

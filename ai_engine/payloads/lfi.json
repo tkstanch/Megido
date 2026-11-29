@@ -1,0 +1,11 @@
+{
+  "type": "lfi",
+  "updated": "2026-11-02T00:57:59.499672",
+  "verified_source": "https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Directory%20Traversal/README.md",
+  "safe_payloads": [
+    "../../../../../../etc/passwd",
+    "....//....//....//etc/passwd",
+    "/etc/passwd"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}

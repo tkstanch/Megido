@@ -1,0 +1,14 @@
+{
+  "type": "openredirect",
+  "updated": "2026-11-02T00:57:59.489670",
+  "verified_source": "https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/Open%20Redirect/README.md",
+  "safe_payloads": [
+    "https://example.com",
+    "//example.com",
+    "/%09/example.com",
+    "/\\example.com",
+    "https://whitelisted.com",
+    "//whitelisted.com%40example.com"
+  ],
+  "note": "Safe PoC only: alert(document.domain), @@version, hostname, example.com, 2 test accounts, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling"
+}

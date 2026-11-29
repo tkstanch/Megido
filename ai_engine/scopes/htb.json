@@ -1,0 +1,28 @@
+{
+  "program": "HackTheBox",
+  "platform": "HTB",
+  "mode": "FULL_EXPLOIT_ALLOWED",
+  "match": {
+    "cidrs": [
+      "10.129.0.0/16",
+      "10.10.0.0/16"
+    ]
+  },
+  "allowed": [
+    "nmap",
+    "gobuster",
+    "nuclei",
+    "sqli_dump",
+    "xss_auto",
+    "lfi",
+    "rce_poc",
+    "privesc_check",
+    "full_exploit"
+  ],
+  "forbidden": [
+    "attack_other_users_machines"
+  ],
+  "rules": {
+    "note": "Only YOUR spawned machine"
+  }
+}

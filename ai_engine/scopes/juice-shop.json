@@ -1,0 +1,18 @@
+{
+  "program": "Juice Shop",
+  "platform": "Local",
+  "mode": "FULL_EXPLOIT_ALLOWED",
+  "match": {
+    "domains": [
+      "localhost"
+    ],
+    "ports": [
+      3000
+    ]
+  },
+  "allowed": [
+    "full_exploit"
+  ],
+  "forbidden": [],
+  "rules": {}
+}
