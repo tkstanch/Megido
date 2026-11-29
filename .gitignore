@@ -37,3 +37,4 @@ notes/
 staticfiles/
 static/js/dist/
 package-lock.json
+*.orig
