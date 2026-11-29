@@ -124,3 +124,15 @@ uploads/
 __pycache__/
 *.pyc
 *.full
+ai_engine/uploads/
+ai_engine/knowledge/
+ai_engine/memory.jsonl
+ai_engine/lessons.json
+ai_engine/*.json
+ai_engine/*.jsonl
+*.mp3
+*.epub
+*.jwpub
+templates/base.html.*
+*.nice_original
+*.broken*

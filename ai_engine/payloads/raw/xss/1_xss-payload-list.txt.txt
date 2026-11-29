@@ -1,0 +1,3 @@
+# Failed fetch https://raw.githubusercontent.com/payloadbox/xss-payload-list/master/Intruder/xss-payload-list.txt
+# Error 404 Client Error: Not Found for url: https://raw.githubusercontent.com/payloadbox/xss-payload-list/master/Intruder/xss-payload-list.txt
+# Fallback from books
