@@ -26,11 +26,6 @@ Example usage in your attack logic:
 from urllib.parse import urlparse
 import json
 from .models import Vulnerability
-try:
-    from scanner.sql_attacker_integration import launch_sql_attacker_from_finding
-    HAS_SQL_ATTACKER = True
-except:
-    HAS_SQL_ATTACKER = False
 
 
 def extract_endpoint(url):
@@ -85,21 +80,6 @@ def analyze_xss_response(target_url, payload, response, request_method='GET',
             endpoint=extract_endpoint(target_url),
             notes=notes or f'Payload reflected without encoding: {payload[:100]}'
         )
-        # INDUSTRY STANDARD INTEGRATION: Auto-launch SQL Attacker
-        if HAS_SQL_ATTACKER:
-            try:
-                # Extract param name from request_params if dict
-                param_name = "id"
-                if isinstance(request_params, dict) and request_params:
-                    param_name = list(request_params.keys())[0]
-                launch_sql_attacker_from_finding(
-                    target_url=target_url,
-                    param=param_name,
-                    method=request_method,
-                    payload=payload
-                )
-            except Exception as e:
-                pass
         return vuln
     
     return None

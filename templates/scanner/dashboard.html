@@ -1,57 +1,212 @@
 {% extends 'base.html' %}
-{% block title %}Vulnerability Scanner{% endblock %}
+
+{% block title %}Vulnerability Scanner - Megido Security{% endblock %}
+
+{% block breadcrumb %}
+<li class="text-gray-500 dark:text-gray-400">Megido Security</li>
+<li class="text-gray-400 dark:text-gray-500 mx-2">/</li>
+<li class="text-gray-900 dark:text-white font-medium">Scanner</li>
+{% endblock %}
+
+{% block extra_style %}{% endblock %}
+
 {% block content %}
-{% include 'components/ai_panel.html' %}
-
 {% csrf_token %}
-<div style="max-width: 80rem; margin: 0 auto; padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
-
-    <!-- HERO -->
-    <div style="position: relative; border-radius: 24px; padding: 48px; text-align: center; background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #db2777 100%); box-shadow: 0 20px 40px rgba(79,70,229,0.3);">
-        <div style="position: relative; z-index: 10;">
-            <div style="display: inline-flex; width: 80px; height: 80px; background: rgba(255,255,255,0.2); border-radius: 16px; align-items: center; justify-content: center; margin-bottom: 20px;">🔍</div>
-            <h1 style="font-size: 2.5rem; font-weight: 800; color: white; margin-bottom: 12px;">Vulnerability Scanner</h1>
-            <p style="color: rgba(255,255,255,0.9);">Automatically scan web applications for common security vulnerabilities.</p>
-            <div style="margin-top: 20px; display: flex; gap: 10px; justify-content: center;">
-                <span style="padding: 8px 16px; background: rgba(255,255,255,0.15); border-radius: 9999px; color: white; font-size: 12px; font-weight: 600;">🔍 Advanced Detection</span>
-                <span style="padding: 8px 16px; background: rgba(255,255,255,0.15); border-radius: 9999px; color: white; font-size: 12px; font-weight: 600;">⚡ Real-time Results</span>
-                <span style="padding: 8px 16px; background: rgba(255,255,255,0.15); border-radius: 9999px; color: white; font-size: 12px; font-weight: 600;">🛡️ Deep Analysis</span>
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Ultra Extreme Hero Section with Cinema Effects -->
+    <div class="relative overflow-hidden rounded-3xl mb-8 shadow-ultra-deep grain light-ray">
+        <!-- Animated Aurora Background -->
+        <div class="absolute inset-0 bg-aurora opacity-95"></div>
+        
+        <!-- Liquid Glow Blobs -->
+        <div class="absolute top-10 left-10 w-64 h-64 liquid-glow blur-3xl"></div>
+        <div class="absolute bottom-10 right-10 w-80 h-80 bg-secondary-400/30 liquid blob blur-3xl"></div>
+        
+        <!-- Vignette Overlay -->
+        <div class="absolute inset-0 vignette"></div>
+        
+        <!-- Content with Multi-Layered Glassmorphism -->
+        <div class="relative glass-frosted-film p-8 lg:p-12 text-center backdrop-blur-sm">
+            <!-- Hyper-Glow Icon with Diamond Sparkle -->
+            <div class="inline-flex items-center justify-center w-20 h-20 lg:w-24 lg:h-24 mb-6 rounded-2xl glass-multi-glow icon-hyper-glow diamond-sparkle float-element breathe">
+                <svg class="w-12 h-12 lg:w-14 lg:h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+            </div>
+            
+            <!-- Title with 3D Text and Reveal Animation -->
+            <h2 class="text-3xl lg:text-5xl font-bold text-white text-3d mb-3">
+                <span class="text-shimmer text-reveal">Vulnerability Scanner</span>
+            </h2>
+            
+            <!-- Subtitle with Underline Burst -->
+            <p class="text-lg lg:text-xl text-white/90 font-light underline-burst">
+                Automatically scan web applications for common security vulnerabilities.
+            </p>
+            
+            <!-- Ultra Feature Badges with Living Borders -->
+            <div class="mt-6 flex flex-wrap gap-3 justify-center">
+                <span class="px-5 py-2.5 rounded-full glass-layered border-aurora-glow text-white text-sm font-bold hover-premium ultra-smooth">
+                    🔍 Advanced Detection
+                </span>
+                <span class="px-5 py-2.5 rounded-full glass-multi-glow prism text-white text-sm font-bold hover-premium ultra-smooth">
+                    ⚡ Real-time Results
+                </span>
+                <span class="px-5 py-2.5 rounded-full glass-refract holographic text-white text-sm font-bold hover-premium ultra-smooth">
+                    🛡️ Deep Analysis
+                </span>
             </div>
         </div>
     </div>
 
-    <!-- FORM -->
-    <div style="background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #e5e7eb;">
-        <div style="padding: 20px; border-bottom: 1px solid #f3f4f6; background: #f9fafb; border-radius: 16px 16px 0 0;"><h3 style="font-weight: 700;">➕ Start New Scan</h3></div>
-        <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
-            <div><label style="font-weight: 600; font-size: 14px; display: block; margin-bottom: 8px;">🌐 Target URL:</label><input type="url" id="target-url" style="width: 100%; padding: 14px; border: 2px solid #6366f1; border-radius: 12px; outline: none;" placeholder="https://example.com"></div>
-            <div><label style="font-weight: 600; font-size: 14px; display: block; margin-bottom: 8px;">🏷️ Scan Name (optional):</label><input type="text" id="scan-name" style="width: 100%; padding: 14px; border: 1px solid #d1d5db; border-radius: 12px;" placeholder="My Security Scan"></div>
-            <label style="display: flex; gap: 10px; padding: 12px; background: #fffbeb; border: 2px solid #fde68a; border-radius: 12px; cursor: pointer;"><input type="checkbox" id="enable-dos-testing"> <span style="font-weight: 600; color: #92400e; font-size: 13px;">⚠️ Enable DoS Testing</span></label>
-            <label style="display: flex; gap: 10px; padding: 12px; background: #eff6ff; border: 2px solid #bfdbfe; border-radius: 12px; cursor: pointer;"><input type="checkbox" id="enable-sqli-testing"> <span style="font-weight: 600; color: #1e40af; font-size: 13px;">🗃️ Enable SQL Injection Testing</span></label>
-            <button id="start-scan-btn" style="padding: 14px 32px; background: linear-gradient(90deg, #4f46e5, #7c3aed); color: white; border-radius: 12px; font-weight: 700; border: none; cursor: pointer;">⚡ Start Scan</button>
+    <!-- Scan Form Card with Kinetic 3D Effects -->
+    <div class="card-kinetic border-living ripple-container scroll-reveal">
+        <div class="card-header glass-split-depth">
+            <h3 class="card-title flex items-center gap-3">
+                <div class="p-2 rounded-lg icon-holographic-shift">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                    </svg>
+                </div>
+                Start New Scan
+            </h3>
+        </div>
+        <div class="card-body">
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                    </svg>
+                    Target URL:
+                </label>
+                <input type="url" id="target-url" class="form-input glass-refract focus:border-living" placeholder="https://example.com or https://your-app.ngrok-free.app" required>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                    💡 <strong>Tip:</strong> You can scan ngrok URLs! If scanning a locally exposed server via ngrok, enter your public ngrok URL here 
+                    (e.g., <code>https://abc123.ngrok-free.app</code>). 
+                    See the <a href="https://github.com/tkstanch/Megido/blob/main/docs/NGROK_SCANNING_GUIDE.md" class="text-primary-600 dark:text-primary-400 hover:underline" target="_blank">ngrok scanning guide</a> for details.
+                </p>
+            </div>
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                    </svg>
+                    Scan Name (optional):
+                </label>
+                <input type="text" id="scan-name" class="form-input glass-refract focus:border-living" placeholder="My Security Scan">
+            </div>
+            <div class="form-group" style="border: 2px solid #f59e0b; border-radius: 0.5rem; padding: 1rem; background: rgba(245, 158, 11, 0.05); position: relative; z-index: 1;">
+                <label class="form-label flex items-center gap-2 cursor-pointer" for="enable-dos-testing">
+                    <input type="checkbox" id="enable-dos-testing" style="width:1rem;height:1rem;accent-color:#f59e0b;position:relative;z-index:1;">
+                    <span style="color: #d97706; font-weight: 600;">⚠️ Enable Denial of Service (DoS) Testing</span>
+                </label>
+                <p class="text-sm mt-1" style="color: #92400e;">⚠️ Warning: DoS tests can impact target availability. Only enable if you have explicit authorization to perform availability testing.</p>
+            </div>
+            <div class="form-group" style="border: 2px solid #3b82f6; border-radius: 0.5rem; padding: 1rem; background: rgba(59, 130, 246, 0.05); position: relative; z-index: 1;">
+                <label class="form-label flex items-center gap-2 cursor-pointer" for="enable-sqli-testing">
+                    <input type="checkbox" id="enable-sqli-testing" style="width:1rem;height:1rem;accent-color:#3b82f6;position:relative;z-index:1;">
+                    <span style="color: #1d4ed8; font-weight: 600;">🗃️ Enable SQL Injection Testing (SQL Attacker)</span>
+                </label>
+                <p class="text-sm mt-1" style="color: #1e40af;">When enabled, discovered URLs and parameters will also be tested for SQL injection vulnerabilities using the SQL Attacker engine after the scan completes.</p>
+            </div>
+            <button class="btn btn-primary btn-ultra-premium ripple-container" id="start-scan-btn">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                Start Scan
+            </button>
         </div>
     </div>
 
     <div id="scan-status"></div>
-    <div id="scan-results"></div>
+
+    <div id="exploit-actions-container"></div>
+
+    <div id="scan-results">
+    </div>
 
     {% if recent_scans %}
-    <div style="background: white; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); border: 1px solid #e5e7eb; overflow: hidden;">
-        <div style="padding: 16px 20px; border-bottom: 1px solid #eee;"><h3 style="font-weight: 700;">📜 Scan History ({{ recent_scans|length }})</h3></div>
-        <div style="overflow-x: auto;">
-            <table style="width: 100%; font-size: 13px; border-collapse: collapse;">
-                <thead style="background: #f9fafb; color: #6b7280;"><tr><th style="padding: 12px; text-align: left;">Target</th><th style="padding: 12px;">Date</th><th style="padding: 12px;">Vulns</th><th style="padding: 12px;">Actions</th></tr></thead>
-                <tbody>
-                {% for scan in recent_scans %}
-                <tr style="border-top: 1px solid #f3f4f6;">
-                    <td style="padding: 12px; font-family: monospace; max-width: 250px; overflow: hidden; text-overflow: ellipsis;">{{ scan.target.url|truncatechars:50 }}</td>
-                    <td style="padding: 12px; color: #6b7280;">{{ scan.started_at|date:"Y-m-d H:i" }}</td>
-                    <td style="padding: 12px; text-align: center;">{{ scan.vulnerabilities.count }}</td>
-                    <td style="padding: 12px;"><button onclick="loadResultsFromDB({{ scan.id }})" style="padding: 6px 12px; background: #e0e7ff; color: #4338ca; border-radius: 8px; border: none; cursor: pointer; font-weight: 600;">Load Results</button></td>
-                </tr>
-                {% endfor %}
-                </tbody>
-            </table>
+    <!-- Scan History Section -->
+    <div class="card-kinetic border-living scroll-reveal" id="scan-history-section">
+        <div class="card-header glass-split-depth">
+            <h3 class="card-title flex items-center gap-3">
+                <div class="p-2 rounded-lg icon-holographic-shift">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                Scan History
+            </h3>
+        </div>
+        <div class="card-body">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="text-left border-b border-gray-200 dark:border-gray-700">
+                            <th class="pb-2 pr-4 font-semibold text-gray-600 dark:text-gray-400">Target</th>
+                            <th class="pb-2 pr-4 font-semibold text-gray-600 dark:text-gray-400">Date</th>
+                            <th class="pb-2 pr-4 font-semibold text-gray-600 dark:text-gray-400">Vulnerabilities</th>
+                            <th class="pb-2 pr-4 font-semibold text-gray-600 dark:text-gray-400">Status</th>
+                            <th class="pb-2 font-semibold text-gray-600 dark:text-gray-400">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for scan in recent_scans %}
+                        <tr class="border-b border-gray-100 dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+                            <td class="py-3 pr-4 text-gray-800 dark:text-gray-200 font-mono text-xs break-all max-w-xs">
+                                {{ scan.target.url|truncatechars:60 }}
+                            </td>
+                            <td class="py-3 pr-4 text-gray-600 dark:text-gray-400 whitespace-nowrap">
+                                {{ scan.started_at|date:"Y-m-d H:i" }}
+                            </td>
+                            <td class="py-3 pr-4">
+                                {% with vulns=scan.vulnerabilities.all %}
+                                {% if vulns %}
+                                <div class="flex flex-wrap gap-1">
+                                    {% regroup vulns by severity as severity_groups %}
+                                    {% for group in severity_groups %}
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold
+                                        {% if group.grouper == 'critical' %}bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300
+                                        {% elif group.grouper == 'high' %}bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300
+                                        {% elif group.grouper == 'medium' %}bg-yellow-100 text-yellow-700 dark:bg-yellow-900/40 dark:text-yellow-300
+                                        {% elif group.grouper == 'low' %}bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300
+                                        {% else %}bg-gray-100 text-gray-700 dark:bg-gray-700 dark:text-gray-300{% endif %}">
+                                        {{ group.list|length }} {{ group.grouper }}
+                                    </span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <span class="text-gray-400 dark:text-gray-600 text-xs">None found</span>
+                                {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td class="py-3 pr-4">
+                                <span class="px-2 py-0.5 rounded text-xs font-semibold bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+                                    {{ scan.status }}
+                                </span>
+                            </td>
+                            <td class="py-3">
+                                <div class="flex gap-2 flex-wrap">
+                                    <button
+                                        class="btn btn-secondary text-xs py-1 px-3"
+                                        onclick="loadResultsFromDB({{ scan.id }})"
+                                        title="Load results for scan #{{ scan.id }}">
+                                        Load Results
+                                    </button>
+                                    <button
+                                        class="btn btn-primary text-xs py-1 px-3"
+                                        onclick="loadResultsFromDB({{ scan.id }}).then(() => document.getElementById('scan-results').scrollIntoView({behavior:'smooth'})).catch(() => {})"
+                                        title="Load results and scroll to them">
+                                        Continue Investigation
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
     {% endif %}
@@ -59,231 +214,1969 @@
 {% endblock %}
 
 {% block extra_script %}
+<script src="/static/js/scanner-dashboard.js"></script>
 <script>
-function getCsrfToken(){const el=document.querySelector('[name=csrfmiddlewaretoken]');if(el)return el.value;const m=document.cookie.match(/csrftoken=([^;]+)/);return m?m[1]:'';}
-async function startScan(){
- const urlInput=document.getElementById('target-url');const nameInput=document.getElementById('scan-name');const dosCheck=document.getElementById('enable-dos-testing');const sqliCheck=document.getElementById('enable-sqli-testing');const btn=document.getElementById('start-scan-btn');const statusDiv=document.getElementById('scan-status');const resultsDiv=document.getElementById('scan-results');
- const targetUrl=urlInput.value.trim();if(!targetUrl){alert('Please enter Target URL');urlInput.focus();return;}
- btn.disabled=true;btn.innerHTML='⏳ Starting...';statusDiv.innerHTML='<div style="padding:16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; color:#1e40af;">🔄 Creating scan target...</div>';resultsDiv.innerHTML='';
- try{
-  let res=await fetch('/scanner/api/targets/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCsrfToken()},body:JSON.stringify({url:targetUrl,name:nameInput.value.trim()||'Scan '+new Date().toLocaleString()})});
-  if(!res.ok){let txt=await res.text();throw new Error('Failed to create target: '+res.status+' '+txt.slice(0,200));}
-  let targetData=await res.json();let targetId=targetData.id||targetData.target?.id;if(!targetId)throw new Error('No target ID');
-  statusDiv.innerHTML='<div style="padding:16px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px;">🚀 Starting vulnerability scan...</div>';
-  res=await fetch(`/scanner/api/targets/${targetId}/scan/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCsrfToken()},body:JSON.stringify({enable_dos:dosCheck.checked,enable_sqli:sqliCheck.checked})});
-  if(!res.ok){let txt=await res.text();throw new Error('Failed to start scan: '+txt.slice(0,300));}
-  let scanData=await res.json();let scanId=scanData.scan_id||scanData.id;
-  statusDiv.innerHTML=`<div style="padding:16px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; color:#166534;">✅ Scan #${scanId} started! Polling for results...</div>`;sessionStorage.setItem('activeScanId',scanId);
-  pollFallback(scanId);
- }catch(e){console.error(e);statusDiv.innerHTML=`<div style="padding:16px; background:#fef2f2; border:1px solid #fecaca; border-radius:12px; color:#991b1b;">❌ ${e.message}</div>`;btn.disabled=false;btn.innerHTML='⚡ Start Scan';}
-}
-async function pollFallback(scanId){
- const statusDiv=document.getElementById('scan-status');let tries=0;let interval=setInterval(async()=>{
-  tries++;if(tries>300){clearInterval(interval);return;}
-  try{
-   let res=await fetch(`/scanner/api/scans/${scanId}/results/`);let data=await res.json();
-   if(data.status==='completed'||data.status==='failed'){clearInterval(interval);renderResults(data);statusDiv.innerHTML=`<div style="padding:16px; background:#f0fdf4; border-radius:12px;">✅ Completed with ${data.vulnerabilities?.length||0} vulns</div>`;document.getElementById('start-scan-btn').disabled=false;document.getElementById('start-scan-btn').innerHTML='⚡ Start Scan';}
-   else{statusDiv.innerHTML=`<div style="padding:16px; background:#eff6ff; border-radius:12px;">🔄 Scan running... Status: ${data.status} - Found: ${(data.vulnerabilities||[]).length}</div>`;}
-  }catch(e){}
- },2000);
-}
+(function() {
+    'use strict';
+    
+let currentScanId = null;
+let currentVulnerabilities = [];
+let currentTaskId = null;
+let ws = null;
+let _csrfTokenCache = null;
+let wsConnected = false;
+let pollingInterval = null;
+let pollingRetries = 0;
+let unknownStateRetries = 0;
+const MAX_POLLING_RETRIES = 30; // Stop after 30 failed attempts (60 seconds)
+const MAX_UNKNOWN_STATE_RETRIES = 5; // Stop after 5 consecutive unknown states
+// Disable WebSocket when running behind ngrok (free tier has unreliable WS support)
+// or when the server is WSGI-only (no ASGI/Daphne).
+const _host = window.location.hostname;
+let useWebSocket = !(_host.endsWith('.ngrok.io') || _host.endsWith('.ngrok-free.app'));
 
-function launchSQLAttacker(targetUrl, param){
-  if(!targetUrl){ window.open('/sql-attacker/', '_blank'); return; }
-  const cleanUrl = targetUrl.split('?')[0] + (targetUrl.includes('?') ? '' : '');
-  fetch('/sql-attacker/api/tasks/create-from-scanner/',{
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({target_url: targetUrl, param: param || 'id', method: 'GET'})
-  }).then(r=>r.json()).then(d=>{
-    if(d.url) window.open(d.url, '_blank');
-    else window.open('/sql-attacker/', '_blank');
-  }).catch(()=> window.open('/sql-attacker/', '_blank'));
-}
-function esc(s){return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-window._megidoVulns = window._megidoVulns || [];
-function sendVulnToRepeaterByIdx(idx, btn){ let v = window._megidoVulns[idx]; if(!v){ alert('Vuln not found'); return; } return sendVulnToRepeaterReal(v, btn); }
-function sendVulnToRepeater(v, btn){ return sendVulnToRepeaterReal(v, btn); }
-function sendVulnToRepeaterReal(v, btn){
-  try{
-    let url = v.url||v.affected_url||v.target||'';
-    let method = v.method||'GET';
-    let param = v.parameter||v.location||v.param||'';
-    let payload = v.payload||v.evidence||'';
-    let headers = {};
-    try{ headers = v.headers ? (typeof v.headers==='string'?JSON.parse(v.headers):v.headers) : {}; }catch(e){ headers={}; }
-    let body = v.body||v.http_request_body||'';
-    
-    // Auto-build headers/body from vulnerable param
-    try{
-      if(param && payload){
-        const u = new URL(url);
-        if(method==='GET'){
-          u.searchParams.set(param, payload);
-          url = u.toString();
-        } else {
-          // For POST, build body
-          if(!body){
-            const sp = new URLSearchParams();
-            sp.set(param, payload);
-            body = sp.toString();
-            headers['Content-Type']='application/x-www-form-urlencoded';
-          }
-        }
-      }
-      if(url){
-        headers['Host']=new URL(url).host;
-        headers['User-Agent']=headers['User-Agent']||'Megido-Scanner/1.0';
-      }
-    }catch(e){}
-
-    const payloadToSave = {
-      url: url,
-      method: method,
-      headers: JSON.stringify(headers, null, 2),
-      body: body,
-      from_scanner: true,
-      timestamp: Date.now(),
-      parameter: param,
-      vuln_type: v.type||v.name||'vuln',
-      scan_id: v.scan_id||null
-    };
-    localStorage.setItem('megido_to_repeater', JSON.stringify(payloadToSave));
-    
-    if(btn){ btn.textContent='⏳ Sending to Repeater...'; btn.disabled=true; }
-    
-    // Call existing backend endpoint if vuln has id
-    if(v.id){
-      fetch('/scanner/api/vulnerabilities/'+v.id+'/send-to-repeater/', {
-        method:'POST',
-        headers:{'Content-Type':'application/json','X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''}
-      }).then(r=>r.json()).then(data=>{
-        window.location.href = data.url || data.repeater_url || ('/repeater/?request_id='+(data.request_id||data.id)+'&vuln_id='+v.id);
-      }).catch(()=>{
-        // Fallback: direct to repeater with auto-pull
-        window.location.href = '/repeater/?auto=1';
-      });
-    } else {
-      // No id - use from-scanner endpoint that creates RepeaterRequest
-      fetch('/repeater/api/from-scanner/', {
-        method:'POST',
-        headers:{'Content-Type':'application/json','X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''},
-        body: JSON.stringify({
-          url: url,
-          method: method,
-          headers: headers,
-          body: body,
-          name: '['+(v.type||v.name||'VULN')+'] '+param+' - '+url.slice(0,60),
-          parameter: param,
-          payload: payload,
-          vulnerability_type: v.type||v.name||''
-        })
-      }).then(r=>r.json()).then(data=>{
-        window.location.href = data.url || ('/repeater/?request_id='+data.id);
-      }).catch(()=>{
-        window.location.href = '/repeater/?auto=1';
-      });
+// Attach event listener securely
+document.addEventListener('DOMContentLoaded', function() {
+    const startBtn = document.getElementById('start-scan-btn');
+    if (startBtn) {
+        startBtn.addEventListener('click', startScan);
     }
-  }catch(e){ alert('Failed: '+e.message); if(btn){ btn.textContent='▶ → Repeater'; btn.disabled=false; } }
+
+    // Recover task state after page refresh
+    const savedTaskId = sessionStorage.getItem('exploitTaskId');
+    const savedScanId = sessionStorage.getItem('exploitScanId');
+    if (savedTaskId && savedScanId) {
+        currentTaskId = savedTaskId;
+        currentScanId = parseInt(savedScanId, 10);
+        console.log('Recovering exploit task state from sessionStorage:', currentTaskId);
+        disableExploitButtons();
+        const statusDiv = document.getElementById('scan-status');
+        if (statusDiv) {
+            const card = document.createElement('div');
+            card.className = 'card border-l-4 border-info';
+            const cardBody = document.createElement('div');
+            cardBody.className = 'card-body';
+            const strong = document.createElement('strong');
+            strong.className = 'text-info';
+            strong.textContent = 'Exploitation in progress...';
+            cardBody.appendChild(strong);
+            cardBody.appendChild(document.createTextNode(' Reconnecting to task status.'));
+            card.appendChild(cardBody);
+            statusDiv.innerHTML = '';
+            statusDiv.appendChild(card);
+        }
+        startPolling(currentTaskId);
+    }
+
+    // Auto-resume scan polling if a scan was running before navigation
+    const savedActiveScanId = sessionStorage.getItem('activeScanId');
+    if (savedActiveScanId && !savedTaskId) {
+        currentScanId = parseInt(savedActiveScanId, 10);
+        console.log('Resuming scan polling from sessionStorage:', currentScanId);
+
+        // Immediately render the last known progress state from the tracker cache
+        if (window.MegidoProcessTracker) {
+            const lastData = MegidoProcessTracker.getLastPollData('Scanner');
+            if (lastData && typeof handleScanProgress === 'function') {
+                try { handleScanProgress(lastData); } catch(e) {}
+            }
+        }
+
+        const statusDiv = document.getElementById('scan-status');
+        // Only show the "reconnecting" spinner if there's no progress data to restore
+        const hasLastPollData = window.MegidoProcessTracker && !!MegidoProcessTracker.getLastPollData('Scanner');
+        if (statusDiv && !hasLastPollData) {
+            const card = document.createElement('div');
+            card.className = 'card border-l-4 border-info';
+            const cardBody = document.createElement('div');
+            cardBody.className = 'card-body';
+            const spinnerWrap = document.createElement('div');
+            spinnerWrap.className = 'flex items-center gap-3';
+            const spinner = document.createElement('div');
+            spinner.className = 'animate-spin rounded-full h-6 w-6 border-b-2 border-info';
+            const textSpan = document.createElement('span');
+            textSpan.className = 'text-info';
+            textSpan.textContent = 'Reconnecting to running scan...';
+            spinnerWrap.appendChild(spinner);
+            spinnerWrap.appendChild(textSpan);
+            cardBody.appendChild(spinnerWrap);
+            card.appendChild(cardBody);
+            statusDiv.innerHTML = '';
+            statusDiv.appendChild(card);
+        }
+        if (window.ScannerDashboard) {
+            window.ScannerDashboard.startPolling(
+                currentScanId,
+                handleScanProgress,
+                handleScanComplete,
+                handleScanError
+            );
+        }
+    }
+});
+
+// Warn before navigating away while a scan is actively polling
+window.addEventListener('beforeunload', function(e) {
+    if (window.ScannerDashboard && window.ScannerDashboard.isPolling()) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+
+// Helper function to safely display error messages
+function displayError(message) {
+    const statusDiv = document.getElementById('scan-status');
+    if (!statusDiv) return;
+    
+    // Use MegidoToast for better UX
+    if (window.MegidoToast) {
+        window.MegidoToast.error(message);
+    }
+    
+    statusDiv.textContent = '';
+    const errorCard = document.createElement('div');
+    errorCard.className = 'card border-l-4 border-danger';
+    
+    const cardBody = document.createElement('div');
+    cardBody.className = 'card-body';
+    
+    const errorText = document.createElement('p');
+    errorText.className = 'text-danger';
+    errorText.textContent = 'Error: ' + message;
+    
+    cardBody.appendChild(errorText);
+    errorCard.appendChild(cardBody);
+    statusDiv.appendChild(errorCard);
 }
 
-function renderResults(data){
- const div=document.getElementById('scan-results');
- if(!data.vulnerabilities||data.vulnerabilities.length===0){div.innerHTML='<div style="padding:20px; background:white; border-radius:12px; text-align:center;">No vulnerabilities found ✅</div>';return;}
- let html='<div style="background:white; border-radius:16px; padding:20px; box-shadow:0 4px 20px rgba(0,0,0,0.08);"><h3 style="font-weight:800; font-size:1.25rem; margin-bottom:16px;">🔍 Found '+data.vulnerabilities.length+' Vulnerabilities</h3>';
- window._megidoVulns = data.vulnerabilities;
- data.vulnerabilities.forEach((v,i)=>{
-  const sev=(v.severity||'medium').toLowerCase();
-  const sevColor=sev==='critical'?'#fee2e2,#991b1b':sev==='high'?'#ffedd5,#9a3412':sev==='medium'?'#fef3c7,#92400e':'#dbeafe,#1e40af';
-  const [bg,fg]=sevColor.split(',');
-  const id='vuln-'+i;
-  html+=`
-  <div style="border:1px solid #e5e7eb; border-radius:14px; margin-bottom:14px; overflow:hidden;">
-    <div onclick="document.getElementById('${id}').style.display=document.getElementById('${id}').style.display==='none'?'block':'none'" style="padding:14px 16px; background:#f9fafb; cursor:pointer; display:flex; justify-content:space-between; align-items:center;">
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <span style="font-weight:700; font-size:14px;">${esc(v.name||v.title||v.type||'Vulnerability')}</span>
-        <span style="padding:3px 10px; background:${bg}; color:${fg}; border-radius:9999px; font-size:11px; font-weight:700; text-transform:uppercase;">${esc(sev)}</span>
-        ${v.cvss_score?`<span style="padding:3px 8px; background:#f3f4f6; border-radius:6px; font-size:11px;">CVSS: ${esc(v.cvss_score)}</span>`:''}
-        ${v.confidence?`<span style="padding:3px 8px; background:#ede9fe; color:#5b21b6; border-radius:6px; font-size:11px;">${esc(v.confidence)} confidence</span>`:''}
-      </div>
-      <span style="font-size:12px; color:#6b7280;">▼ Expand</span>
-    </div>
-    <div id="${id}" style="display:${i===0?'block':'none'}; padding:16px; background:white; border-top:1px solid #e5e7eb; display:flex; flex-direction:column; gap:12px;">
-      
-      <div><div style="font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase; margin-bottom:4px;">Description</div><div style="font-size:13px; line-height:1.6; white-space:pre-wrap; background:#f9fafb; padding:12px; border-radius:8px;">${esc(v.description||'No description provided.')}</div></div>
+// Display an error with a "Load Results from DB" recovery button
+function displayErrorWithRecovery(message, scanId) {
+    const statusDiv = document.getElementById('scan-status');
+    if (!statusDiv) return;
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-        <div><div style="font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase;">URL</div><div style="font-family:monospace; font-size:12px; word-break:break-all; background:#eff6ff; padding:8px; border-radius:6px; border:1px solid #bfdbfe;">${esc(v.url||v.affected_url||v.target||'')}</div></div>
-        <div><div style="font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase;">Parameter / Location</div><div style="font-family:monospace; font-size:12px; background:#fef3c7; padding:8px; border-radius:6px;">${esc(v.parameter||v.location||v.param||'N/A')}</div></div>
-      </div>
+    if (window.MegidoToast) {
+        window.MegidoToast.error(message);
+    }
 
-      ${v.evidence||v.proof||v.payload?`<div><div style="font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase;">Evidence / Payload</div><pre style="font-size:12px; background:#1f2937; color:#d1fae5; padding:12px; border-radius:8px; overflow-x:auto; white-space:pre-wrap; word-break:break-all;">${esc(v.evidence||v.proof||v.payload)}</pre></div>`:''}
+    statusDiv.textContent = '';
+    const errorCard = document.createElement('div');
+    errorCard.className = 'card border-l-4 border-danger';
 
-      ${v.request||v.http_request?`<div><div style="font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase;">HTTP Request</div><pre style="font-size:11px; background:#f3f4f6; padding:12px; border-radius:8px; overflow-x:auto; white-space:pre-wrap;">${esc(v.request||v.http_request)}</pre></div>`:''}
+    const cardBody = document.createElement('div');
+    cardBody.className = 'card-body';
 
-      ${v.response||v.http_response?`<div><div style="font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase;">HTTP Response (snippet)</div><pre style="font-size:11px; background:#f3f4f6; padding:12px; border-radius:8px; overflow-x:auto; max-height:250px; white-space:pre-wrap;">${esc((v.response||v.http_response||'').slice(0,3000))}</pre></div>`:''}
+    const errorText = document.createElement('p');
+    errorText.className = 'text-danger';
+    errorText.textContent = 'Error: ' + message;
+    cardBody.appendChild(errorText);
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-        ${v.cwe?`<div><div style="font-size:11px; font-weight:700; color:#6b7280;">CWE</div><div style="font-size:12px;"><a href="https://cwe.mitre.org/data/definitions/${(v.cwe+'').replace(/[^0-9]/g,'')}.html" target="_blank" style="color:#4f46e5;">${esc(v.cwe)}</a></div></div>`:''}
-        ${v.owasp?`<div><div style="font-size:11px; font-weight:700; color:#6b7280;">OWASP</div><div style="font-size:12px;">${esc(v.owasp)}</div></div>`:''}
-        ${v.waf_detected||v.waf?`<div><div style="font-size:11px; font-weight:700; color:#6b7280;">WAF Detected</div><div style="font-size:12px; background:#fee2e2; padding:4px 8px; border-radius:6px; display:inline-block;">${esc(v.waf_detected||v.waf)}</div></div>`:''}
-        ${v.tags?`<div><div style="font-size:11px; font-weight:700; color:#6b7280;">Tags</div><div style="font-size:11px;">${esc((v.tags||[]).join(', '))}</div></div>`:''}
-      </div>
+    if (scanId) {
+        const hint = document.createElement('p');
+        hint.className = 'text-muted mt-2';
+        hint.textContent = 'The task may have completed in the background. Click below to load the current results from the database.';
+        cardBody.appendChild(hint);
 
-      ${v.remediation||v.fix||v.solution?`<div><div style="font-size:11px; font-weight:700; color:#065f46; text-transform:uppercase;">✅ Remediation</div><div style="font-size:13px; line-height:1.6; background:#ecfdf5; border:1px solid #a7f3d0; padding:12px; border-radius:8px; white-space:pre-wrap;">${esc(v.remediation||v.fix||v.solution)}</div></div>`:''}
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-primary mt-2';
+        btn.textContent = 'Load Results from DB';
+        btn.addEventListener('click', () => loadResultsFromDB(scanId));
+        cardBody.appendChild(btn);
+    }
 
-      ${v.references?`<div><div style="font-size:11px; font-weight:700; color:#6b7280;">References</div><div style="font-size:11px; word-break:break-all;">${(Array.isArray(v.references)?v.references:[v.references]).map(r=>`<a href="${esc(r)}" target="_blank" style="color:#4f46e5; display:block; margin-top:4px;">${esc(r)}</a>`).join('')}</div></div>`:''}
+    errorCard.appendChild(cardBody);
+    statusDiv.appendChild(errorCard);
+}
 
-      ${v.proof_file||v.proof_url?`<div><a href="${esc(v.proof_file||v.proof_url)}" target="_blank" style="display:inline-block; padding:8px 14px; background:#4f46e5; color:white; border-radius:8px; font-size:12px; font-weight:600; text-decoration:none;">📄 View Full Proof (HTML)</a></div>`:''}
+// Fetch results directly from the scan_results endpoint (AllowAny) as a recovery path
+async function loadResultsFromDB(scanId) {
+    // Always update currentScanId so report/repeater buttons work correctly
+    if (scanId) {
+        currentScanId = scanId;
+    }
+    try {
+        const response = await fetch(`/scanner/api/scans/${scanId}/results/`, {
+            credentials: 'same-origin'
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        // Clear task tracking
+        currentTaskId = null;
+        sessionStorage.removeItem('exploitTaskId');
+        sessionStorage.removeItem('exploitScanId');
 
-      <div style="margin-top:8px; padding:12px; background:linear-gradient(90deg, #0f172a, #1e293b); border:2px solid #38bdf8; border-radius:10px; display:flex; justify-content:space-between; align-items:center;">
-        <div>
-          <div style="color:#38bdf8; font-size:12px; font-weight:900;">🔬 Examine in Repeater</div>
-          <div style="color:#94a3b8; font-size:11px;">Auto-builds headers/body with vulnerable param + payload</div>
+        // Update currentVulnerabilities for exploit functionality
+        currentVulnerabilities = data.vulnerabilities || [];
+
+        // Show success banner in scan-status
+        const statusDiv = document.getElementById('scan-status');
+        if (statusDiv) {
+            statusDiv.textContent = '';
+            const card = document.createElement('div');
+            card.className = 'card border-l-4 border-success';
+            const body = document.createElement('div');
+            body.className = 'card-body';
+            const msg = document.createElement('strong');
+            msg.className = 'text-success';
+            msg.textContent = 'Results loaded from database successfully.';
+            body.appendChild(msg);
+            card.appendChild(body);
+            statusDiv.appendChild(card);
+        }
+
+        // Show exploit actions if vulnerabilities found
+        if (currentVulnerabilities.length > 0) {
+            showExploitActions();
+        }
+
+        // Render vulnerability cards directly using the already-fetched data
+        displayVulnerabilities(currentVulnerabilities);
+
+    } catch (error) {
+        console.error('Error loading results from database:', error);
+        displayError('Failed to load results from database: ' + error.message);
+    }
+}
+
+// Helper function to escape HTML to prevent XSS
+function escapeHtml(text) {
+    if (window.MegidoUtils && window.MegidoUtils.Security) {
+        return window.MegidoUtils.Security.escapeHtml(text);
+    }
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Format a headers object as "Key: Value\n..." lines
+function formatHeaders(headers) {
+    if (!headers || typeof headers !== 'object') return '';
+    return Object.entries(headers).map(([k, v]) => k + ': ' + v).join('\n');
+}
+
+// Format an HTTP request dict as a readable string (truncated to maxLen chars)
+function formatHttpRequest(req, fallbackUrl, maxLen) {
+    maxLen = maxLen || 800;
+    const method = req.method || 'GET';
+    const url = req.url || fallbackUrl || '';
+    const headerLines = formatHeaders(req.headers);
+    let text = method + ' ' + url + (headerLines ? '\n' + headerLines : '');
+    if (req.body) text += '\n\n' + req.body;
+    return text.substring(0, maxLen);
+}
+
+// Format an HTTP response dict as a readable string (truncated to maxLen chars)
+function formatHttpResponse(resp, maxLen) {
+    maxLen = maxLen || 600;
+    const headerLines = formatHeaders(resp.headers);
+    let text = 'HTTP ' + (resp.status_code || '');
+    if (headerLines) text += '\n' + headerLines;
+    if (resp.body) text += '\n\n' + String(resp.body).substring(0, 300);
+    return text.substring(0, maxLen);
+}
+
+// Helper function to validate severity values (only allow known values)
+function sanitizeSeverity(severity) {
+    if (window.MegidoUtils && window.MegidoUtils.Security) {
+        return window.MegidoUtils.Security.validateSeverity(severity);
+    }
+    const validSeverities = ['low', 'medium', 'high', 'critical'];
+    return validSeverities.includes(severity) ? severity : 'low';
+}
+
+// Extract CSRF token from browser cookies for API requests
+function getCsrfToken() {
+    if (window.MegidoUtils && window.MegidoUtils.Security) {
+        return window.MegidoUtils.Security.getCsrfToken();
+    }
+    const fromCookie = getCsrfTokenFromCookies('csrftoken');
+    if (fromCookie) return fromCookie;
+    // Fallback: read from a hidden input element rendered by {% csrf_token %} (cached)
+    if (!_csrfTokenCache) {
+        const el = document.querySelector('input[name="csrfmiddlewaretoken"]');
+        _csrfTokenCache = el ? el.value : null;
+    }
+    return _csrfTokenCache;
+}
+
+// Extract CSRF token from browser cookies for API requests
+function getCsrfTokenFromCookies(tokenName) {
+    const allCookies = document.cookie;
+    if (!allCookies || allCookies.length === 0) {
+        return null;
+    }
+    
+    const cookiePairs = allCookies.split(';');
+    for (let i = 0; i < cookiePairs.length; i++) {
+        const cookiePair = cookiePairs[i].trim();
+        const separatorIndex = cookiePair.indexOf('=');
+        if (separatorIndex > 0) {
+            const key = cookiePair.substring(0, separatorIndex);
+            if (key === tokenName) {
+                const encodedValue = cookiePair.substring(separatorIndex + 1);
+                return decodeURIComponent(encodedValue);
+            }
+        }
+    }
+    return null;
+}
+
+async function startScan() {
+    const urlInput = document.getElementById('target-url');
+    const nameInput = document.getElementById('scan-name');
+    
+    if (!urlInput) return;
+    
+    const url = urlInput.value.trim();
+    const name = nameInput ? nameInput.value.trim() : '';
+    
+    if (!url) {
+        if (window.MegidoToast) {
+            window.MegidoToast.warning('Please enter a target URL');
+        } else {
+            alert('Please enter a target URL');
+        }
+        return;
+    }
+    
+    const csrfToken = getCsrfToken();
+    
+    try {
+        // Show loading status
+        if (window.MegidoToast) {
+            window.MegidoToast.info('Starting scan...', { duration: 3000 });
+        }
+        
+        // Create target with authentication
+        const targetResponse = await fetch('/scanner/api/targets/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({url, name})
+        });
+        
+        // Check response status before parsing JSON
+        if (!targetResponse.ok) {
+            const errorText = await targetResponse.text();
+            throw new Error(`Failed to create target: ${targetResponse.status} - ${errorText}`);
+        }
+        
+        const target = await targetResponse.json();
+        
+        // Display starting message safely
+        const statusDiv = document.getElementById('scan-status');
+        if (statusDiv) {
+            statusDiv.textContent = '';
+            const statusCard = document.createElement('div');
+            statusCard.className = 'card border-l-4 border-info';
+            
+            const cardBody = document.createElement('div');
+            cardBody.className = 'card-body';
+            
+            const statusText = document.createElement('p');
+            statusText.className = 'text-info';
+            statusText.textContent = 'Starting scan...';
+            
+            cardBody.appendChild(statusText);
+            statusCard.appendChild(cardBody);
+            statusDiv.appendChild(statusCard);
+        }
+        
+        // Start scan with authentication
+        const enableDosTesting = document.getElementById('enable-dos-testing')?.checked ?? false;
+        const enableSqliTesting = document.getElementById('enable-sqli-testing')?.checked ?? false;
+        const scanResponse = await fetch(`/scanner/api/targets/${target.id}/scan/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({ enable_dos_testing: enableDosTesting, enable_sqli_testing: enableSqliTesting })
+        });
+        
+        // Check response status before parsing JSON
+        if (!scanResponse.ok) {
+            const errorText = await scanResponse.text();
+            throw new Error(`Failed to start scan: ${scanResponse.status} - ${errorText}`);
+        }
+        
+        const scan = await scanResponse.json();
+        currentScanId = scan.id;
+        
+        // Persist scan state so it survives page navigation
+        sessionStorage.setItem('activeScanId', scan.id);
+        sessionStorage.setItem('activeScanStartTime', Date.now().toString());
+
+        // Register with the global process tracker for cross-page persistence
+        if (window.MegidoProcessTracker) {
+            window.MegidoProcessTracker.registerProcess(
+                'Scanner',
+                scan.id,
+                '/scanner/api/scans/' + scan.id + '/results/',
+                '/scanner/api/scans/' + scan.id + '/cancel/',
+                '/scanner/'
+            );
+        }
+
+        // Start polling for scan results using the ScannerDashboard API
+        if (window.ScannerDashboard) {
+            window.ScannerDashboard.startPolling(
+                scan.id,
+                handleScanProgress,
+                handleScanComplete,
+                handleScanError
+            );
+        } else {
+            // Fallback if polling API not loaded
+            setTimeout(() => loadResults(scan.id), 2000);
+        }
+        
+    } catch (error) {
+        displayError(error.message);
+    }
+}
+
+// Handle scan progress updates
+function handleScanProgress(data) {
+    const statusDiv = document.getElementById('scan-status');
+    if (!statusDiv) return;
+    
+    const vulnCount = data.vulnerabilities ? data.vulnerabilities.length : 0;
+    statusDiv.innerHTML = `
+        <div class="card border-l-4 border-info">
+            <div class="card-body">
+                <div class="flex items-center gap-3">
+                    <div class="animate-spin rounded-full h-6 w-6 border-b-2 border-info"></div>
+                    <div>
+                        <strong>Scan Status:</strong> ${escapeHtml(data.status)} | 
+                        <strong>Vulnerabilities Found:</strong> ${escapeHtml(String(vulnCount))}
+                    </div>
+                </div>
+            </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button onclick='sendVulnToRepeaterByIdx(${i}, this)' style="background:#38bdf8; color:black; padding:8px 16px; border-radius:9999px; font-size:12px; font-weight:900; border:2px solid black; cursor:pointer;">
-            ▶ → Repeater
-          </button>
-          <button onclick='generatePoC(${i}, this)' style="background:#fde68a; color:black; padding:8px 16px; border-radius:9999px; font-size:12px; font-weight:900; border:2px solid black; cursor:pointer;">
-            🎬 Generate PoC + Screenshots
-          </button>
-          ${/sql|injection|sqli/i.test(v.name||v.title||v.type||'')||/sql/i.test(v.cwe||'')?`<button onclick="launchSQLAttacker('${esc(v.url||v.affected_url||v.target||'')}', '${esc(v.parameter||v.location||v.param||'id')}')" style="background:white; color:black; padding:8px 14px; border-radius:9999px; font-size:12px; font-weight:800; border:none; cursor:pointer;">SQL Attacker →</button>`:''}
+    `;
+}
+
+// Handle scan completion
+function handleScanComplete(data) {
+    // Clear active scan from sessionStorage
+    sessionStorage.removeItem('activeScanId');
+    sessionStorage.removeItem('activeScanStartTime');
+    // Unregister from the global process tracker
+    if (window.MegidoProcessTracker) {
+        window.MegidoProcessTracker.unregisterProcess('Scanner');
+    }
+
+    currentVulnerabilities = data.vulnerabilities;
+    
+    const statusDiv = document.getElementById('scan-status');
+    const vulnCount = data.vulnerabilities ? data.vulnerabilities.length : 0;
+    const isPartial = data.status === 'failed';
+    
+    if (statusDiv) {
+        if (isPartial) {
+            statusDiv.innerHTML = `
+                <div class="card border-l-4 border-warning">
+                    <div class="card-body">
+                        <strong>⚠ Scan Incomplete (timed out)</strong> | 
+                        <strong>Partial Vulnerabilities Found:</strong> ${escapeHtml(String(vulnCount))}
+                        ${data.warnings && data.warnings.length > 0 ? `<div class="text-sm text-yellow-700 dark:text-yellow-400 mt-1">${escapeHtml(data.warnings.join('; '))}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        } else {
+            statusDiv.innerHTML = `
+                <div class="card border-l-4 border-success">
+                    <div class="card-body">
+                        <strong>✓ Scan Completed!</strong> | 
+                        <strong>Vulnerabilities Found:</strong> ${escapeHtml(String(vulnCount))}
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    // Show toast
+    if (window.MegidoToast) {
+        if (isPartial) {
+            window.MegidoToast.warning(`Scan timed out. Found ${escapeHtml(String(vulnCount))} partial result(s).`);
+        } else {
+            window.MegidoToast.success(`Scan completed! Found ${escapeHtml(String(vulnCount))} vulnerabilities.`);
+        }
+    }
+    
+    // Show exploit actions if vulnerabilities found
+    if (vulnCount > 0) {
+        showExploitActions();
+    }
+    
+    displayVulnerabilities(data.vulnerabilities);
+}
+
+// Handle scan errors
+function handleScanError(message) {
+    // Clear active scan from sessionStorage
+    sessionStorage.removeItem('activeScanId');
+    sessionStorage.removeItem('activeScanStartTime');
+    // Unregister from the global process tracker
+    if (window.MegidoProcessTracker) {
+        window.MegidoProcessTracker.unregisterProcess('Scanner');
+    }
+    displayError(message);
+}
+
+// Fallback function for backward compatibility
+async function loadResults(scanId) {
+    // Ensure currentScanId is always set so report/repeater buttons work correctly
+    if (scanId && !currentScanId) {
+        currentScanId = scanId;
+    }
+    try {
+        const response = await fetch(`/scanner/api/scans/${scanId}/results/`);
+        
+        // Check response status before parsing JSON
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Failed to load results: ${response.status} - ${errorText}`);
+        }
+        
+        const data = await response.json();
+        
+        // Check if scan is complete
+        if (data.status === 'completed') {
+            handleScanComplete(data);
+        } else if (data.status === 'failed') {
+            const vulnCount = data.vulnerabilities ? data.vulnerabilities.length : 0;
+            if (vulnCount > 0) {
+                handleScanComplete(data);
+            } else {
+                const reason = data.error_message || 'Unknown error';
+                handleScanError(`Scan failed: ${reason}. Please try again.`);
+            }
+        } else {
+            // Still running, poll again
+            setTimeout(() => loadResults(scanId), 2000);
+            handleScanProgress(data);
+        }
+        
+    } catch (error) {
+        displayError(error.message);
+        console.error('Error loading results:', error);
+    }
+}
+
+function showExploitActions() {
+    const container = document.getElementById('exploit-actions-container');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    const actionsCard = document.createElement('div');
+    actionsCard.className = 'card';
+    
+    const cardHeader = document.createElement('div');
+    cardHeader.className = 'card-header';
+    const headerTitle = document.createElement('h3');
+    headerTitle.className = 'card-title';
+    headerTitle.textContent = 'Exploit Actions';
+    cardHeader.appendChild(headerTitle);
+    
+    const cardBody = document.createElement('div');
+    cardBody.className = 'card-body';
+    
+    const description = document.createElement('p');
+    description.className = 'mb-4';
+    description.textContent = 'Choose how to proceed with discovered vulnerabilities:';
+    cardBody.appendChild(description);
+    
+    // Add visual proof toggle checkbox
+    const visualProofContainer = document.createElement('div');
+    visualProofContainer.className = 'mb-4 flex items-center gap-2';
+    
+    const visualProofCheckbox = document.createElement('input');
+    visualProofCheckbox.type = 'checkbox';
+    visualProofCheckbox.id = 'enable-visual-proof';
+    visualProofCheckbox.checked = true; // Default to enabled
+    visualProofCheckbox.className = 'h-4 w-4 text-primary-600 rounded border-gray-300';
+    
+    const visualProofLabel = document.createElement('label');
+    visualProofLabel.htmlFor = 'enable-visual-proof';
+    visualProofLabel.className = 'text-sm font-medium text-gray-700 dark:text-gray-300 cursor-pointer';
+    visualProofLabel.textContent = 'Enable Visual Proof';
+    
+    const visualProofHelpText = document.createElement('span');
+    visualProofHelpText.className = 'text-xs text-gray-500 dark:text-gray-400 ml-2';
+    visualProofHelpText.textContent = '(Capture screenshots/GIFs of successful exploits)';
+    
+    visualProofContainer.appendChild(visualProofCheckbox);
+    visualProofContainer.appendChild(visualProofLabel);
+    visualProofContainer.appendChild(visualProofHelpText);
+    cardBody.appendChild(visualProofContainer);
+    
+    const buttonContainer = document.createElement('div');
+    buttonContainer.className = 'flex flex-wrap gap-3';
+    
+    const exploitAllBtn = document.createElement('button');
+    exploitAllBtn.className = 'btn btn-primary';
+    exploitAllBtn.textContent = 'Exploit All Compatible Vulnerabilities';
+    exploitAllBtn.addEventListener('click', exploitAll);
+    
+    const selectBtn = document.createElement('button');
+    selectBtn.className = 'btn btn-secondary';
+    selectBtn.textContent = 'Select Vulnerabilities to Exploit';
+    selectBtn.addEventListener('click', showSelectMode);
+    
+    const skipBtn = document.createElement('button');
+    skipBtn.className = 'btn btn-danger';
+    skipBtn.textContent = 'Skip Exploitation';
+    skipBtn.addEventListener('click', skipExploitation);
+    
+    buttonContainer.appendChild(exploitAllBtn);
+    buttonContainer.appendChild(selectBtn);
+    buttonContainer.appendChild(skipBtn);
+    cardBody.appendChild(buttonContainer);
+    
+    actionsCard.appendChild(cardHeader);
+    actionsCard.appendChild(cardBody);
+    container.appendChild(actionsCard);
+}
+
+function displayVulnerabilities(vulnerabilities) {
+    const resultsDiv = document.getElementById('scan-results');
+    
+    if (vulnerabilities.length === 0) {
+        resultsDiv.innerHTML = '<div class="card border-l-4 border-info"><div class="card-body"><p>No vulnerabilities found.</p></div></div>';
+        return;
+    }
+    
+    /**
+     * Vulnerability Card Design Pattern:
+     * Each vulnerability card ALWAYS displays three key sections to maintain UI consistency:
+     * 1. Confidence Badge - Shows confidence score (0-100%) for every finding
+     * 2. PoC Evidence Panel - Shows verified/unverified evidence, or placeholder if none available
+     * 3. Visual Proof Panel - Shows screenshots/GIFs if available, or placeholder message
+     * 
+     * This ensures security teams never miss critical evidence and understand what's available.
+     * Placeholders guide users on how to enable missing features (e.g., visual proof capture).
+     */
+
+    // -----------------------------------------------------------------
+    // Scan Summary Report section
+    // -----------------------------------------------------------------
+    const severityCounts = { critical: 0, high: 0, medium: 0, low: 0 };
+    vulnerabilities.forEach(v => {
+        const s = sanitizeSeverity(v.severity);
+        if (s in severityCounts) severityCounts[s]++;
+    });
+
+    const summaryBadges = Object.entries(severityCounts)
+        .filter(([, count]) => count > 0)
+        .map(([sev, count]) => `<span class="badge badge-${sev} text-sm px-3 py-1">${sev.toUpperCase()}: ${count}</span>`)
+        .join(' ');
+
+    const summaryHtml = `
+        <div class="card glass-refract border-living mb-6">
+            <div class="card-header glass-split-depth">
+                <h3 class="card-title flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                    Scan Summary Report
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="flex flex-wrap items-center gap-3 mb-3">
+                    <span class="text-sm font-medium text-gray-700 dark:text-gray-300">Total: <strong>${vulnerabilities.length}</strong></span>
+                    ${summaryBadges}
+                </div>
+                <button
+                    class="btn btn-secondary btn-sm flex items-center gap-2"
+                    onclick="downloadFullReportTemplate(${currentScanId})"
+                    title="Download a combined Markdown report template for all findings">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                    </svg>
+                    Download Full Report Template
+                </button>
+            </div>
+        </div>`;
+
+    resultsDiv.innerHTML = summaryHtml + '<h3 class="text-xl font-semibold text-gray-900 dark:text-white mb-4">Vulnerabilities Detected:</h3>' + vulnerabilities.map(vuln => `
+        <div class="card border-l-4 border-severity-${sanitizeSeverity(vuln.severity)} mb-4 hover:shadow-card-hover transition-shadow" id="vuln-${vuln.id}">
+            <div class="card-body">
+                <div class="flex items-start gap-3">
+                    <input type="checkbox" class="vuln-checkbox mt-1" id="checkbox-${vuln.id}" value="${vuln.id}" style="display:none;">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-2 flex-wrap">
+                            <strong class="text-gray-900 dark:text-white">${escapeHtml(vuln.type)}</strong>
+                            <span class="badge badge-${sanitizeSeverity(vuln.severity)}">${escapeHtml(vuln.severity.toUpperCase())}</span>
+                            ${vuln.bounty_classification ? `<span class="badge" style="background-color:${getBountyBadgeColor(vuln.bounty_classification)};color:#fff;" title="Bug Bounty Priority">${escapeHtml(vuln.bounty_classification)}</span>` : ''}
+                            ${vuln.verified ? 
+                                `<span class="badge badge-success" title="Verified through exploitation">
+                                    <svg class="w-3 h-3 inline mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                                    </svg>VERIFIED
+                                </span>` : ''}
+                            ${vuln.risk_score ? 
+                                `<span class="badge ${getRiskBadgeClass(vuln.risk_score)}" title="Risk Score: ${vuln.risk_score.toFixed(1)}/100">
+                                    Risk: ${vuln.risk_level ? vuln.risk_level.toUpperCase() : 'N/A'}
+                                </span>` : ''}
+                            ${vuln.exploit_status !== 'not_attempted' ? 
+                                `<span class="badge ${getExploitStatusClass(vuln.exploit_status)}">${formatExploitStatus(vuln.exploit_status)}</span>` : ''}
+                            <span class="badge badge-gray" title="Confidence in finding">
+                                Confidence: ${vuln.confidence_score ? Math.round(vuln.confidence_score * 100) : 0}%
+                            </span>
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div><strong class="text-gray-700 dark:text-gray-300">URL:</strong> <span class="text-gray-600 dark:text-gray-400">${escapeHtml(vuln.url)}</span>${vuln.parameter ? ` <span class="ml-2 text-gray-500 dark:text-gray-400">Parameter: <code class="text-xs bg-gray-100 dark:bg-gray-700 px-1 rounded">${escapeHtml(vuln.parameter)}</code></span>` : ''}</div>
+                            <div><strong class="text-gray-700 dark:text-gray-300">Description:</strong> <span class="text-gray-600 dark:text-gray-400">${escapeHtml(vuln.description)}</span></div>
+                            ${vuln.evidence ? `<div><strong class="text-gray-700 dark:text-gray-300">Evidence:</strong> <span class="text-gray-600 dark:text-gray-400">${escapeHtml(vuln.evidence)}</span></div>` : ''}
+                            <!-- PoC Evidence Panel - Always Visible -->
+                            ${(() => {
+                                const hasProof = !!vuln.proof_of_impact;
+                                const hasDetectionEvidence = !hasProof && (
+                                    (vuln.http_traffic && typeof vuln.http_traffic === 'object' && Object.keys(vuln.http_traffic).length > 0) ||
+                                    (vuln.evidence && vuln.evidence.length > 0)
+                                );
+
+                                if (hasProof && vuln.verified) {
+                                    return `
+                                <div class="mt-3 p-4 bg-green-50 dark:bg-green-900/20 border-l-4 border-green-500 rounded">
+                                    <div class="flex items-start gap-2">
+                                        <svg class="w-5 h-5 text-green-600 dark:text-green-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        <div class="flex-1">
+                                            <strong class="text-green-800 dark:text-green-300">✓ Proof of Impact (VERIFIED)</strong>
+                                            <pre class="mt-2 text-xs text-green-700 dark:text-green-400 whitespace-pre-wrap">${escapeHtml(vuln.proof_of_impact)}</pre>
+                                        </div>
+                                    </div>
+                                </div>`;
+                                } else if (hasProof) {
+                                    return `
+                                <div class="mt-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-500 rounded">
+                                    <div class="flex items-start gap-2">
+                                        <svg class="w-5 h-5 text-yellow-600 dark:text-yellow-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        <div class="flex-1">
+                                            <strong class="text-yellow-800 dark:text-yellow-300">ℹ Proof of Impact (EVIDENCE FOUND)</strong>
+                                            <pre class="mt-2 text-xs text-yellow-700 dark:text-yellow-400 whitespace-pre-wrap">${escapeHtml(vuln.proof_of_impact)}</pre>
+                                        </div>
+                                    </div>
+                                </div>`;
+                                } else if (hasDetectionEvidence) {
+                                    // Build detection-evidence panel from http_traffic and evidence
+                                    let detectionHtml = `
+                                <div class="mt-3 p-4 bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-400 rounded">
+                                    <div class="flex items-start gap-2">
+                                        <svg class="w-5 h-5 text-yellow-500 dark:text-yellow-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        <div class="flex-1">
+                                            <strong class="text-yellow-800 dark:text-yellow-300">ℹ Detection Evidence (EVIDENCE FOUND)</strong>
+                                            <p class="mt-1 text-xs text-yellow-700 dark:text-yellow-400">Vulnerability detected during scan phase. Run exploitation to confirm impact.</p>`;
+                                    if (vuln.evidence) {
+                                        detectionHtml += `<pre class="mt-2 text-xs text-yellow-700 dark:text-yellow-400 whitespace-pre-wrap">${escapeHtml(vuln.evidence)}</pre>`;
+                                    }
+                                    if (vuln.http_traffic && typeof vuln.http_traffic === 'object') {
+                                        const req = vuln.http_traffic.request;
+                                        const resp = vuln.http_traffic.response;
+                                        const curl = vuln.http_traffic.curl_command;
+                                        const repro = vuln.http_traffic.reproduction_steps;
+                                        if (req) {
+                                            detectionHtml += `<div class="mt-2"><strong class="text-xs text-yellow-800 dark:text-yellow-300">HTTP Request:</strong><pre class="text-xs text-yellow-700 dark:text-yellow-400 whitespace-pre-wrap bg-yellow-100 dark:bg-yellow-900/30 p-2 rounded mt-1">${escapeHtml(formatHttpRequest(req, vuln.url))}</pre></div>`;
+                                        }
+                                        if (curl) {
+                                            detectionHtml += `<div class="mt-2"><strong class="text-xs text-yellow-800 dark:text-yellow-300">Reproduce:</strong><pre class="text-xs text-yellow-700 dark:text-yellow-400 whitespace-pre-wrap bg-yellow-100 dark:bg-yellow-900/30 p-2 rounded mt-1">${escapeHtml(curl)}</pre></div>`;
+                                        }
+                                        if (resp) {
+                                            detectionHtml += `<div class="mt-2"><strong class="text-xs text-yellow-800 dark:text-yellow-300">HTTP Response:</strong><pre class="text-xs text-yellow-700 dark:text-yellow-400 whitespace-pre-wrap bg-yellow-100 dark:bg-yellow-900/30 p-2 rounded mt-1">${escapeHtml(formatHttpResponse(resp))}</pre></div>`;
+                                        }
+                                        if (repro) {
+                                            detectionHtml += `<div class="mt-2"><strong class="text-xs text-yellow-800 dark:text-yellow-300">Steps:</strong><pre class="text-xs text-yellow-700 dark:text-yellow-400 whitespace-pre-wrap mt-1">${escapeHtml(repro)}</pre></div>`;
+                                        }
+                                    }
+                                    detectionHtml += `</div></div></div>`;
+                                    return detectionHtml;
+                                } else {
+                                    return `
+                                <div class="mt-3 p-4 bg-gray-50 dark:bg-gray-800/50 border-l-4 border-gray-400 rounded">
+                                    <div class="flex items-start gap-2">
+                                        <svg class="w-5 h-5 text-gray-500 dark:text-gray-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        <div class="flex-1">
+                                            <strong class="text-gray-700 dark:text-gray-300">ℹ Proof of Concept Evidence</strong>
+                                            <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">No PoC evidence available for this finding. Run exploitation to generate proof of impact.</p>
+                                        </div>
+                                    </div>
+                                </div>`;
+                                }
+                            })()}
+                            <!-- Visual Proof Panel - Always Visible -->
+                            ${vuln.visual_proof_path ? `
+                                <div class="mt-3 p-4 bg-purple-50 dark:bg-purple-900/20 border-l-4 border-purple-500 rounded">
+                                    <div class="flex items-start gap-2">
+                                        <svg class="w-5 h-5 text-purple-600 dark:text-purple-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        <div class="flex-1">
+                                            <strong class="text-purple-800 dark:text-purple-300">📸 Visual Proof of Exploitation</strong>
+                                            <div class="mt-2 text-xs text-purple-700 dark:text-purple-400">
+                                                Type: <span class="font-semibold">${vuln.visual_proof_type || 'screenshot'}</span> • 
+                                                Size: <span class="font-semibold">${formatFileSize(vuln.visual_proof_size)}</span>
+                                            </div>
+                                            <div class="mt-3 cursor-pointer" onclick="showVisualProof('/${vuln.visual_proof_path}', '${vuln.visual_proof_type}', ${vuln.id})">
+                                                ${vuln.visual_proof_type === 'gif' ? `
+                                                    <img src="/${vuln.visual_proof_path}" 
+                                                         alt="Exploitation proof GIF" 
+                                                         class="rounded border-2 border-purple-300 dark:border-purple-600 hover:border-purple-500 transition-all max-w-full h-auto shadow-lg"
+                                                         style="max-height: 400px;">
+                                                    <div class="text-xs text-purple-600 dark:text-purple-400 mt-2 text-center">
+                                                        🎬 Click to view in fullscreen
+                                                    </div>
+                                                ` : `
+                                                    <img src="/${vuln.visual_proof_path}" 
+                                                         alt="Exploitation proof screenshot" 
+                                                         class="rounded border-2 border-purple-300 dark:border-purple-600 hover:border-purple-500 transition-all max-w-full h-auto shadow-lg"
+                                                         style="max-height: 400px;">
+                                                    <div class="text-xs text-purple-600 dark:text-purple-400 mt-2 text-center">
+                                                        🔍 Click to view in fullscreen
+                                                    </div>
+                                                `}
+                                            </div>
+                                            <div class="mt-2">
+                                                <a href="/${vuln.visual_proof_path}" 
+                                                   download 
+                                                   class="inline-flex items-center px-3 py-1 text-xs font-medium rounded-md text-purple-700 bg-purple-100 hover:bg-purple-200 dark:bg-purple-800 dark:text-purple-200 dark:hover:bg-purple-700 transition-colors">
+                                                    <svg class="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                                        <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                                                    </svg>
+                                                    Download Proof
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ` : `
+                                <div class="mt-3 p-4 bg-gray-50 dark:bg-gray-800/50 border-l-4 border-gray-400 rounded">
+                                    <div class="flex items-start gap-2">
+                                        <svg class="w-5 h-5 text-gray-500 dark:text-gray-400 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd"></path>
+                                        </svg>
+                                        <div class="flex-1">
+                                            <strong class="text-gray-700 dark:text-gray-300">📸 Visual Proof</strong>
+                                            <p class="mt-2 text-xs text-gray-600 dark:text-gray-400">
+                                                ${getVisualProofStatusMessage(vuln.visual_proof_status)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            `}
+                            <!-- PoC Walkthrough Panel - Shown when poc_steps data is available -->
+                            ${(vuln.poc_steps && vuln.poc_steps.length > 0) ? (() => {
+                                const steps = vuln.poc_steps;
+                                const stepCount = steps.length;
+                                const screenshotCount = steps.filter(s => s.screenshot_path).length;
+                                const gifCount = steps.filter(s => s.gif_path).length;
+                                const allVerified = steps.every(s => s.verified);
+                                const pocBadge = stepCount >= 3 ? 'Full PoC Available' : (stepCount >= 1 ? 'Partial PoC' : 'No PoC');
+                                const pocBadgeClass = stepCount >= 3 ? 'badge-success' : (stepCount >= 1 ? 'badge-warning' : 'badge-gray');
+                                return `
+                                <div class="mt-3 p-4 bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-500 rounded">
+                                    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                                        <strong class="text-indigo-800 dark:text-indigo-300">🎯 Step-by-Step PoC Walkthrough</strong>
+                                        <span class="badge ${pocBadgeClass}">${pocBadge}</span>
+                                    </div>
+                                    <div class="flex gap-3 text-xs text-indigo-700 dark:text-indigo-400 mb-3 flex-wrap">
+                                        <span>📋 <strong>${stepCount}</strong> steps</span>
+                                        ${screenshotCount > 0 ? `<span>📷 <strong>${screenshotCount}</strong> screenshots</span>` : ''}
+                                        ${gifCount > 0 ? `<span>🎬 <strong>${gifCount}</strong> GIFs</span>` : ''}
+                                        ${allVerified ? '<span class="text-green-600 dark:text-green-400">✅ All steps verified</span>' : ''}
+                                        ${vuln.poc_html_report_path ? `<a href="/${escapeHtml(vuln.poc_html_report_path)}" target="_blank" class="font-semibold underline hover:text-indigo-900 dark:hover:text-indigo-200">📄 View Full HTML Report</a>` : ''}
+                                    </div>
+                                    <div class="space-y-2">
+                                        ${steps.map(step => `
+                                        <details class="bg-white dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 rounded p-2">
+                                            <summary class="cursor-pointer flex items-center gap-2 text-sm font-medium text-indigo-800 dark:text-indigo-200">
+                                                <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-500 text-white text-xs font-bold flex-shrink-0">${step.step_number}</span>
+                                                ${escapeHtml(step.title || '')}
+                                                ${step.verified ? '<span class="ml-auto badge badge-success text-xs">✓ Verified</span>' : ''}
+                                            </summary>
+                                            <div class="mt-2 pl-8 space-y-2 text-xs text-gray-600 dark:text-gray-400">
+                                                ${step.description ? `<p>${escapeHtml(step.description)}</p>` : ''}
+                                                ${step.screenshot_path ? `<img src="/${escapeHtml(step.screenshot_path)}" alt="Step ${step.step_number} screenshot" class="max-w-full rounded border border-indigo-200 dark:border-indigo-700 shadow" style="max-height:300px;">` : ''}
+                                                ${step.gif_path ? `<img src="/${escapeHtml(step.gif_path)}" alt="Step ${step.step_number} animation" class="max-w-full rounded border border-indigo-200 dark:border-indigo-700 shadow" style="max-height:300px;">` : ''}
+                                                ${step.request ? `<details><summary class="cursor-pointer text-indigo-600 dark:text-indigo-400 font-medium">HTTP Request</summary><pre class="mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-x-auto whitespace-pre-wrap">${escapeHtml(step.request)}</pre></details>` : ''}
+                                                ${step.response_snippet ? `<details><summary class="cursor-pointer text-indigo-600 dark:text-indigo-400 font-medium">Response Snippet</summary><pre class="mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-x-auto whitespace-pre-wrap">${escapeHtml(step.response_snippet)}</pre></details>` : ''}
+                                            </div>
+                                        </details>`).join('')}
+                                    </div>
+                                    ${vuln.poc_html_report_path ? `
+                                    <div class="mt-3 flex gap-2">
+                                        <a href="/${escapeHtml(vuln.poc_html_report_path)}" target="_blank"
+                                           class="inline-flex items-center px-3 py-1.5 text-xs font-medium rounded-md text-indigo-700 bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-800 dark:text-indigo-200 dark:hover:bg-indigo-700 transition-colors">
+                                            <svg class="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4zm2 6a1 1 0 011-1h6a1 1 0 110 2H7a1 1 0 01-1-1zm1 3a1 1 0 100 2h6a1 1 0 100-2H7z" clip-rule="evenodd"></path></svg>
+                                            View Full HTML Report
+                                        </a>
+                                    </div>` : ''}
+                                </div>`;
+                            })() : (vuln.poc_step_count > 0 ? `
+                                <div class="mt-3 p-3 bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-400 rounded">
+                                    <span class="text-xs text-indigo-700 dark:text-indigo-300">🎯 <strong>${vuln.poc_step_count}</strong> PoC step(s) recorded.
+                                    ${vuln.poc_html_report_path ? `<a href="/${escapeHtml(vuln.poc_html_report_path)}" target="_blank" class="underline font-medium">View HTML Report</a>` : ''}</span>
+                                </div>` : '')}
+                            <!-- Bug Bounty Impact Panel - Shown whenever impact_summary is available -->
+                            ${vuln.impact_summary ? `
+                                <div class="mt-3 p-4 bg-amber-50 dark:bg-amber-900/20 border-l-4 border-amber-500 rounded">
+                                    <div class="flex items-center justify-between mb-2 flex-wrap gap-2">
+                                        <strong class="text-amber-800 dark:text-amber-300">💰 Bug Bounty Impact</strong>
+                                        <button type="button"
+                                            onclick="navigator.clipboard.writeText(this.closest('.mt-3').querySelector('pre').textContent).then(()=>{this.textContent='Copied!';setTimeout(()=>{this.textContent='📋 Copy';},2000)})"
+                                            class="inline-flex items-center px-2 py-1 text-xs rounded bg-amber-200 dark:bg-amber-700 text-amber-800 dark:text-amber-200 hover:bg-amber-300 dark:hover:bg-amber-600 transition-colors">
+                                            📋 Copy
+                                        </button>
+                                    </div>
+                                    <pre class="text-xs text-amber-800 dark:text-amber-300 whitespace-pre-wrap">${escapeHtml(vuln.impact_summary)}</pre>
+                                </div>
+                            ` : ''}
+                            <!-- Exploitation Steps Panel - Shown when exploitation_steps data is available -->
+                            ${vuln.exploitation_steps && vuln.exploitation_steps.length > 0 ? `
+                                <div class="mt-3">
+                                    <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex items-center gap-2 text-sm font-medium text-cyan-700 dark:text-cyan-400 hover:text-cyan-900 dark:hover:text-cyan-200">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                        Exploitation Steps (${vuln.exploitation_steps.length})
+                                    </button>
+                                    <div class="hidden mt-2 space-y-2">
+                                        ${vuln.exploitation_steps.map((step) => `
+                                            <details class="bg-cyan-50 dark:bg-cyan-900/20 border border-cyan-200 dark:border-cyan-700 rounded p-2">
+                                                <summary class="cursor-pointer flex items-center gap-2 text-sm font-medium text-cyan-800 dark:text-cyan-200">
+                                                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-cyan-500 text-white text-xs font-bold flex-shrink-0">${step.step}</span>
+                                                    ${escapeHtml(step.title || '')}
+                                                </summary>
+                                                <div class="mt-2 pl-8 space-y-2 text-xs text-gray-600 dark:text-gray-400">
+                                                    ${step.description && step.description !== step.title ? `<p>${escapeHtml(step.description)}</p>` : ''}
+                                                    ${step.request ? `<details><summary class="cursor-pointer text-cyan-600 dark:text-cyan-400 font-medium">HTTP Request</summary><pre class="mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-x-auto whitespace-pre-wrap">${escapeHtml(step.request)}</pre></details>` : ''}
+                                                    ${step.response ? `<details><summary class="cursor-pointer text-cyan-600 dark:text-cyan-400 font-medium">HTTP Response</summary><pre class="mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-x-auto whitespace-pre-wrap">${escapeHtml(step.response)}</pre></details>` : ''}
+                                                </div>
+                                            </details>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            ${vuln.exploit_result ? `<div class="mt-3 p-4 bg-gray-100 dark:bg-gray-700 rounded-lg">
+                                <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-gray-100">
+                                    <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                    <strong class="text-gray-900 dark:text-white">Exploit Results</strong>
+                                </button>
+                                <div class="hidden mt-2">
+                                    <pre class="text-xs text-gray-700 dark:text-gray-300 whitespace-pre-wrap">${escapeHtml(vuln.exploit_result)}</pre>
+                                </div>
+                            </div>` : ''}
+                            ${vuln.remediation ? `<div class="mt-3"><strong class="text-gray-700 dark:text-gray-300">Remediation:</strong> <span class="text-gray-600 dark:text-gray-400">${escapeHtml(vuln.remediation)}</span></div>` : ''}
+                            ${vuln.compliance_violations && Object.keys(vuln.compliance_violations).length > 0 ? `
+                                <div class="mt-3 p-3 bg-blue-50 dark:bg-blue-900/20 border-l-4 border-blue-500 rounded">
+                                    <strong class="text-blue-800 dark:text-blue-300">Compliance Violations:</strong>
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        ${Object.keys(vuln.compliance_violations).map(framework => 
+                                            `<span class="badge badge-info text-xs">${escapeHtml(framework.toUpperCase())}</span>`
+                                        ).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            <!-- Generate Report Template Button -->
+                            <div class="mt-4 pt-3 border-t border-gray-200 dark:border-gray-700 flex flex-wrap gap-2">
+                                <button
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50 border border-emerald-200 dark:border-emerald-700 transition-colors"
+                                    onclick="downloadVulnReportTemplate(${currentScanId}, ${vuln.id}, '${escapeHtml(vuln.type)}')"
+                                    title="Download a pre-filled Markdown report template for this finding">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    Generate Report Template
+                                </button>
+                                <button
+                                    class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-md text-violet-700 bg-violet-50 hover:bg-violet-100 dark:bg-violet-900/30 dark:text-violet-300 dark:hover:bg-violet-900/50 border border-violet-200 dark:border-violet-700 transition-colors"
+                                    onclick="sendVulnToRepeater(${vuln.id})"
+                                    title="Forward this request to the Repeater for manual testing">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path>
+                                    </svg>
+                                    Send to Repeater
+                                </button>
+                            </div>
+                            ${vuln.successful_payloads && vuln.successful_payloads.length > 0 ? `
+                                <div class="mt-3">
+                                    <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex items-center gap-2 text-sm font-medium text-orange-700 dark:text-orange-400 hover:text-orange-900 dark:hover:text-orange-200">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                        Payloads Used (${vuln.successful_payloads.length})
+                                    </button>
+                                    <div class="hidden mt-2 p-3 bg-orange-50 dark:bg-orange-900/20 border-l-4 border-orange-500 rounded">
+                                        ${vuln.successful_payloads.map(payload => `<code class="block text-xs text-orange-700 dark:text-orange-300 whitespace-pre-wrap mb-1">${escapeHtml(String(payload))}</code>`).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            ${vuln.repeater_data && vuln.repeater_data.length > 0 ? `
+                                <div class="mt-3">
+                                    <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex items-center gap-2 text-sm font-medium text-teal-700 dark:text-teal-400 hover:text-teal-900 dark:hover:text-teal-200">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                        Discovery Steps (${vuln.repeater_data.length})
+                                    </button>
+                                    <div class="hidden mt-2 space-y-2">
+                                        ${vuln.repeater_data.map((step, idx) => `
+                                            <details class="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-700 rounded p-2">
+                                                <summary class="cursor-pointer text-xs font-semibold text-teal-800 dark:text-teal-300">Step ${idx + 1}${step.method ? ` — ${escapeHtml(step.method)}` : ''}${step.url ? ` ${escapeHtml(step.url)}` : ''}${step.description ? `: ${escapeHtml(step.description)}` : ''}</summary>
+                                                <div class="mt-2 pl-2 space-y-1">
+                                                    ${step.headers && Object.keys(step.headers).length > 0 ? `<pre class="text-xs text-teal-700 dark:text-teal-400 whitespace-pre-wrap">${escapeHtml(typeof step.headers === 'string' ? step.headers : JSON.stringify(step.headers, null, 2))}</pre>` : ''}
+                                                    ${step.body ? `<pre class="mt-1 text-xs text-teal-600 dark:text-teal-500 whitespace-pre-wrap">${escapeHtml(String(step.body))}</pre>` : ''}
+                                                    ${step.response ? `<details class="mt-1"><summary class="cursor-pointer text-xs text-teal-500 dark:text-teal-400">Response (HTTP ${step.response.status_code || '?'})</summary><pre class="mt-1 p-2 bg-gray-100 dark:bg-gray-800 rounded text-xs overflow-x-auto whitespace-pre-wrap">${escapeHtml(step.response.body || '')}</pre></details>` : ''}
+                                                </div>
+                                            </details>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+                            ${vuln.http_traffic && Object.keys(vuln.http_traffic).length > 0 ? `
+                                <div class="mt-3">
+                                    <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden')" class="flex items-center gap-2 text-sm font-medium text-indigo-700 dark:text-indigo-400 hover:text-indigo-900 dark:hover:text-indigo-200">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path></svg>
+                                        HTTP Traffic
+                                    </button>
+                                    <div class="hidden mt-2 space-y-2">
+                                        ${vuln.http_traffic.request ? `
+                                            <div class="p-3 bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-500 rounded">
+                                                <div class="text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-1">&#x25B6; Request: ${escapeHtml(vuln.http_traffic.request.method || 'GET')} ${escapeHtml(vuln.http_traffic.request.url || '')}</div>
+                                                ${vuln.http_traffic.request.headers && Object.keys(vuln.http_traffic.request.headers).length > 0 ? `<pre class="text-xs text-indigo-700 dark:text-indigo-400 whitespace-pre-wrap">${escapeHtml(Object.entries(vuln.http_traffic.request.headers).slice(0,10).map(([k,v])=>k+': '+v).join('\n'))}</pre>` : ''}
+                                                ${vuln.http_traffic.request.body ? `<pre class="mt-1 text-xs text-indigo-600 dark:text-indigo-500 whitespace-pre-wrap">${escapeHtml(String(vuln.http_traffic.request.body).slice(0,500))}</pre>` : ''}
+                                            </div>
+                                        ` : ''}
+                                        ${vuln.http_traffic.response ? `
+                                            <div class="p-3 bg-indigo-50 dark:bg-indigo-900/20 border-l-4 border-indigo-400 rounded">
+                                                <div class="text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-1">&#x25C0; Response: HTTP ${escapeHtml(String(vuln.http_traffic.response.status_code || ''))}</div>
+                                                ${vuln.http_traffic.response.headers && Object.keys(vuln.http_traffic.response.headers).length > 0 ? `<pre class="text-xs text-indigo-700 dark:text-indigo-400 whitespace-pre-wrap">${escapeHtml(Object.entries(vuln.http_traffic.response.headers).slice(0,10).map(([k,v])=>k+': '+v).join('\n'))}</pre>` : ''}
+                                                ${vuln.http_traffic.response.body ? `<pre class="mt-1 text-xs text-indigo-600 dark:text-indigo-500 whitespace-pre-wrap">${escapeHtml(String(vuln.http_traffic.response.body).slice(0,500))}</pre>` : ''}
+                                            </div>
+                                        ` : `
+                                            <pre class="text-xs text-indigo-700 dark:text-indigo-300 whitespace-pre-wrap">${escapeHtml(JSON.stringify(vuln.http_traffic, null, 2))}</pre>
+                                        `}
+                                    </div>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
-      </div>
+    `).join('');
 
-    </div>
-  </div>`;
- });
- html+='</div>';
- div.innerHTML=html;
+    // Append chain suggestions panel after the vulnerability cards
+    if (currentScanId) {
+        loadAndDisplayChainSuggestions(currentScanId);
+    }
 }
 
-function generatePoC(idx, btn){
-  let v = window._megidoVulns[idx];
-  if(!v){ alert('Vuln not found'); return; }
-  if(btn){ btn.textContent='⏳ Exploiting & Capturing...'; btn.disabled=true; }
-  
-  fetch('/scanner/api/vulnerabilities/'+(v.id||idx)+'/generate-poc/', {
-    method:'POST',
-    headers:{'Content-Type':'application/json','X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''},
-    body: JSON.stringify({url: v.url||v.affected_url, parameter: v.parameter||v.location||v.param||'', payload: v.payload||v.evidence||'', type: v.type||v.name||'', scan_id: v.scan_id||null})
-  }).then(r=>r.json()).then(data=>{
-    if(data.error){ alert('PoC Error: '+data.error); if(btn){btn.textContent='🎬 Generate PoC + Screenshots'; btn.disabled=false;} return; }
-    // Show PoC modal
-    let html = '<div style="position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto;" onclick="if(event.target===this)this.remove()"><div style="background:white;border-radius:16px;max-width:900px;width:100%;max-height:90vh;overflow-y:auto;padding:24px;">';
-    html += '<h2 style="font-weight:900;font-size:20px;">🎬 PoC Generated: '+esc(v.name||v.type||'Vulnerability')+'</h2>';
-    html += '<div style="margin-top:12px;display:flex;gap:8px;"><a href="'+(data.report_url||'#')+'" target="_blank" style="background:black;color:white;padding:8px 16px;border-radius:8px;text-decoration:none;font-weight:700;">📄 Open Full Report</a><button onclick="this.closest(\'div[style*=fixed]\').remove()" style="background:white;color:black;border:2px solid black;padding:8px 16px;border-radius:8px;font-weight:700;">Close</button></div>';
-    html += '<div style="margin-top:16px;"><h3 style="font-weight:700;">Steps:</h3><ol style="margin-left:20px;margin-top:8px;">'+ (data.steps||[]).map(s=>'<li style="margin-bottom:8px;"><b>'+esc(s.title||'')+'</b><br><span style="font-size:12px;color:#6b7280;">'+esc(s.description||'')+'</span>'+(s.screenshot_url?'<br><img src="'+s.screenshot_url+'" style="max-width:100%;border:2px solid black;border-radius:8px;margin-top:6px;">':'')+(s.request?'<pre style="background:#f3f4f6;padding:8px;border-radius:6px;font-size:11px;overflow-x:auto;margin-top:4px;">'+esc(s.request)+'</pre>':'')+'</li>').join('') +'</ol></div>';
-    if(data.gif_url){ html+='<div style="margin-top:16px;"><h3 style="font-weight:700;">🎥 Exploit GIF:</h3><img src="'+data.gif_url+'" style="max-width:100%;border:2px solid black;border-radius:8px;margin-top:8px;"></div>'; }
-    if(data.screenshots){ html+='<div style="margin-top:16px;"><h3 style="font-weight:700;">📸 Screenshots:</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px;">'+data.screenshots.map(s=>'<div><div style="font-size:11px;font-weight:700;">'+esc(s.title||'')+'</div><img src="'+s.url+'" style="width:100%;border:2px solid black;border-radius:8px;margin-top:4px;"></div>').join('')+'</div></div>'; }
-    html+='</div></div>';
-    document.body.insertAdjacentHTML('beforeend', html);
-    if(btn){btn.textContent='✅ PoC Generated';}
-  }).catch(e=>{ alert('Failed: '+e.message); if(btn){btn.textContent='🎬 Generate PoC + Screenshots'; btn.disabled=false;} });
+/**
+ * Fetch chain suggestions from the API and render the advisory panel.
+ */
+async function loadAndDisplayChainSuggestions(scanId) {
+    try {
+        const response = await fetch(`/scanner/api/scans/${scanId}/chain-suggestions/`, {
+            credentials: 'same-origin'
+        });
+        if (!response.ok) return;  // Silently skip if unavailable
+        const data = await response.json();
+        renderChainSuggestionsPanel(data);
+    } catch (e) {
+        // Non-critical — chain suggestions are advisory only
+        console.debug('Chain suggestions unavailable:', e.message);
+    }
 }
 
-async function loadResultsFromDB(scanId){const res=await fetch(`/scanner/api/scans/${scanId}/results/`);const data=await res.json();renderResults(data);document.getElementById('scan-results').scrollIntoView({behavior:'smooth'});}
-document.addEventListener('DOMContentLoaded',function(){const btn=document.getElementById('start-scan-btn');if(btn)btn.addEventListener('click',startScan);});
+/**
+ * Render the "Vulnerability Chain Suggestions" collapsible panel.
+ */
+function renderChainSuggestionsPanel(data) {
+    const resultsDiv = document.getElementById('scan-results');
+    if (!resultsDiv) return;
+
+    const suggestions = data.chain_suggestions || [];
+    if (suggestions.length === 0) return;
+
+    const priorityBadge = (p) => {
+        const map = { high: 'badge-danger', medium: 'badge-warning', low: 'badge-success' };
+        return `<span class="badge ${map[p] || 'badge-gray'} text-xs">${(p || 'low').toUpperCase()}</span>`;
+    };
+
+    const rows = suggestions.map(s => `
+        <div class="flex flex-col sm:flex-row sm:items-start gap-2 p-3 bg-gray-800/40 rounded-lg border border-gray-700/50">
+            <div class="flex-shrink-0 pt-0.5">${priorityBadge(s.test_priority)}</div>
+            <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="text-xs font-semibold text-gray-300">${escapeHtml((s.found_vulnerability_type || '').toUpperCase())}</span>
+                    <svg class="w-3 h-3 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                    <span class="text-xs font-semibold text-primary-400">${escapeHtml((s.related_vuln_type || '').toUpperCase())}</span>
+                </div>
+                <p class="text-xs text-gray-400">${escapeHtml(s.reason || '')}</p>
+                <p class="text-xs text-gray-500 italic mt-0.5">${escapeHtml(s.common_chain_description || '')}</p>
+            </div>
+        </div>
+    `).join('');
+
+    const panel = document.createElement('div');
+    panel.className = 'card glass-refract border-living mt-6';
+    panel.innerHTML = `
+        <div class="card-header glass-split-depth">
+            <button type="button"
+                class="w-full flex items-center justify-between card-title hover:text-primary-300 transition-colors"
+                onclick="this.closest('.card').querySelector('.chain-suggestions-body').classList.toggle('hidden')">
+                <span class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    Vulnerability Chain Suggestions
+                    <span class="badge badge-warning text-xs">${suggestions.length} suggestion${suggestions.length !== 1 ? 's' : ''}</span>
+                </span>
+                <svg class="w-4 h-4 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="card-body chain-suggestions-body">
+            <div class="mb-3 p-3 bg-yellow-900/20 border border-yellow-700/40 rounded-lg text-xs text-yellow-300">
+                ⚠️  ${escapeHtml(data.disclaimer || 'These are suggestions for manual testing — all decisions should be yours. Only test on authorized systems.')}
+            </div>
+            <p class="text-sm text-gray-400 mb-4">
+                Based on the vulnerabilities detected, the following related vulnerability classes are commonly found together or enable multi-step attack chains.
+                <strong class="text-gray-300">These are suggestions for manual testing — decisions should be yours.</strong>
+            </p>
+            <div class="space-y-2">${rows}</div>
+        </div>
+    `;
+    resultsDiv.appendChild(panel);
+}
+
+/**
+ * Extract the filename from a Content-Disposition header, falling back to defaultName.
+ */
+function getFilenameFromResponse(response, defaultName) {
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^";]+)"?/i);
+    return match ? match[1] : defaultName;
+}
+
+/**
+ * Download a combined Markdown report template for all findings in the scan.
+ */
+async function downloadFullReportTemplate(scanId) {
+    if (!scanId) {
+        if (window.MegidoToast) window.MegidoToast.warning('No active scan. Run a scan first.');
+        return;
+    }
+    if (window.MegidoToast) window.MegidoToast.info('Generating report template...', { duration: 3000 });
+    try {
+        const response = await fetch(`/scanner/api/scans/${scanId}/report-template/`, {
+            credentials: 'same-origin'
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const filename = getFilenameFromResponse(response, `scan_${scanId}_report_template.md`);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (window.MegidoToast) window.MegidoToast.success('Report template generated and downloaded!');
+    } catch (e) {
+        console.error('Failed to download report template:', e);
+        if (window.MegidoToast) window.MegidoToast.error('Failed to download report template: ' + e.message);
+    }
+}
+
+/**
+ * Download a Markdown report template for a specific vulnerability finding.
+ * Falls back to the full scan template scoped to that vulnerability type.
+ */
+async function downloadVulnReportTemplate(scanId, vulnId, vulnType) {
+    if (!scanId) {
+        if (window.MegidoToast) window.MegidoToast.warning('No active scan.');
+        return;
+    }
+    if (window.MegidoToast) window.MegidoToast.info('Generating report template...', { duration: 3000 });
+    try {
+        // Re-use the scan-level endpoint; the template includes all finding types.
+        // A per-vulnerability endpoint can be added in a future iteration.
+        const csrfToken = getCsrfToken();
+        const response = await fetch(`/scanner/api/scans/${scanId}/report-template/`, {
+            credentials: 'same-origin',
+            headers: csrfToken ? { 'X-CSRFToken': csrfToken } : {},
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const defaultName = `vuln_${vulnId}_${(vulnType || 'report').replace(/\s+/g, '_')}_template.md`;
+        const filename = getFilenameFromResponse(response, defaultName);
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        if (window.MegidoToast) window.MegidoToast.success('Report template generated and downloaded!');
+    } catch (e) {
+        console.error('Failed to download vuln report template:', e);
+        if (window.MegidoToast) window.MegidoToast.error('Failed to download report template: ' + e.message);
+    }
+}
+
+async function sendVulnToRepeater(vulnId) {
+    if (!vulnId) {
+        if (window.MegidoToast) window.MegidoToast.warning('No vulnerability selected.');
+        else console.warn('sendVulnToRepeater: No vulnerability selected.');
+        return;
+    }
+    if (window.MegidoToast) window.MegidoToast.info('Sending to Repeater...', { duration: 3000 });
+    try {
+        const csrfToken = getCsrfToken();
+        if (!csrfToken) {
+            const msg = 'CSRF token not available. Please refresh the page and try again.';
+            if (window.MegidoToast) window.MegidoToast.error(msg);
+            else console.error('sendVulnToRepeater:', msg);
+            return;
+        }
+        const response = await fetch(`/scanner/api/vulnerabilities/${vulnId}/send-to-repeater/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            credentials: 'same-origin',
+        });
+        if (!response.ok) {
+            const err = await response.json().catch(() => ({}));
+            throw new Error(err.error || `HTTP ${response.status}`);
+        }
+        const data = await response.json();
+        const advice = data.advice || {};
+        let adviceHtml = '';
+        if (advice.what_to_change) {
+            adviceHtml += `<p class="text-sm text-gray-700 dark:text-gray-300 mb-1"><strong>What to change:</strong> ${escapeHtml(advice.what_to_change)}</p>`;
+        }
+        if (advice.suggested_payloads && advice.suggested_payloads.length > 0) {
+            adviceHtml += `<p class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">Suggested payloads:</p><ul class="list-disc list-inside space-y-0.5">`;
+            advice.suggested_payloads.forEach(p => {
+                adviceHtml += `<li><code class="text-xs text-violet-700 dark:text-violet-300">${escapeHtml(String(p))}</code></li>`;
+            });
+            adviceHtml += '</ul>';
+        }
+        const toastMsg = data.message || 'Request forwarded to Repeater.';
+        const toastDetails = data.scan_id ? ` (Scan #${data.scan_id}, Request #${data.repeater_request_id})` : ` (Request #${data.repeater_request_id})`;
+        if (window.MegidoToast) window.MegidoToast.success('Sent to Repeater!' + toastDetails);
+        const isDark = document.documentElement.classList.contains('dark');
+        const panel = document.createElement('div');
+        panel.setAttribute('role', 'complementary');
+        panel.setAttribute('aria-label', 'Repeater Advice');
+        panel.className = 'repeater-advice-panel';
+        panel.style.cssText = `position:fixed;bottom:1rem;right:1rem;z-index:9999;max-width:400px;border-radius:0.5rem;padding:1rem;box-shadow:0 4px 12px rgba(0,0,0,0.25);border:1px solid #7c3aed;background:${isDark ? '#1e1b2e' : '#ffffff'};color:${isDark ? '#e2d9f3' : '#1f1f1f'};`;
+        panel.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <strong style="color:#7c3aed;" aria-hidden="true">&#x1F501; <span>Repeater Advice</span></strong>
+                <button onclick="this.closest('.repeater-advice-panel').remove()" aria-label="Dismiss advice panel" style="background:none;border:none;cursor:pointer;font-size:1rem;color:inherit;">&times;</button>
+            </div>
+            ${adviceHtml}
+            <a href="${escapeHtml(data.repeater_url || '/repeater/')}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:0.75rem;padding:0.3rem 0.75rem;background:#7c3aed;color:white;border-radius:0.25rem;text-decoration:none;font-size:0.75rem;">Open in Repeater &#x2192;</a>
+        `;
+        document.body.appendChild(panel);
+        setTimeout(() => { if (panel.parentNode) panel.remove(); }, 15000);
+    } catch (e) {
+        console.error('Failed to send to Repeater:', e);
+        if (window.MegidoToast) window.MegidoToast.error('Failed to send to Repeater: ' + e.message);
+    }
+}
+
+function getExploitStatusClass(status) {
+    const statusClasses = {
+        'success': 'badge-success',
+        'failed': 'badge-danger',
+        'no_plugin': 'badge-gray',
+        'not_attempted': 'badge-gray',
+        'in_progress': 'badge-warning'
+    };
+    return statusClasses[status] || 'badge-gray';
+}
+
+function getRiskBadgeClass(riskScore) {
+    if (riskScore >= 80) return 'badge-danger';
+    if (riskScore >= 60) return 'badge-warning';
+    if (riskScore >= 40) return 'badge-info';
+    return 'badge-success';
+}
+
+function getBountyBadgeColor(pLevel) {
+    const colors = { 'P1': '#dc2626', 'P2': '#ea580c', 'P3': '#ca8a04', 'P4': '#2563eb', 'P5': '#6b7280' };
+    return colors[pLevel] || '#6b7280';
+}
+
+function formatExploitStatus(status) {
+    const statusMap = {
+        'not_attempted': 'Not Attempted',
+        'in_progress': 'In Progress',
+        'success': 'Successfully Exploited',
+        'failed': 'Exploitation Failed',
+        'no_plugin': 'No Plugin Available'
+    };
+    return statusMap[status] || status;
+}
+
+// ============================================================================
+// WebSocket Connection Management
+// ============================================================================
+
+function connectWebSocket(taskId) {
+    if (!useWebSocket) {
+        console.log('WebSocket disabled, using polling fallback');
+        return;
+    }
+    
+    // Close existing connection if any
+    closeWebSocket();
+    
+    // Determine WebSocket protocol based on page protocol
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/scanner/task/${taskId}/`;
+    
+    console.log(`Attempting WebSocket connection to: ${wsUrl}`);
+    
+    try {
+        ws = new WebSocket(wsUrl);
+        
+        ws.onopen = function(event) {
+            console.log('WebSocket connected successfully');
+            wsConnected = true;
+            
+            // Stop polling if it was running
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+        };
+        
+        ws.onmessage = function(event) {
+            try {
+                const data = JSON.parse(event.data);
+                console.log('WebSocket message received:', data);
+                handleWebSocketUpdate(data);
+            } catch (error) {
+                console.error('Error parsing WebSocket message:', error);
+            }
+        };
+        
+        ws.onerror = function(error) {
+            console.error('WebSocket error:', error);
+            fallbackToPolling(taskId);
+        };
+        
+        ws.onclose = function(event) {
+            console.log('WebSocket closed:', event.code, event.reason);
+            wsConnected = false;
+            ws = null;
+            
+            // If task is still in progress, fallback to polling
+            if (currentTaskId) {
+                fallbackToPolling(taskId);
+            }
+        };
+        
+    } catch (error) {
+        console.error('WebSocket connection failed:', error);
+        fallbackToPolling(taskId);
+    }
+}
+
+function closeWebSocket() {
+    if (ws) {
+        try {
+            ws.close();
+        } catch (error) {
+            console.error('Error closing WebSocket:', error);
+        }
+        ws = null;
+        wsConnected = false;
+    }
+}
+
+function handleWebSocketUpdate(data) {
+    const updateType = data.update_type;
+    
+    if (updateType === 'connection') {
+        console.log('WebSocket connection confirmed');
+        return;
+    }
+    
+    if (updateType === 'progress') {
+        updateProgressDisplay(data);
+    } else if (updateType === 'success') {
+        handleExploitationComplete(data.result);
+        closeWebSocket();
+    } else if (updateType === 'failure') {
+        displayError(data.error || 'Exploitation failed');
+        enableExploitButtons();
+        closeWebSocket();
+    }
+}
+
+function updateProgressDisplay(data) {
+    const statusDiv = document.getElementById('scan-status');
+    statusDiv.innerHTML = `
+        <div class="card border-l-4 border-info">
+            <div class="card-body">
+                <strong class="text-info">Exploitation in progress...</strong><br>
+                Processing vulnerability ${data.current}/${data.total} (${data.percent}%)
+                ${data.status ? '<br>' + escapeHtml(data.status) : ''}
+            </div>
+        </div>
+    `;
+}
+
+function fallbackToPolling(taskId) {
+    if (!useWebSocket && pollingInterval) return;  // Already using polling
+
+    console.log('Falling back to polling for task status');
+    useWebSocket = false;
+    
+    // Start polling if not already running
+    if (!pollingInterval && taskId) {
+        startPolling(taskId);
+    }
+}
+
+function startPolling(taskId) {
+    console.log('Starting polling for task:', taskId);
+    
+    // Reset retry counters when starting a new polling session
+    pollingRetries = 0;
+    unknownStateRetries = 0;
+    
+    // Clear any existing interval
+    if (pollingInterval) {
+        clearInterval(pollingInterval);
+    }
+    
+    // Poll every 2 seconds
+    pollingInterval = setInterval(async () => {
+        try {
+            await pollTaskStatus(taskId);
+        } catch (error) {
+            console.error('Polling error:', error);
+        }
+    }, 2000);
+    
+    // Do an immediate poll
+    pollTaskStatus(taskId);
+}
+
+async function pollTaskStatus(taskId) {
+    try {
+        const scanIdParam = currentScanId ? `?scan_id=${currentScanId}` : '';
+        const response = await fetch(`/scanner/api/exploit_status/${taskId}/${scanIdParam}`, {
+            credentials: 'same-origin'
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Failed to fetch status: ${response.status}`);
+        }
+        
+        const data = await response.json();
+        
+        // Reset network error counter on successful response
+        pollingRetries = 0;
+        
+        if (data.state === 'PROGRESS') {
+            // Reset unknown state counter on valid state
+            unknownStateRetries = 0;
+            updateProgressDisplay({
+                current: data.current || 0,
+                total: data.total || 0,
+                percent: data.total > 0 ? Math.floor((data.current / data.total) * 100) : 0,
+                status: data.status
+            });
+        } else if (data.state === 'SUCCESS') {
+            // Reset unknown state counter on valid state
+            unknownStateRetries = 0;
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            handleExploitationComplete(data.result);
+        } else if (data.state === 'FAILURE') {
+            // Reset unknown state counter on valid state
+            unknownStateRetries = 0;
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            displayError(data.error || 'Exploitation failed');
+            enableExploitButtons();
+        } else if (data.state === 'PENDING') {
+            // Reset unknown state counter on valid state
+            unknownStateRetries = 0;
+            console.log('Task is pending...');
+        } else {
+            // Unknown state - stop polling after consecutive unknown states
+            console.warn('Unknown task state:', data.state);
+            unknownStateRetries++;
+            if (unknownStateRetries >= MAX_UNKNOWN_STATE_RETRIES) {
+                if (pollingInterval) {
+                    clearInterval(pollingInterval);
+                    pollingInterval = null;
+                }
+                displayError('Task entered unknown state. Please check the results manually.');
+                enableExploitButtons();
+            }
+        }
+    } catch (error) {
+        console.error('Error polling task status:', error);
+        pollingRetries++;
+        
+        // Stop polling after max retries to prevent infinite requests
+        if (pollingRetries >= MAX_POLLING_RETRIES) {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+            displayErrorWithRecovery(
+                'Unable to fetch task status after multiple attempts.',
+                currentScanId
+            );
+            enableExploitButtons();
+        }
+    }
+}
+
+function handleExploitationComplete(results) {
+    showExploitResults(results);
+    
+    // Reload vulnerabilities to show updated status
+    if (currentScanId) {
+        loadResults(currentScanId).finally(() => {
+            // Clear task tracking only after results have loaded
+            currentTaskId = null;
+            sessionStorage.removeItem('exploitTaskId');
+            sessionStorage.removeItem('exploitScanId');
+        });
+    } else {
+        currentTaskId = null;
+        sessionStorage.removeItem('exploitTaskId');
+        sessionStorage.removeItem('exploitScanId');
+    }
+}
+
+// ============================================================================
+// End WebSocket Code
+// ============================================================================
+
+async function exploitAll() {
+    if (!currentScanId) {
+        alert('No scan selected');
+        return;
+    }
+    
+    if (!confirm('This will attempt to exploit ALL discovered vulnerabilities. Continue?')) {
+        return;
+    }
+    
+    const csrfToken = getCsrfTokenFromCookies('csrftoken');
+    
+    try {
+        // Disable buttons during exploitation
+        disableExploitButtons();
+        
+        document.getElementById('scan-status').innerHTML = `
+            <div class="card border-l-4 border-info">
+                <div class="card-body">
+                    <strong class="text-info">Starting exploitation...</strong> Please wait.
+                </div>
+            </div>
+        `;
+        
+        // Get visual proof checkbox value (defaults to true if checkbox not found)
+        // The checkbox is created in showExploitActions() which runs before this function
+        const enableVisualProof = document.getElementById('enable-visual-proof')?.checked ?? true;
+        
+        const response = await fetch(`/scanner/api/scans/${currentScanId}/exploit/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                action: 'all',
+                enable_visual_proof: enableVisualProof
+            })
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Exploitation failed: ${response.status} - ${errorText}`);
+        }
+        
+        const data = await response.json();
+        currentTaskId = data.task_id;
+        
+        // Persist task state so it survives page refresh
+        sessionStorage.setItem('exploitTaskId', currentTaskId);
+        sessionStorage.setItem('exploitScanId', currentScanId);
+        
+        // Connect to WebSocket for real-time updates
+        connectWebSocket(currentTaskId);
+        
+        // Safety-net: also start polling after 2 seconds in case WebSocket never delivers
+        setTimeout(() => {
+            if (!pollingInterval) {
+                fallbackToPolling(currentTaskId);
+            }
+        }, 2000);
+        
+    } catch (error) {
+        displayError(error.message);
+        enableExploitButtons();
+    }
+}
+
+function showSelectMode() {
+    // Show checkboxes for all vulnerabilities
+    document.querySelectorAll('.vuln-checkbox').forEach(checkbox => {
+        checkbox.style.display = 'inline-block';
+    });
+    
+    // Update exploit actions to show selection buttons
+    const container = document.getElementById('exploit-actions-container');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    const actionsCard = document.createElement('div');
+    actionsCard.className = 'card';
+    
+    const cardHeader = document.createElement('div');
+    cardHeader.className = 'card-header';
+    const headerTitle = document.createElement('h3');
+    headerTitle.className = 'card-title';
+    headerTitle.textContent = 'Select Vulnerabilities to Exploit';
+    cardHeader.appendChild(headerTitle);
+    
+    const cardBody = document.createElement('div');
+    cardBody.className = 'card-body';
+    
+    const description = document.createElement('p');
+    description.className = 'mb-4';
+    description.textContent = 'Check the vulnerabilities you want to exploit:';
+    cardBody.appendChild(description);
+    
+    const buttonContainer = document.createElement('div');
+    buttonContainer.className = 'flex flex-wrap gap-3';
+    
+    const exploitBtn = document.createElement('button');
+    exploitBtn.className = 'btn btn-primary';
+    exploitBtn.textContent = 'Exploit Selected';
+    exploitBtn.addEventListener('click', exploitSelected);
+    
+    const cancelBtn = document.createElement('button');
+    cancelBtn.className = 'btn btn-secondary';
+    cancelBtn.textContent = 'Cancel Selection';
+    cancelBtn.addEventListener('click', cancelSelection);
+    
+    buttonContainer.appendChild(exploitBtn);
+    buttonContainer.appendChild(cancelBtn);
+    cardBody.appendChild(buttonContainer);
+    
+    actionsCard.appendChild(cardHeader);
+    actionsCard.appendChild(cardBody);
+    container.appendChild(actionsCard);
+}
+
+async function exploitSelected() {
+    const selectedIds = Array.from(document.querySelectorAll('.vuln-checkbox:checked'))
+        .map(cb => parseInt(cb.value));
+    
+    if (selectedIds.length === 0) {
+        alert('Please select at least one vulnerability to exploit');
+        return;
+    }
+    
+    if (!confirm(`This will attempt to exploit ${selectedIds.length} selected vulnerability(ies). Continue?`)) {
+        return;
+    }
+    
+    const csrfToken = getCsrfTokenFromCookies('csrftoken');
+    
+    try {
+        disableExploitButtons();
+        
+        document.getElementById('scan-status').innerHTML = `
+            <div class="card border-l-4 border-info">
+                <div class="card-body">
+                    <strong class="text-info">Starting exploitation...</strong> Processing ${selectedIds.length} vulnerability(ies).
+                </div>
+            </div>
+        `;
+        
+        // Get visual proof checkbox value (defaults to true if checkbox not found)
+        // The checkbox is created in showExploitActions() which runs before this function
+        const enableVisualProof = document.getElementById('enable-visual-proof')?.checked ?? true;
+        
+        const response = await fetch(`/scanner/api/scans/${currentScanId}/exploit/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                action: 'selected',
+                vulnerability_ids: selectedIds,
+                enable_visual_proof: enableVisualProof
+            })
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Exploitation failed: ${response.status} - ${errorText}`);
+        }
+        
+        const data = await response.json();
+        currentTaskId = data.task_id;
+        
+        // Persist task state so it survives page refresh
+        sessionStorage.setItem('exploitTaskId', currentTaskId);
+        sessionStorage.setItem('exploitScanId', currentScanId);
+        
+        // Connect to WebSocket for real-time updates
+        connectWebSocket(currentTaskId);
+        
+        // Safety-net: also start polling after 2 seconds in case WebSocket never delivers
+        setTimeout(() => {
+            if (!pollingInterval) {
+                fallbackToPolling(currentTaskId);
+            }
+        }, 2000);
+        
+    } catch (error) {
+        displayError(error.message);
+        enableExploitButtons();
+    }
+}
+
+function cancelSelection() {
+    // Hide checkboxes
+    document.querySelectorAll('.vuln-checkbox').forEach(checkbox => {
+        checkbox.style.display = 'none';
+        checkbox.checked = false;
+    });
+    
+    // Restore original exploit actions
+    showExploitActions();
+}
+
+function skipExploitation() {
+    const container = document.getElementById('exploit-actions-container');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    const infoCard = document.createElement('div');
+    infoCard.className = 'card border-l-4 border-info';
+    
+    const cardBody = document.createElement('div');
+    cardBody.className = 'card-body';
+    
+    const infoText = document.createElement('p');
+    infoText.textContent = 'Exploitation skipped. Showing scan results only.';
+    
+    cardBody.appendChild(infoText);
+    infoCard.appendChild(cardBody);
+    container.appendChild(infoCard);
+    
+    if (window.MegidoToast) {
+        window.MegidoToast.info('Exploitation skipped');
+    }
+}
+
+function showExploitResults(results) {
+    const statusDiv = document.getElementById('scan-status');
+    statusDiv.innerHTML = `
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Exploitation Results</h3>
+            </div>
+            <div class="card-body">
+                <div class="space-y-2">
+                    <p><strong>Total vulnerabilities:</strong> ${results.total}</p>
+                    <p><strong>Successfully exploited:</strong> <span class="text-success">${results.exploited}</span></p>
+                    <p><strong>Failed:</strong> <span class="text-danger">${results.failed}</span></p>
+                    <p><strong>No plugin available:</strong> <span class="text-gray-600 dark:text-gray-400">${results.no_plugin}</span></p>
+                </div>
+            </div>
+        </div>
+    `;
+}
+
+function disableExploitButtons() {
+    document.querySelectorAll('#exploit-actions-container button').forEach(btn => {
+        btn.disabled = true;
+    });
+}
+
+function enableExploitButtons() {
+    document.querySelectorAll('#exploit-actions-container button').forEach(btn => {
+        btn.disabled = false;
+    });
+}
+
+// Helper function to format file size
+function formatFileSize(bytes) {
+    if (!bytes || bytes === 0) return 'N/A';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+// Format visual proof status message
+function getVisualProofStatusMessage(status) {
+    const messages = {
+        'missing_dependencies': '⚠️ Visual proof unavailable: Missing required dependencies (Playwright/Selenium and Pillow). Install with: pip install playwright Pillow && playwright install chromium',
+        'disabled': 'ℹ️ Visual proof capture is disabled in configuration.',
+        'failed': '❌ Visual proof capture failed. Check logs for details or verify browser automation is working.',
+        'not_supported': 'ℹ️ Visual proof is not supported for this vulnerability type.',
+        'not_attempted': 'No visual proof available.'  // Default status for new vulnerabilities
+    };
+    return messages[status] || 'No visual proof available.';
+}
+
+// Visual proof viewer functions
+function showVisualProof(path, type, vulnId) {
+    // Create modal overlay
+    const modal = document.createElement('div');
+    modal.id = 'visual-proof-modal';
+    modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.9);
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    `;
+    
+    // Create content container
+    const content = document.createElement('div');
+    content.style.cssText = `
+        max-width: 90vw;
+        max-height: 90vh;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    `;
+    
+    // Create close button
+    const closeBtn = document.createElement('button');
+    closeBtn.innerHTML = '✕';
+    closeBtn.style.cssText = `
+        position: absolute;
+        top: -40px;
+        right: 0;
+        background: #fff;
+        border: none;
+        border-radius: 50%;
+        width: 32px;
+        height: 32px;
+        font-size: 20px;
+        cursor: pointer;
+        z-index: 10000;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    `;
+    closeBtn.onclick = () => document.body.removeChild(modal);
+    
+    // Create image element
+    const img = document.createElement('img');
+    img.src = path;
+    img.alt = `Visual proof for vulnerability ${vulnId}`;
+    img.style.cssText = `
+        max-width: 100%;
+        max-height: 90vh;
+        border-radius: 8px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    `;
+    
+    // Add download link
+    const downloadLink = document.createElement('a');
+    downloadLink.href = path;
+    downloadLink.download = `proof_vuln_${vulnId}.${type === 'gif' ? 'gif' : 'png'}`;
+    downloadLink.style.cssText = `
+        margin-top: 15px;
+        padding: 8px 16px;
+        background: #8b5cf6;
+        color: white;
+        text-decoration: none;
+        border-radius: 6px;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    `;
+    downloadLink.innerHTML = `
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"></path>
+        </svg>
+        Download ${type === 'gif' ? 'GIF' : 'Screenshot'}
+    `;
+    
+    content.appendChild(closeBtn);
+    content.appendChild(img);
+    content.appendChild(downloadLink);
+    modal.appendChild(content);
+    
+    // Close on background click
+    modal.onclick = (e) => {
+        if (e.target === modal) {
+            document.body.removeChild(modal);
+        }
+    };
+    
+    // Close on ESC key
+    const handleEsc = (e) => {
+        if (e.key === 'Escape') {
+            document.body.removeChild(modal);
+            document.removeEventListener('keydown', handleEsc);
+        }
+    };
+    document.addEventListener('keydown', handleEsc);
+    
+    document.body.appendChild(modal);
+}
+
+    // Expose functions needed by inline onclick handlers to global scope
+    window.downloadFullReportTemplate = downloadFullReportTemplate;
+    window.downloadVulnReportTemplate = downloadVulnReportTemplate;
+    window.sendVulnToRepeater = sendVulnToRepeater;
+    window.showVisualProof = showVisualProof;
+    window.loadResultsFromDB = loadResultsFromDB;
+
+})(); // End IIFE
 </script>
 {% endblock %}

@@ -1,59 +1,93 @@
-# Secrets
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-*.p12
-*.pfx
-*.bak
-*.bak2
-*.bak_full
-*.bak_whitelist
-*.orig*
-*.full
-*.broken
-*.nice_original
-
-# Python / Django
+# Python
 __pycache__/
-*.pyc
-.venv/
-venv/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Django
+*.log
+local_settings.py
 db.sqlite3
 db.sqlite3-journal
-staticfiles/
 media/
-*.log
+staticfiles/
+secure_uploads/
+malware_analyser_uploads/
 
-# Megido - NEVER push these
-vault/
-cap*.pcap
-*.pcap
-*.mem
-*.dump
-SINK
-SOURCE
-Send
-TRANSFORM
-uploads/
-samples/
-results/
-LESSON*.md
-VAULT_*.md
-VAULT_*.pdf
-MEGIDO_RedTeam_Full.md
-*.pdf
+# Proxy logs
+logs/proxy/
 
-# OS / Editor
+# Environment variables
+.env
+.env.*
+
+# Virtual Environment
+venv/
+ENV/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
-*.bak*
-*.broken*
-*.full
-notes/
-test_note.py
-fix_hosts.py
-fix_router.py
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Temporary files
+/tmp/
+*.tmp
+*.log
+
+# Test files
+test_error_handler.html
+
+# Clickjacking plugin output
+clickjacking_reports/
+*_clickjacking_*.json
+*_clickjacking_*.html
+*_clickjacking_*.png
+clickjacking_demo_report.json
+
+# Node.js / npm
+node_modules/
+package-lock.json
+npm-debug.log
+yarn.lock
+yarn-error.log
+
+# Vulnerability Scanner State Files
+.vuln_scan_state.pkl
+.vuln_scan_allowlist.json
+scan_results/
+
+# Pip install artifacts (files created when pip install is run incorrectly)
+=*
+manipulator/payloads/__pycache__/
+.aider*
+
+.venv/

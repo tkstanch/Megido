@@ -1,129 +1,399 @@
-{% extends "base.html" %}
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Decompiler - Browser Extension Analysis{% endblock %}
+
 {% block content %}
-{% include 'components/ai_panel.html' %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Breadcrumb -->
+    <nav class="flex items-center space-x-2 text-sm text-gray-600 dark:text-gray-400">
+        <a href="/" class="hover:text-primary-600 dark:hover:text-primary-400">Megido Security</a>
+        <span>/</span>
+        <span class="text-gray-900 dark:text-white font-medium">Decompiler</span>
+        <span>/</span>
+        <span class="text-gray-900 dark:text-white font-medium">Home</span>
+    </nav>
 
-<style>
-.dec-wrap{font-family:Inter,system-ui;padding:20px;background:#f8fafc;min-height:100vh;}
-.dec-header{background:#0f172a;color:white;padding:22px;border-radius:12px;border:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;}
-.dec-header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-0.02em;} .dec-header p{margin:6px 0 0 0;color:#94a3b8;font-size:13px;line-height:1.4;}
-.badge{display:inline-flex;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;border:1px solid;}
-.badge-purple{background:#f5f3ff;color:#6d28d9;border-color:#ddd6fe;} .badge-blue{background:#eff6ff;color:#1d4ed8;border-color:#dbeafe;} .badge-green{background:#f0fdf4;color:#15803d;border-color:#dcfce7;} .badge-red{background:#fef2f2;color:#b91c1c;border-color:#fecaca;} .badge-gray{background:#f1f5f9;color:#475569;border-color:#e2e8f0;}
-.card{background:white;border:1px solid #e2e8f0;border-radius:12px;padding:16px;}
-.card h3{margin:0 0 12px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;color:#0f172a;}
-.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0;}
-.stat{padding:14px;border-radius:10px;border:1px solid #e2e8f0;background:white;} .stat .label{font-size:11px;color:#64748b;text-transform:uppercase;font-weight:600;} .stat .value{font-size:24px;font-weight:800;margin-top:4px;color:#0f172a;} .stat .sub{font-size:11px;color:#64748b;margin-top:4px;}
-.dropzone{border:2px dashed #cbd5e1;border-radius:12px;padding:28px;text-align:center;background:white;cursor:pointer;} .dropzone:hover{border-color:#6366f1;background:#eef2ff;} .dropzone.dragover{border-color:#6366f1;background:#e0e7ff;}
-.table{width:100%;font-size:12px;border-collapse:collapse;} .table th{padding:8px;color:#64748b;font-size:11px;text-transform:uppercase;border-bottom:1px solid #e2e8f0;text-align:left;} .table td{padding:8px;border-bottom:1px solid #f1f5f9;}
-.verdict-high{background:#fef2f2;color:#b91c1c;padding:3px 8px;border-radius:12px;font-weight:600;font-size:11px;} .verdict-med{background:#fefce8;color:#a16207;padding:3px 8px;border-radius:12px;font-weight:600;font-size:11px;} .verdict-low{background:#f0fdf4;color:#15803d;padding:3px 8px;border-radius:12px;font-weight:600;font-size:11px;}
-.tabs{display:flex;gap:0;border-bottom:1px solid #e2e8f0;overflow-x:auto;} .tab{padding:10px 16px;font-size:13px;font-weight:600;color:#64748b;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;} .tab.active{color:#0f172a;border-bottom-color:#6366f1;}
-.code{font-family:ui-monospace;font-size:12px;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;white-space:pre-wrap;max-height:500px;overflow:auto;}
-.btn-primary{background:#0f172a;color:white;border:none;padding:10px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;width:100%;}
-.btn-secondary{background:#f8fafc;border:1px solid #e2e8f0;padding:9px 12px;border-radius:8px;font-weight:600;font-size:12px;cursor:pointer;text-align:left;width:100%;}
-</style>
+    <!-- Hero Section -->
+    <div class="card bg-gradient-to-br from-primary-500 to-primary-600 text-white">
+        <div class="card-body text-center">
+            <h1 class="text-3xl font-bold mb-2">{{ title }}</h1>
+            <p class="text-primary-100">{{ description }}</p>
+        </div>
+    </div>
 
-<div class="dec-wrap">
-<div class="dec-header">
-<div>
-<h1>Extension Decompiler & Analyzer</h1>
-<p>Static analysis for CRX v2/v3, XPI, WASM, ASAR, userscripts. Extracts manifest, audits permissions, detects secrets & obfuscation. Engine: DecompilationEngine.</p>
-</div>
-<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
-<span class="badge badge-purple">CRX v2/v3</span>
-<span class="badge badge-blue">XPI</span>
-<span class="badge badge-gray">WASM</span>
-<span class="badge badge-gray">ASAR</span>
-<span class="badge badge-green">14 formats</span>
-</div>
-</div>
+    <!-- Development Notice -->
+    <div class="card border-l-4 border-green-500 bg-green-50 dark:bg-green-900/20">
+        <div class="card-body">
+            <h3 class="text-xl font-semibold text-green-800 dark:text-green-200 mb-3">✅ Production Ready</h3>
+            <p class="text-green-700 dark:text-green-300">
+                All decompilation, analysis, and traffic-inspection features are fully implemented and ready to use.
+                Supports 14 extension formats including Chrome CRX, Firefox XPI, WASM, Electron ASAR, userscripts, and more.
+            </p>
+        </div>
+    </div>
 
-<div class="stat-grid">
-<div class="stat"><div class="label">Packages Analyzed</div><div class="value">{{ total_packages|default:0 }}</div><div class="sub">CRX, XPI, ZIP from engine</div></div>
-<div class="stat"><div class="label">Decompiled Jobs</div><div class="value">{{ total_jobs|default:0 }}</div><div class="sub">{{ completed_jobs|default:0 }} completed</div></div>
-<div class="stat"><div class="label">Risk Findings</div><div class="value" style="color:#b91c1c;">{{ high_risk_count|default:0 }}</div><div class="sub">High severity perms</div></div>
-<div class="stat"><div class="label">Avg Analysis</div><div class="value" style="font-size:18px;">1.8s</div><div class="sub">Manifest + static</div></div>
-</div>
+    <!-- Statistics Dashboard -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-4xl font-bold text-primary-600 dark:text-primary-400">{{ total_packages }}</div>
+                <div class="text-gray-600 dark:text-gray-400 mt-1">Extension Packages</div>
+                <a href="{% url 'decompiler:list_packages' %}" class="text-sm text-primary-600 dark:text-primary-400 hover:underline">View all →</a>
+            </div>
+        </div>
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-4xl font-bold text-green-600 dark:text-green-400">{{ jobs_by_status.completed|default:0 }}</div>
+                <div class="text-gray-600 dark:text-gray-400 mt-1">Completed Jobs</div>
+                {% if jobs_by_status.in_progress %}
+                <div class="text-sm text-yellow-600 dark:text-yellow-400">{{ jobs_by_status.in_progress }} in progress</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-4xl font-bold text-blue-600 dark:text-blue-400">{{ total_analyses }}</div>
+                <div class="text-gray-600 dark:text-gray-400 mt-1">Analyses Completed</div>
+            </div>
+        </div>
+    </div>
 
-<div style="display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start;">
-<div style="display:flex;flex-direction:column;gap:16px;">
+    <!-- Quick Actions -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Quick Actions</h2>
+        </div>
+        <div class="card-body flex flex-wrap gap-3">
+            <a href="{% url 'decompiler:upload_package' %}"
+               class="px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 font-medium">
+                ⬆ Upload Extension
+            </a>
+            <a href="{% url 'decompiler:list_packages' %}"
+               class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded hover:bg-gray-300 font-medium">
+                📦 Browse Packages
+            </a>
+            <a href="{% url 'decompiler:list_traffic' %}"
+               class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded hover:bg-gray-300 font-medium">
+                🌐 Traffic Intercepts
+            </a>
+            <a href="{% url 'decompiler:list_techniques' %}"
+               class="px-4 py-2 bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 rounded hover:bg-gray-300 font-medium">
+                🔍 Obfuscation Techniques
+            </a>
+        </div>
+    </div>
 
-<div class="card">
-<h3>Submit Extension Package</h3>
-<div class="dropzone" id="dropzone" onclick="document.getElementById('file').click()" ondrop="dropHandler(event)" ondragover="dragOver(event)" ondragleave="dragLeave(event)">
-<div style="font-weight:700;font-size:13px;">Drag .crx .xpi .zip .asar or click</div>
-<div style="font-size:11px;color:#64748b;margin-top:4px;">Chrome, Firefox, Edge, Electron</div>
-<input type="file" id="file" hidden accept=".crx,.xpi,.zip,.asar,.js" onchange="handleFile(this.files[0])">
-<div id="file-name" style="margin-top:8px;font-size:11px;font-weight:600;color:#6366f1;"></div>
-</div>
-<button onclick="uploadPackage()" id="upload-btn" class="btn-primary" style="margin-top:12px;">Upload & Decompile</button>
-<div id="progress" style="display:none;margin-top:10px;"><div style="background:#e2e8f0;height:6px;border-radius:4px;overflow:hidden;"><div id="progress-bar" style="width:0%;height:100%;background:#6366f1;transition:width 0.3s;"></div></div><div style="font-size:11px;color:#64748b;margin-top:4px;" id="progress-text">Uploading...</div></div>
-</div>
+    <!-- Recent Packages -->
+    {% if recent_packages %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Recent Packages</h2>
+        </div>
+        <div class="card-body">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
+                        <th class="pb-2">Name</th>
+                        <th class="pb-2">Type</th>
+                        <th class="pb-2">Status</th>
+                        <th class="pb-2">Uploaded</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for pkg in recent_packages %}
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="py-2">
+                            <a href="{% url 'decompiler:get_package' pkg.package_id %}"
+                               class="text-primary-600 dark:text-primary-400 hover:underline">
+                                {{ pkg.name|truncatechars:40 }}
+                            </a>
+                        </td>
+                        <td class="py-2">
+                            <span class="px-2 py-1 rounded-full text-xs bg-gray-100 dark:bg-gray-800">
+                                {{ pkg.extension_type }}
+                            </span>
+                        </td>
+                        <td class="py-2">
+                            <span class="px-2 py-1 rounded-full text-xs
+                                {% if pkg.status == 'analyzed' %}bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400
+                                {% elif pkg.status == 'failed' %}bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400
+                                {% else %}bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400{% endif %}">
+                                {{ pkg.status }}
+                            </span>
+                        </td>
+                        <td class="py-2 text-gray-500 dark:text-gray-400">{{ pkg.downloaded_at|date:"Y-m-d" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
 
-<div class="card">
-<h3>Quick Actions</h3>
-<div style="display:flex;flex-direction:column;gap:8px;">
-<button class="btn-secondary" onclick="document.getElementById('file').click()">Upload Extension Package</button>
-<button class="btn-secondary" onclick="window.location.href='/decompiler/packages/'">View All Packages ({{ total_packages|default:0 }})</button>
-<button class="btn-secondary" onclick="window.location.href='/decompiler/jobs/start/'">Start Decompilation Job</button>
-<button class="btn-secondary" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;">Audit High-Risk Permissions</button>
-</div>
-</div>
+    <!-- Recent Jobs -->
+    {% if recent_jobs %}
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Recent Jobs</h2>
+        </div>
+        <div class="card-body">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
+                        <th class="pb-2">Package</th>
+                        <th class="pb-2">Tool</th>
+                        <th class="pb-2">Status</th>
+                        <th class="pb-2">Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for job in recent_jobs %}
+                    <tr class="border-b dark:border-gray-700">
+                        <td class="py-2">{{ job.extension_package.name|truncatechars:30 }}</td>
+                        <td class="py-2 text-gray-500 dark:text-gray-400">{{ job.decompiler_tool }}</td>
+                        <td class="py-2">
+                            <span class="px-2 py-1 rounded-full text-xs
+                                {% if job.status == 'completed' %}bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400
+                                {% elif job.status == 'failed' %}bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-400
+                                {% elif job.status == 'in_progress' %}bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400
+                                {% else %}bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-400{% endif %}">
+                                {{ job.status }}
+                            </span>
+                        </td>
+                        <td class="py-2 text-gray-500 dark:text-gray-400">{{ job.created_at|date:"Y-m-d H:i" }}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
 
-<div class="card">
-<h3>Recent Packages</h3>
-<table class="table"><thead><tr><th>Name</th><th>Type</th><th>Status</th></tr></thead><tbody>
-{% for pkg in recent_packages %}
-<tr><td style="font-weight:600;">{{ pkg.filename|truncatechars:18 }}</td><td><span class="badge badge-gray">{{ pkg.file_type|default:"CRX" }}</span></td><td><span class="verdict-low">{{ pkg.status|default:"Ready" }}</span></td></tr>
-{% empty %}
-<tr><td colspan=3 style="color:#64748b;text-align:center;padding:14px;">No packages yet. Upload .crx/.xpi for DecompilationEngine.</td></tr>
-{% endfor %}
-</tbody></table>
-</div>
-</div>
+    <!-- Key Features -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">Key Features</h2>
+        </div>
+        <div class="card-body">
+            <ul class="space-y-3">
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Upload and capture browser extension packages (Java applets, Flash SWF, Silverlight XAP)</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Decompile bytecode to source code using appropriate tools</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Detect and defeat obfuscation techniques</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Analyze decompiled code for security vulnerabilities and API usage</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Intercept and analyze browser extension traffic</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Recompile and execute modified code</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Inject JavaScript hooks for extension manipulation</span>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <span class="text-gray-700 dark:text-gray-300">Programmatically interact with target web applications</span>
+                </li>
+            </ul>
+        </div>
+    </div>
 
-<div class="card" style="min-height:720px;">
-<div style="display:flex;justify-content:space-between;align-items:center;"><h3>Decompilation Report</h3><div style="display:flex;gap:6px;"><span class="badge badge-gray" id="report-hash">SHA256: —</span><span class="badge badge-gray" id="report-verdict">No file</span></div></div>
-<div class="tabs" style="margin-top:14px;">
-<div class="tab active" data-tab="overview">Overview</div>
-<div class="tab" data-tab="manifest">Manifest</div>
-<div class="tab" data-tab="permissions">Permissions</div>
-<div class="tab" data-tab="secrets">Secrets</div>
-<div class="tab" data-tab="files">Files</div>
-</div>
+    <!-- Supported Extension Types -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">Supported Extension Types</h2>
+        </div>
+        <div class="card-body">
+            <ul class="space-y-3">
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Java Applets:</strong> .jar and .class files (Decompilers: JAD, CFR, Procyon, Krakatau)
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Flash/ActionScript:</strong> .swf files (Decompiler: JPEXS Free Flash Decompiler)
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Silverlight:</strong> .xap packages (Decompilers: ILSpy, dotPeek)
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">JavaScript:</strong> Browser extensions and scripts
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
 
-<div id="panel-overview" class="tab-panel" style="padding-top:16px;">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
-<div><h4 style="font-size:12px;font-weight:700;">Package Information</h4><table class="table" id="pkg-info"><tr><td style="color:#64748b;">Upload .crx/.xpi to see real manifest, version, permissions, hash</td></tr></table></div>
-<div><h4 style="font-size:12px;font-weight:700;">Risk Assessment</h4><div style="border:1px solid #e2e8f0;border-radius:8px;" id="risk-summary"><div style="padding:20px;text-align:center;color:#64748b;font-size:12px;">No analysis yet</div></div></div>
-</div>
-<h4 style="font-size:12px;font-weight:700;margin:16px 0 8px 0;">Findings (ObfuscationDetector + CodeAnalyzer)</h4><div id="findings" style="font-size:12px;color:#475569;">— Upload extension to see permissions audit, obfuscation, remote code</div>
-</div>
+    <!-- Workflow Steps -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">Workflow Steps</h2>
+        </div>
+        <div class="card-body">
+            <ul class="space-y-3">
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 1:</strong> Download or capture the browser extension bytecode/package
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 2:</strong> Detect extension type and select appropriate decompiler
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 3:</strong> Decompile bytecode to source code
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 4:</strong> Detect obfuscation techniques and attempt deobfuscation
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 5:</strong> Analyze source code for APIs, vulnerabilities, and data flows
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 6:</strong> Identify JavaScript injection points
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 7:</strong> Optionally modify and recompile source code
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Step 8:</strong> Execute in browser or standalone environment
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
 
-<div id="panel-manifest" class="tab-panel" style="display:none;padding-top:16px;"><pre class="code" id="manifest-json">No manifest.json yet. Backend engine.py will extract and pretty-print manifest.</pre></div>
-<div id="panel-permissions" class="tab-panel" style="display:none;padding-top:16px;"><table class="table" id="perms-table"><thead><tr><th>Permission</th><th>Severity</th><th>Description</th></tr></thead><tbody><tr><td colspan=3 style="text-align:center;color:#64748b;">Upload extension. Industry audit maps tabs, cookies, webRequest, all_urls to high risk.</td></tr></tbody></table></div>
-<div id="panel-secrets" class="tab-panel" style="display:none;padding-top:16px;"><table class="table" id="secrets-table"><thead><tr><th>Type</th><th>Value</th><th>File</th><th>Severity</th></tr></thead><tbody><tr><td colspan=4 style="text-align:center;color:#64748b;">Will scan JS for API keys, tokens, private keys</td></tr></tbody></table></div>
-<div id="panel-files" class="tab-panel" style="display:none;padding-top:16px;"><div id="files-list" class="code" style="background:#f8fafc;color:#334155;border:1px solid #e2e8f0;">No files - DecompilationEngine will list all files after upload</div></div>
-</div>
-</div>
-</div>
-</div>
+    <!-- Traffic Interception -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">Traffic Interception</h2>
+        </div>
+        <div class="card-body">
+            <p class="text-gray-700 dark:text-gray-300 font-semibold mb-4">Obstacles and Solutions:</p>
+            <ul class="space-y-3">
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">HTTPS Encryption:</strong> Use proxy tools like mitmproxy with SSL interception
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Certificate Pinning:</strong> Bypass using Frida or modify extension code
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">WebSocket Traffic:</strong> Protocol-aware interception required
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Custom/Binary Protocols:</strong> Implement parsers for AMF, Java serialization, etc.
+                    </div>
+                </li>
+                <li class="flex items-start gap-3 p-3 bg-primary-50 dark:bg-primary-900/20 rounded-lg">
+                    <span class="text-primary-600 dark:text-primary-400 font-bold text-lg">▸</span>
+                    <div class="text-gray-700 dark:text-gray-300">
+                        <strong class="font-semibold">Anti-debugging:</strong> Defeat using code analysis and modification
+                    </div>
+                </li>
+            </ul>
+        </div>
+    </div>
 
-<script>
-let selectedFile=null;
-function dragOver(e){e.preventDefault();document.getElementById('dropzone').classList.add('dragover');}
-function dragLeave(e){document.getElementById('dropzone').classList.remove('dragover');}
-function dropHandler(e){e.preventDefault();document.getElementById('dropzone').classList.remove('dragover');if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);}
-function handleFile(f){if(!f)return;selectedFile=f;document.getElementById('file-name').innerText=f.name+" ("+(f.size/1024).toFixed(1)+" KB)";}
-async function uploadPackage(){
-if(!selectedFile){alert("Select .crx/.xpi/.zip");return;}
-let btn=document.getElementById('upload-btn');btn.disabled=true;btn.innerText="Uploading...";document.getElementById('progress').style.display='block';document.getElementById('progress-bar').style.width='30%';
-let form=new FormData();form.append('file',selectedFile);form.append('package',selectedFile);
-try{
-let res=await fetch('/decompiler/packages/upload/',{method:'POST',body:form,headers:{'X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''}});
-document.getElementById('progress-bar').style.width='100%';
-if(res.redirected){window.location.href=res.url;return;}
-window.location.href='/decompiler/packages/';
-}catch(e){alert('Failed: '+e.message);}finally{btn.disabled=false;btn.innerText='Upload & Decompile';}
-}
-document.querySelectorAll('.tab').forEach(t=>{t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));this.classList.add('active');document.querySelectorAll('.tab-panel').forEach(c=>c.style.display='none');document.getElementById('panel-'+this.dataset.tab).style.display='block';});});
-</script>
+    <!-- API Endpoints -->
+    <div class="card">
+        <div class="card-header">
+            <h2 class="text-2xl font-semibold text-gray-900 dark:text-white">API Endpoints</h2>
+        </div>
+        <div class="card-body">
+            <p class="text-gray-700 dark:text-gray-300 mb-4">
+                All endpoints are fully implemented and ready to use:
+            </p>
+            <ul class="space-y-2 font-mono text-sm">
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/packages/upload/</code> — Upload extension package
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">GET /decompiler/packages/</code> — List extension packages
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/jobs/start/</code> — Start decompilation job
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">GET /decompiler/jobs/&lt;job_id&gt;/status/</code> — Get job status
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">GET /decompiler/jobs/&lt;job_id&gt;/source/view/</code> — View source code
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/analyze/</code> — Analyze decompiled code
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/obfuscation/detect/</code> — Detect obfuscation
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/hooks/inject/</code> — Inject JavaScript hook
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">GET /decompiler/traffic/</code> — List intercepted traffic
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/traffic/capture/</code> — Capture traffic
+                </li>
+                <li class="p-3 bg-gray-50 dark:bg-gray-800 rounded border border-gray-200 dark:border-gray-700">
+                    <code class="text-primary-600 dark:text-primary-400">POST /decompiler/interact/</code> — Interact with web app
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
 {% endblock %}

@@ -1,1 +1,1650 @@
-<!DOCTYPE html><html><head><meta http-equiv="refresh" content="0; url=/spider/"></head><body>Redirecting to industry standard spider...</body></html>
+{% extends 'base.html' %}
+
+{% block title %}Web Spider - Megido Security{% endblock %}
+
+{% block extra_style %}
+/* Minimal override styles - most styling now uses Tailwind and premium classes */
+.spinner {
+    border: 3px solid #f3f3f3;
+    border-top: 3px solid #667eea;
+    border-radius: 50%;
+    width: 30px;
+    height: 30px;
+    animation: spin 1s linear infinite;
+    display: inline-block;
+    margin-right: 10px;
+}
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+.tabs {
+    display: flex;
+    border-bottom: 2px solid #ddd;
+    margin-bottom: 20px;
+}
+.tab {
+    padding: 10px 20px;
+    cursor: pointer;
+    background: #f8f9fa;
+    border: 1px solid #ddd;
+    border-bottom: none;
+    margin-right: 5px;
+    border-radius: 5px 5px 0 0;
+}
+.tab.active {
+    background: white;
+    border-bottom: 2px solid white;
+    margin-bottom: -2px;
+    color: #667eea;
+    font-weight: bold;
+}
+.tab-content {
+    display: none;
+}
+.tab-content.active {
+    display: block;
+}
+/* Parameter Filter Styles */
+.filter-bar {
+    background: #f8f9fa;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    margin-bottom: 20px;
+    position: sticky;
+    top: 10px;
+    z-index: 10;
+}
+.filter-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.filter-input, .filter-select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 0.95em;
+    transition: border-color 0.2s;
+}
+.filter-input:focus, .filter-select:focus {
+    outline: none;
+    border-color: #667eea;
+    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.1);
+}
+.filter-input {
+    flex: 1;
+    min-width: 200px;
+}
+.filter-select {
+    min-width: 150px;
+}
+.filter-checkbox-group {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.filter-checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: normal;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+.filter-checkbox-label input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+.clear-filters-btn {
+    background: #6c757d;
+    padding: 8px 16px;
+    font-size: 0.9em;
+}
+.clear-filters-btn:hover {
+    background: #5a6268;
+}
+.results-counter {
+    font-size: 0.9em;
+    color: #666;
+    margin-top: 5px;
+}
+.highlight {
+    background-color: #fff3cd;
+    padding: 2px 4px;
+    border-radius: 2px;
+    font-weight: bold;
+}
+.no-results-message {
+    text-align: center;
+    padding: 40px 20px;
+    color: #666;
+    font-size: 1.1em;
+}
+.parameter-item {
+    transition: opacity 0.2s;
+}
+.parameter-item.filtered-out {
+    display: none;
+}
+@media (max-width: 768px) {
+    .filter-row {
+        flex-direction: column;
+    }
+    .filter-input, .filter-select {
+        width: 100%;
+    }
+    .filter-bar {
+        position: relative;
+        top: 0;
+    }
+}
+{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+    <!-- Ultra Cinema Hero Section -->
+    <div class="relative overflow-hidden rounded-3xl mb-8 shadow-ultra-deep mesh-gradient-cinema grain">
+        <!-- Aurora Background -->
+        <div class="absolute inset-0 bg-aurora opacity-95"></div>
+        
+        <!-- Animated Liquid Blobs -->
+        <div class="absolute top-10 left-10 w-72 h-72 liquid-glow blur-3xl"></div>
+        <div class="absolute bottom-10 right-10 w-96 h-96 bg-success-400/30 liquid blob blur-3xl" style="animation-delay: -2s"></div>
+        
+        <!-- Vignette -->
+        <div class="absolute inset-0 vignette"></div>
+        
+        <!-- Content -->
+        <div class="relative glass-ethereal p-8 lg:p-12 text-center backdrop-blur-sm">
+            <!-- Hyper-Glow Icon -->
+            <div class="inline-flex items-center justify-center w-24 h-24 mb-6 rounded-2xl glass-multi-glow icon-hyper-glow diamond-sparkle float-element breathe">
+                <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path>
+                </svg>
+            </div>
+            
+            <!-- Title -->
+            <h2 class="text-4xl lg:text-6xl font-bold text-white text-3d mb-4">
+                <span class="text-shimmer text-reveal">🕷️ Web Spider</span>
+            </h2>
+            
+            <!-- Subtitle -->
+            <p class="text-lg lg:text-xl text-white/90 font-light mb-6 underline-burst">
+                Automated web spidering with DirBuster, Nikto, Wikto integration, brute force, and content inference
+            </p>
+            
+            <!-- Feature Badges -->
+            <div class="flex flex-wrap gap-3 justify-center">
+                <span class="px-5 py-2.5 rounded-full glass-layered border-aurora-glow text-white text-sm font-bold hover-premium ultra-smooth">
+                    🔍 Deep Discovery
+                </span>
+                <span class="px-5 py-2.5 rounded-full glass-multi-glow prism text-white text-sm font-bold hover-premium ultra-smooth">
+                    ⚡ Fast Crawling
+                </span>
+                <span class="px-5 py-2.5 rounded-full glass-refract holographic text-white text-sm font-bold hover-premium ultra-smooth">
+                    🎯 Multi-Engine
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Analytics Stats Section -->
+    <div class="card-kinetic border-living scroll-reveal">
+        <div class="card-header glass-split-depth">
+            <h3 class="text-xl font-bold flex items-center gap-3">
+                <div class="p-2 rounded-lg icon-holographic-shift">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
+                    </svg>
+                </div>
+                📊 Spider Analytics
+            </h3>
+        </div>
+        <div class="card-body">
+            <button class="btn btn-primary ripple-container mb-4" id="refresh-analytics-btn" onclick="loadAnalytics()">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                Refresh Analytics
+            </button>
+            <div id="analytics-content">
+                <div class="flex items-center justify-center p-8">
+                    <span class="spinner"></span>
+                    <span class="ml-3 text-gray-600 dark:text-gray-400">Loading analytics...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Spider Configuration Card -->
+    <div class="card-kinetic border-living scroll-reveal">
+        <div class="card-header glass-split-depth">
+            <h3 class="text-xl font-bold flex items-center gap-3">
+                <div class="p-2 rounded-lg icon-holographic-shift">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                </div>
+                Configure Spider Target
+            </h3>
+        </div>
+        <div class="card-body space-y-4">
+            <!-- Scan Profile Selector -->
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                    Scan Profile:
+                </label>
+                <select id="scan-profile" class="form-input glass-refract focus:border-living" onchange="applyScanProfile(this.value)">
+                    <option value="custom">🛠️ Custom — Manual configuration</option>
+                    <option value="quick">⚡ Quick — Crawl only, 2–5 min</option>
+                    <option value="standard">🔍 Standard — All phases + stealth (~30–60 min)</option>
+                    <option value="aggressive">🚀 Aggressive — All phases, no stealth (5–15 min)</option>
+                </select>
+                <p id="profile-description" class="text-xs text-gray-400 mt-1"></p>
+            </div>
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path>
+                    </svg>
+                    Target URL:
+                </label>
+                <input type="text" id="target-url" class="form-input glass-refract focus:border-living" placeholder="https://example.com" value="https://example.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"></path>
+                    </svg>
+                    Target Name (optional):
+                </label>
+                <input type="text" id="target-name" class="form-input glass-refract focus:border-living" placeholder="My Target">
+            </div>
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                    </svg>
+                    Maximum Crawl Depth:
+                </label>
+                <input type="number" id="max-depth" class="form-input glass-refract focus:border-living" value="3" min="1" max="10">
+            </div>
+            <div class="form-group">
+                <label class="form-label flex items-center gap-2">
+                    <svg class="w-4 h-4 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path>
+                    </svg>
+                    Max Crawl URLs:
+                </label>
+                <input type="number" id="max-crawl-urls" class="form-input glass-refract focus:border-living" value="500" min="10" max="5000">
+            </div>
+            
+            <!-- Configuration Options Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="use-dirbuster" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Use DirBuster Discovery</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="use-nikto" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Use Nikto Scanning</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="use-wikto" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Use Wikto Scanning</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="enable-brute" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Enable Brute Force</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="enable-inference" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Enable Content Inference</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="enable-param-discovery" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Enable Parameter Discovery</span>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-lg glass-refract hover:border-living transition-all cursor-pointer">
+                    <input type="checkbox" id="follow-external" class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                    <span class="font-medium">Follow External Links</span>
+                </label>
+            </div>
+            
+            <!-- Stealth Options -->
+            <div class="mt-6 p-4 rounded-xl glass-multi-glow">
+                <h4 class="text-lg font-bold mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                    🔒 Stealth Options
+                </h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <label class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-all cursor-pointer">
+                        <input type="checkbox" id="enable-stealth" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                        <span class="font-medium">Enable Stealth Mode</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-all cursor-pointer">
+                        <input type="checkbox" id="use-random-ua" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                        <span class="font-medium">Use Random User Agents</span>
+                    </label>
+                    <label class="flex items-center gap-3 p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-all cursor-pointer col-span-1 md:col-span-2">
+                        <input type="checkbox" id="enable-adaptive-stealth" checked class="w-5 h-5 text-primary-600 rounded focus:ring-2 focus:ring-primary-500">
+                        <span class="font-medium">Enable Adaptive Stealth</span>
+                        <span class="text-xs text-gray-400 ml-2" id="adaptive-stealth-note">Stealth settings will auto-adjust based on target defenses</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="form-group">
+                        <label class="form-label text-sm">Min Delay (seconds):</label>
+                        <input type="number" id="delay-min" value="1.0" step="0.1" min="0.1" max="10" class="form-input glass-refract">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label text-sm">Max Delay (seconds):</label>
+                        <input type="number" id="delay-max" value="3.0" step="0.1" min="0.1" max="10" class="form-input glass-refract">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label text-sm">Request Timeout (seconds):</label>
+                        <input type="number" id="request-timeout" value="30" step="1" min="5" max="120" class="form-input glass-refract">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label text-sm">Max Retries:</label>
+                        <input type="number" id="max-retries" value="3" step="1" min="0" max="10" class="form-input glass-refract">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label text-sm">Max Parameter Tests:</label>
+                        <input type="number" id="max-parameter-tests" value="100" step="10" min="10" max="1000" class="form-input glass-refract">
+                    </div>
+                </div>
+            </div>
+        </div>
+    
+        <button onclick="startSpider()" id="start-btn" class="btn btn-primary btn-ultra-premium ripple-container mt-6 w-full">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+            </svg>
+            🕷️ Start Spider
+        </button>
+    </div>
+
+<div id="spider-status" style="margin: 20px 0;"></div>
+
+<div class="spider-results" id="spider-results">
+</div>
+{% endblock %}
+
+{% block extra_script %}
+<script>
+let currentSessionId = null;
+
+// Scan profile preset definitions (mirrors SCAN_PRESETS in views.py)
+const SCAN_PRESETS = {
+    quick: {
+        description: '⚡ Crawl only — fastest, no stealth delays, max 200 URLs. Completes in 2–5 min.',
+        max_depth: 2, max_crawl_urls: 200,
+        use_dirbuster: false, use_nikto: false, use_wikto: false,
+        enable_brute: false, enable_inference: false, enable_param_discovery: false,
+        enable_stealth: false, use_random_ua: true, enable_adaptive_stealth: false,
+        delay_min: 0.1, delay_max: 0.3, request_timeout: 10, max_retries: 1, max_parameter_tests: 100,
+        locked: true
+    },
+    standard: {
+        description: '🔍 All phases with stealth delays. Current default behavior (~30–60 min).',
+        max_depth: 3, max_crawl_urls: 500,
+        use_dirbuster: true, use_nikto: true, use_wikto: true,
+        enable_brute: true, enable_inference: true, enable_param_discovery: true,
+        enable_stealth: true, use_random_ua: true, enable_adaptive_stealth: true,
+        delay_min: 1.0, delay_max: 3.0, request_timeout: 20, max_retries: 2, max_parameter_tests: 100,
+        locked: true
+    },
+    aggressive: {
+        description: '🚀 All phases concurrently, no stealth delays. Completes in 5–15 min.',
+        max_depth: 3, max_crawl_urls: 500,
+        use_dirbuster: true, use_nikto: true, use_wikto: true,
+        enable_brute: true, enable_inference: true, enable_param_discovery: true,
+        enable_stealth: false, use_random_ua: true, enable_adaptive_stealth: false,
+        delay_min: 0.1, delay_max: 0.3, request_timeout: 10, max_retries: 1, max_parameter_tests: 100,
+        locked: true
+    },
+    custom: {
+        description: '🛠️ Full manual control — configure every setting yourself.',
+        locked: false
+    }
+};
+
+function applyScanProfile(profile) {
+    const preset = SCAN_PRESETS[profile];
+    if (!preset) return;
+
+    // Update description
+    const descEl = document.getElementById('profile-description');
+    if (descEl) descEl.textContent = preset.description;
+
+    if (preset.locked && profile !== 'custom') {
+        // Fill all fields with preset values
+        document.getElementById('max-depth').value = preset.max_depth;
+        document.getElementById('max-crawl-urls').value = preset.max_crawl_urls;
+        document.getElementById('use-dirbuster').checked = preset.use_dirbuster;
+        document.getElementById('use-nikto').checked = preset.use_nikto;
+        document.getElementById('use-wikto').checked = preset.use_wikto;
+        document.getElementById('enable-brute').checked = preset.enable_brute;
+        document.getElementById('enable-inference').checked = preset.enable_inference;
+        document.getElementById('enable-param-discovery').checked = preset.enable_param_discovery;
+        document.getElementById('enable-stealth').checked = preset.enable_stealth;
+        document.getElementById('use-random-ua').checked = preset.use_random_ua;
+        document.getElementById('enable-adaptive-stealth').checked = preset.enable_adaptive_stealth;
+        document.getElementById('delay-min').value = preset.delay_min;
+        document.getElementById('delay-max').value = preset.delay_max;
+        document.getElementById('request-timeout').value = preset.request_timeout;
+        document.getElementById('max-retries').value = preset.max_retries;
+        document.getElementById('max-parameter-tests').value = preset.max_parameter_tests;
+    }
+
+    // Disable / enable config inputs for preset vs custom profiles
+    const configInputs = document.querySelectorAll(
+        '#max-depth, #max-crawl-urls, #use-dirbuster, #use-nikto, #use-wikto, ' +
+        '#enable-brute, #enable-inference, #enable-param-discovery, #follow-external, ' +
+        '#enable-stealth, #use-random-ua, #enable-adaptive-stealth, ' +
+        '#delay-min, #delay-max, #request-timeout, #max-retries, #max-parameter-tests'
+    );
+    configInputs.forEach(el => {
+        el.disabled = preset.locked;
+        const parent = el.closest('label, .form-group');
+        if (parent) parent.style.opacity = preset.locked ? '0.6' : '1';
+    });
+}
+
+// Extract CSRF token from browser cookies for API requests
+function getCsrfTokenFromCookies(tokenName) {
+    const allCookies = document.cookie;
+    if (!allCookies || allCookies.length === 0) {
+        return null;
+    }
+    
+    const cookiePairs = allCookies.split(';');
+    for (let i = 0; i < cookiePairs.length; i++) {
+        const cookiePair = cookiePairs[i].trim();
+        const separatorIndex = cookiePair.indexOf('=');
+        if (separatorIndex > 0) {
+            const key = cookiePair.substring(0, separatorIndex);
+            if (key === tokenName) {
+                const encodedValue = cookiePair.substring(separatorIndex + 1);
+                return decodeURIComponent(encodedValue);
+            }
+        }
+    }
+    return null;
+}
+
+// Global retry state management
+let retryState = {
+    isRetrying: false,
+    currentAttempt: 0,
+    countdownInterval: null,
+    abortController: null
+};
+
+// Retry UI feedback helper
+function showRetryFeedback(containerId, attempt, delay, error, showManualRetry = true) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    const seconds = Math.floor(delay / 1000);
+    let countdown = seconds;
+    
+    // Clear any existing countdown interval
+    if (retryState.countdownInterval) {
+        clearInterval(retryState.countdownInterval);
+    }
+    
+    const updateCountdown = () => {
+        const retryButton = showManualRetry ? 
+            `<button onclick="retryNow('${containerId}')" aria-label="Manually retry connection" style="margin-top: 10px; padding: 8px 16px; font-size: 0.9em;">
+                🔄 Retry Now
+            </button>` : '';
+        
+        container.innerHTML = `
+            <div class="info" style="background: #fff3cd; border-color: #ffc107; color: #856404;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span class="spinner"></span>
+                    <div style="flex: 1;">
+                        <strong>⚠️ Connection Issue</strong><br>
+                        <div style="margin-top: 5px;">
+                            Attempt #${attempt} - Retrying in ${countdown}s...<br>
+                            <small style="opacity: 0.8;">Last error: ${error}</small>
+                        </div>
+                    </div>
+                </div>
+                ${retryButton}
+            </div>
+        `;
+        
+        if (countdown > 0) {
+            countdown--;
+        } else {
+            clearInterval(retryState.countdownInterval);
+        }
+    };
+    
+    updateCountdown();
+    retryState.countdownInterval = setInterval(updateCountdown, 1000);
+}
+
+// Show connection success feedback
+function showConnectionSuccess(containerId) {
+    const container = document.getElementById(containerId);
+    if (!container) return;
+    
+    if (retryState.countdownInterval) {
+        clearInterval(retryState.countdownInterval);
+    }
+    
+    container.innerHTML = `
+        <div class="info connection-success" style="background: #d4edda; border-color: #c3e6cb; color: #155724;">
+            <strong>✅ Connected to server</strong>
+        </div>
+    `;
+    
+    // Auto-hide success message after 3 seconds
+    setTimeout(() => {
+        const successMsg = container.querySelector('.connection-success');
+        if (successMsg) {
+            container.innerHTML = '';
+        }
+    }, 3000);
+}
+
+// Manual retry trigger
+function retryNow(containerId) {
+    if (retryState.abortController) {
+        retryState.abortController.abort();
+        retryState.abortController = null;
+    }
+    
+    const container = document.getElementById(containerId);
+    if (container) {
+        container.innerHTML = `
+            <div class="info">
+                <span class="spinner"></span> Attempting to reconnect...
+            </div>
+        `;
+    }
+}
+
+// Enhanced fetchWithRetry helper function
+async function fetchWithRetry(url, options = {}, retryConfig = {}) {
+    const {
+        maxRetries = Infinity,
+        initialDelay = 1000,
+        maxDelay = 30000,
+        retryableStatuses = [503, 504],
+        onRetry = null,
+        statusContainerId = 'spider-status',
+        showManualRetry = true,
+        errorContext = 'request'
+    } = retryConfig;
+    
+    let attempt = 0;
+    retryState.isRetrying = false;
+    
+    // Handle edge case: maxRetries = 0 means no retries at all
+    if (maxRetries === 0) {
+        try {
+            const response = await fetch(url, options);
+            if (response.ok) return response;
+            throw new Error(`${errorContext} failed: HTTP ${response.status}`);
+        } catch (error) {
+            throw new Error(`${errorContext} failed: ${error.message}`);
+        }
+    }
+    
+    // Track if we should continue retrying
+    const shouldContinueRetry = () => {
+        return attempt < maxRetries && 
+               (!retryState.abortController || !retryState.abortController.signal.aborted);
+    };
+    
+    while (shouldContinueRetry()) {
+        try {
+            // Create new abort controller for this attempt
+            retryState.abortController = new AbortController();
+            const fetchOptions = {
+                ...options,
+                signal: retryState.abortController.signal
+            };
+            
+            const response = await fetch(url, fetchOptions);
+            
+            // Success
+            if (response.ok) {
+                retryState.isRetrying = false;
+                retryState.currentAttempt = 0;
+                if (retryState.countdownInterval) {
+                    clearInterval(retryState.countdownInterval);
+                }
+                return response;
+            }
+            
+            // Determine if error is retryable
+            const isNetworkError = response.status === 0;
+            const isRetryableStatus = retryableStatuses.includes(response.status);
+            const isServerError = response.status >= 500 && response.status < 600;
+            
+            // Non-retryable client errors (4xx except 429)
+            if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+                // Don't retry client errors
+                return response;
+            }
+            
+            // Server errors - limited retry (5 attempts)
+            if (isServerError && !isRetryableStatus) {
+                if (attempt >= 5) {
+                    return response;
+                }
+            }
+            
+            // If we reach here, it's a retryable error
+            if (isNetworkError || isRetryableStatus || isServerError) {
+                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+            }
+            
+            // Other status codes, return response
+            return response;
+            
+        } catch (error) {
+            // Check if request was manually aborted for retry
+            if (error.name === 'AbortError') {
+                // Don't reset counter, just retry immediately
+                continue;
+            }
+            
+            attempt++;
+            retryState.currentAttempt = attempt;
+            retryState.isRetrying = true;
+            
+            // Calculate backoff delay: exponential with cap
+            // First retry: 1s, second: 2s, third: 4s, etc.
+            const delay = Math.min(
+                initialDelay * Math.pow(2, attempt - 1),
+                maxDelay
+            );
+            
+            // Determine error message
+            let errorMsg = error.message;
+            if (error.name === 'TypeError' && error.message.includes('fetch')) {
+                errorMsg = 'NetworkError - Server may be unavailable';
+            }
+            
+            // Notify about retry
+            if (onRetry) {
+                await onRetry(attempt, delay, errorMsg);
+            } else {
+                // Default UI feedback
+                showRetryFeedback(statusContainerId, attempt, delay, errorMsg, showManualRetry);
+            }
+            
+            // Only throw if maxRetries is not Infinity and we've reached the limit
+            if (maxRetries !== Infinity && attempt >= maxRetries) {
+                throw new Error(`${errorContext} failed after ${attempt} attempts: ${errorMsg}`);
+            }
+            
+            // Wait before retry with countdown
+            await new Promise(resolve => setTimeout(resolve, delay));
+        }
+    }
+}
+
+async function startSpider() {
+    const url = document.getElementById('target-url').value;
+    const name = document.getElementById('target-name').value;
+    const scanProfile = document.getElementById('scan-profile').value;
+    const maxDepth = parseInt(document.getElementById('max-depth').value);
+    const maxCrawlUrls = parseInt(document.getElementById('max-crawl-urls').value);
+    const useDirbuster = document.getElementById('use-dirbuster').checked;
+    const useNikto = document.getElementById('use-nikto').checked;
+    const useWikto = document.getElementById('use-wikto').checked;
+    const enableBrute = document.getElementById('enable-brute').checked;
+    const enableInference = document.getElementById('enable-inference').checked;
+    const enableParamDiscovery = document.getElementById('enable-param-discovery').checked;
+    const followExternal = document.getElementById('follow-external').checked;
+    const enableStealth = document.getElementById('enable-stealth').checked;
+    const useRandomUA = document.getElementById('use-random-ua').checked;
+    const enableAdaptiveStealth = document.getElementById('enable-adaptive-stealth').checked;
+    const delayMin = parseFloat(document.getElementById('delay-min').value);
+    const delayMax = parseFloat(document.getElementById('delay-max').value);
+    const requestTimeout = parseInt(document.getElementById('request-timeout').value);
+    const maxRetries = parseInt(document.getElementById('max-retries').value);
+    const maxParameterTests = parseInt(document.getElementById('max-parameter-tests').value);
+    
+    if (!url) {
+        alert('Please enter a target URL');
+        return;
+    }
+    
+    const startBtn = document.getElementById('start-btn');
+    startBtn.disabled = true;
+    startBtn.innerHTML = '<span class="spinner"></span> Spidering in progress...';
+    
+    // Extract CSRF token for authenticated requests
+    const csrfToken = getCsrfTokenFromCookies('csrftoken');
+    
+    try {
+        // Create target with retry
+        const targetResponse = await fetchWithRetry('/spider/api/targets/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                url, name,
+                scan_profile: scanProfile,
+                max_depth: maxDepth,
+                max_crawl_urls: maxCrawlUrls,
+                use_dirbuster: useDirbuster,
+                use_nikto: useNikto,
+                use_wikto: useWikto,
+                enable_brute_force: enableBrute,
+                enable_inference: enableInference,
+                enable_parameter_discovery: enableParamDiscovery,
+                follow_external_links: followExternal,
+                enable_stealth_mode: enableStealth,
+                use_random_user_agents: useRandomUA,
+                enable_adaptive_stealth: enableAdaptiveStealth,
+                stealth_delay_min: delayMin,
+                stealth_delay_max: delayMax,
+                request_timeout: requestTimeout,
+                max_retries: maxRetries,
+                max_parameter_tests: maxParameterTests
+            })
+        }, {
+            statusContainerId: 'spider-status',
+            errorContext: 'Create target'
+        });
+        
+        // Check response status before parsing JSON
+        if (!targetResponse.ok) {
+            const errorText = await targetResponse.text();
+            throw new Error(`Failed to create target: ${targetResponse.status} - ${errorText}`);
+        }
+        
+        const target = await targetResponse.json();
+        
+        // Show connection success
+        showConnectionSuccess('spider-status');
+        
+        document.getElementById('spider-status').innerHTML = `
+            <div class="info">
+                <strong>⏳ Spider running...</strong><br>
+                This may take several minutes depending on the target size and enabled features.
+            </div>
+        `;
+        
+        // Start spider with retry
+        const spiderResponse = await fetchWithRetry(`/spider/api/targets/${target.id}/spider/`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin'
+        }, {
+            statusContainerId: 'spider-status',
+            errorContext: 'Start spider'
+        });
+        
+        // Check response status before parsing JSON
+        if (!spiderResponse.ok) {
+            const errorText = await spiderResponse.text();
+            throw new Error(`Failed to start spider: ${spiderResponse.status} - ${errorText}`);
+        }
+        
+        const session = await spiderResponse.json();
+        
+        if (session.error) {
+            throw new Error(session.error);
+        }
+        
+        currentSessionId = session.id;
+
+        const phaseLabel = session.current_phase
+            ? ` &mdash; Phase: <strong>${session.current_phase}</strong>`
+            : '';
+        document.getElementById('spider-status').innerHTML = `
+            <div class="info">
+                <strong>🚀 Spider started.</strong>${phaseLabel}<br>
+                Live progress updates will appear automatically while results are gathered.
+            </div>
+        `;
+
+        // Register with global process tracker for cross-page persistence
+        if (window.MegidoProcessTracker) {
+            window.MegidoProcessTracker.registerProcess(
+                'Spider',
+                session.id,
+                '/spider/api/sessions/' + session.id + '/results/',
+                null,
+                '/spider/'
+            );
+        }
+
+        // Start polling for results
+        pollForResults(session.id);
+        
+    } catch (error) {
+        const errorInfo = {
+            message: error.message,
+            isNetworkError: error instanceof TypeError && error.message.includes('fetch'),
+            debugInfo: {
+                url: '/spider/api/sessions/',
+                method: 'POST'
+            }
+        };
+        
+        document.getElementById('spider-status').innerHTML = `
+            <div class="info" style="background: #f8d7da; border-color: #f5c6cb; color: #721c24;">
+                <strong>❌ Error:</strong> ${error.message}
+            </div>
+        `;
+        startBtn.disabled = false;
+        startBtn.innerHTML = '🕷️ Start Spider';
+        
+        // Show user-facing error notification with retry
+        if (window.MegidoErrorHandler) {
+            MegidoErrorHandler.showErrorNotification(errorInfo, {
+                title: 'Failed to Start Spider',
+                retryCallback: startSpider
+            });
+        }
+    }
+}
+
+async function checkSessionStatus(sessionId) {
+    try {
+        const response = await fetchWithRetry(`/spider/api/sessions/${sessionId}/results/`, {}, {
+            maxRetries: 3, // Limited retries for status checks
+            statusContainerId: 'spider-status',
+            showManualRetry: false,
+            errorContext: 'Check session status'
+        });
+        
+        if (!response.ok) {
+            return { status: 'unknown', error: `HTTP ${response.status}` };
+        }
+        const data = await response.json();
+        return { status: data.status, data: data };
+    } catch (error) {
+        return { status: 'error', error: error.message };
+    }
+}
+
+async function pollForResults(sessionId, attempt = 0) {
+    // Poll every 3 seconds indefinitely until spider completes
+    // Note: checkSessionStatus uses fetchWithRetry internally, so network errors
+    // are already handled with retries before reaching this function
+    const retryDelay = 3000;
+    const startBtn = document.getElementById('start-btn');
+    
+    try {
+        const statusCheck = await checkSessionStatus(sessionId);
+        
+        if (statusCheck.status === 'completed') {
+            // Spider finished successfully
+            if (window.MegidoProcessTracker) {
+                window.MegidoProcessTracker.unregisterProcess('Spider');
+            }
+            await loadResults(sessionId);
+        } else if (statusCheck.status === 'running') {
+            // Spider still running, continue polling
+            const phaseLabel = statusCheck.data && statusCheck.data.current_phase
+                ? ` &mdash; Phase: <strong>${statusCheck.data.current_phase}</strong>`
+                : '';
+            document.getElementById('spider-status').innerHTML = `
+                <div class="info">
+                    <strong>⏳ Spider running...</strong>${phaseLabel}<br>
+                    Checking progress (attempt ${attempt + 1})...
+                </div>
+            `;
+            
+            setTimeout(() => pollForResults(sessionId, attempt + 1), retryDelay);
+        } else if (statusCheck.status === 'failed') {
+            document.getElementById('spider-status').innerHTML = `
+                <div class="info" style="background: #f8d7da; border-color: #f5c6cb; color: #721c24;">
+                    <strong>❌ Spider failed:</strong> ${statusCheck.data.error_message || 'Unknown error'}
+                </div>
+            `;
+            startBtn.disabled = false;
+            startBtn.innerHTML = '🕷️ Start Spider';
+            if (window.MegidoProcessTracker) {
+                window.MegidoProcessTracker.unregisterProcess('Spider');
+            }
+        } else {
+            // Network or unknown error - already retried by fetchWithRetry
+            // Continue polling after a delay
+            setTimeout(() => pollForResults(sessionId, attempt + 1), retryDelay);
+        }
+    } catch (error) {
+        // Unexpected error - continue polling after delay
+        console.error('Unexpected error polling for results:', error.message);
+        setTimeout(() => pollForResults(sessionId, attempt + 1), retryDelay);
+    }
+}
+
+async function loadResults(sessionId) {
+    try {
+        const response = await fetchWithRetry(`/spider/api/sessions/${sessionId}/results/`, {}, {
+            statusContainerId: 'spider-status',
+            errorContext: 'Load results'
+        });
+        
+        // Check response status before parsing JSON
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Failed to load results: ${response.status} - ${errorText}`);
+        }
+        
+        const data = await response.json();
+        
+        const startBtn = document.getElementById('start-btn');
+        startBtn.disabled = false;
+        startBtn.innerHTML = '🕷️ Start Spider';
+        
+        // Display statistics
+        document.getElementById('spider-status').innerHTML = `
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="number">${data.statistics.urls_discovered}</div>
+                    <div class="label">URLs Discovered</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${data.statistics.urls_crawled}</div>
+                    <div class="label">URLs Crawled</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${data.statistics.hidden_content_found}</div>
+                    <div class="label">Hidden Content</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${data.statistics.inference_results}</div>
+                    <div class="label">Inferred URLs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="number">${data.statistics.parameters_discovered}</div>
+                    <div class="label">Parameters Found</div>
+                </div>
+            </div>
+        `;
+        
+        // Display results in tabs
+        const resultsDiv = document.getElementById('spider-results');
+        resultsDiv.innerHTML = `
+            <h3>Spider Results</h3>
+            
+            <div class="tabs">
+                <div class="tab active" onclick="showTab('discovered')">Discovered URLs</div>
+                <div class="tab" onclick="showTab('hidden')">Hidden Content</div>
+                <div class="tab" onclick="showTab('tools')">Tool Results</div>
+                <div class="tab" onclick="showTab('inferred')">Inferred Content</div>
+                <div class="tab" onclick="showTab('parameters')">Hidden Parameters</div>
+            </div>
+            
+            <div id="tab-discovered" class="tab-content active">
+                <div class="result-section">
+                    <h4>📋 Discovered URLs (${data.discovered_urls.length})</h4>
+                    ${data.discovered_urls.length === 0 ? '<p>No URLs discovered.</p>' : 
+                        data.discovered_urls.map(url => `
+                            <div class="url-item ${url.is_hidden ? 'hidden' : ''} ${url.is_interesting ? 'interesting' : ''}">
+                                <span class="badge badge-${url.method}">${url.method}</span>
+                                <strong>${url.status_code || 'N/A'}</strong> - ${url.url}
+                                ${url.is_hidden ? ' <span style="color: #ffc107;">🔒 Hidden</span>' : ''}
+                                ${url.is_interesting ? ' <span style="color: #dc3545;">⭐ Interesting</span>' : ''}
+                            </div>
+                        `).join('')
+                    }
+                </div>
+            </div>
+            
+            <div id="tab-hidden" class="tab-content">
+                <div class="result-section">
+                    <h4>🔍 Hidden Content (${data.hidden_content.length})</h4>
+                    ${data.hidden_content.length === 0 ? '<p>No hidden content found.</p>' :
+                        data.hidden_content.map(content => `
+                            <div class="content-item risk-${content.risk_level}">
+                                <span class="badge badge-${content.method}">${content.method}</span>
+                                <strong>${content.risk_level.toUpperCase()}</strong> - ${content.type}
+                                <div style="margin-top: 5px; font-size: 0.9em;">
+                                    <strong>URL:</strong> ${content.url}
+                                </div>
+                                <div style="margin-top: 3px;">
+                                    <strong>Status:</strong> ${content.status_code}
+                                </div>
+                            </div>
+                        `).join('')
+                    }
+                </div>
+            </div>
+            
+            <div id="tab-tools" class="tab-content">
+                <div class="result-section">
+                    <h4>🛠️ Security Tool Results</h4>
+                    ${data.tool_results.length === 0 ? '<p>No tool scans performed.</p>' :
+                        data.tool_results.map(tool => `
+                            <div class="url-item">
+                                <span class="badge badge-${tool.tool}">${tool.tool.toUpperCase()}</span>
+                                <strong>Status:</strong> ${tool.status} | 
+                                <strong>Findings:</strong> ${tool.findings_count}
+                                ${tool.completed_at ? ` | <strong>Completed:</strong> ${new Date(tool.completed_at).toLocaleString()}` : ''}
+                            </div>
+                        `).join('')
+                    }
+                </div>
+            </div>
+            
+            <div id="tab-inferred" class="tab-content">
+                <div class="result-section">
+                    <h4>🧠 Inferred & Verified Content</h4>
+                    ${data.inferred_content.length === 0 ? '<p>No verified inferences.</p>' :
+                        data.inferred_content.map(inf => `
+                            <div class="url-item ${inf.exists ? 'interesting' : ''}">
+                                <span class="badge badge-inference">${inf.type}</span>
+                                <strong>Confidence:</strong> ${(inf.confidence * 100).toFixed(0)}%
+                                ${inf.exists ? ' ✅ <strong>Exists!</strong>' : ' ❌ Not found'}
+                                <div style="margin-top: 5px;">
+                                    <strong>URL:</strong> ${inf.url}
+                                </div>
+                            </div>
+                        `).join('')
+                    }
+                </div>
+            </div>
+            
+            <div id="tab-parameters" class="tab-content">
+                <div class="result-section">
+                    <h4>🔑 Discovered Hidden Parameters (<span id="param-total-count">${data.discovered_parameters ? data.discovered_parameters.length : 0}</span>)</h4>
+                    ${!data.discovered_parameters || data.discovered_parameters.length === 0 ? '<p>No hidden parameters discovered.</p>' : `
+                        <div class="filter-bar">
+                            <div class="filter-row">
+                                <input type="text" id="param-search" class="filter-input" placeholder="🔍 Search by parameter name, value, or URL..." title="Search for parameters">
+                                <select id="param-risk-filter" class="filter-select" title="Filter by risk level">
+                                    <option value="all">All Risk Levels</option>
+                                    <option value="critical">Critical</option>
+                                    <option value="high">High</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="low">Low</option>
+                                    <option value="info">Info</option>
+                                </select>
+                                <select id="param-type-filter" class="filter-select" title="Filter by parameter type">
+                                    <option value="all">All Types</option>
+                                    <option value="debug">Debug</option>
+                                    <option value="test">Test</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="developer">Developer</option>
+                                    <option value="feature_flag">Feature Flag</option>
+                                    <option value="other">Other</option>
+                                </select>
+                                <select id="param-method-filter" class="filter-select" title="Filter by HTTP method">
+                                    <option value="all">All Methods</option>
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                </select>
+                            </div>
+                            <div class="filter-row">
+                                <div class="filter-checkbox-group">
+                                    <label class="filter-checkbox-label" title="Show only parameters that reveal debug information">
+                                        <input type="checkbox" id="param-reveals-debug">
+                                        <span>Shows Debug Info</span>
+                                    </label>
+                                    <label class="filter-checkbox-label" title="Show only parameters that reveal source code">
+                                        <input type="checkbox" id="param-reveals-source">
+                                        <span>Shows Source Code</span>
+                                    </label>
+                                    <label class="filter-checkbox-label" title="Show only parameters that reveal hidden content">
+                                        <input type="checkbox" id="param-reveals-hidden">
+                                        <span>Shows Hidden Content</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="filter-row">
+                                <select id="param-sort" class="filter-select" title="Sort parameters">
+                                    <option value="risk-desc">Risk Level (High to Low)</option>
+                                    <option value="risk-asc">Risk Level (Low to High)</option>
+                                    <option value="name-asc">Name (A-Z)</option>
+                                    <option value="name-desc">Name (Z-A)</option>
+                                </select>
+                                <button onclick="clearParameterFilters()" class="clear-filters-btn">Clear All Filters</button>
+                            </div>
+                            <div class="results-counter" id="param-results-counter">
+                                Showing ${data.discovered_parameters.length} of ${data.discovered_parameters.length} parameters
+                            </div>
+                        </div>
+                        <div id="parameters-container">
+                            ${data.discovered_parameters.map((param, index) => `
+                                <div class="content-item parameter-item risk-${param.risk_level}" 
+                                     data-index="${index}"
+                                     data-risk="${param.risk_level}"
+                                     data-type="${param.parameter_type}"
+                                     data-method="${param.http_method}"
+                                     data-reveals-debug="${param.reveals_debug_info || false}"
+                                     data-reveals-source="${param.reveals_source_code || false}"
+                                     data-reveals-hidden="${param.reveals_hidden_content || false}"
+                                     data-name="${param.parameter_name.toLowerCase()}"
+                                     data-value="${param.parameter_value.toLowerCase()}"
+                                     data-url="${param.target_url.toLowerCase()}">
+                                    <span class="badge badge-${param.http_method === 'GET' ? 'crawl' : 'brute_force'}">${param.http_method}</span>
+                                    <strong>${param.risk_level.toUpperCase()}</strong> - ${param.parameter_type}
+                                    <div style="margin-top: 8px;">
+                                        <strong>Parameter:</strong> <span class="param-name-value">${param.parameter_name}=${param.parameter_value}</span>
+                                    </div>
+                                    <div style="margin-top: 5px;">
+                                        <strong>URL:</strong> <span class="param-url">${param.target_url}</span>
+                                    </div>
+                                    ${param.reveals_debug_info ? '<div style="margin-top: 5px; color: #dc3545;">⚠️ Reveals Debug Information</div>' : ''}
+                                    ${param.reveals_source_code ? '<div style="margin-top: 5px; color: #dc3545;">⚠️ Reveals Source Code</div>' : ''}
+                                    ${param.reveals_hidden_content ? '<div style="margin-top: 5px; color: #ffc107;">📂 Reveals Hidden Content</div>' : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div id="no-params-message" class="no-results-message" style="display: none;">
+                            🔍 No parameters match your filters. Try adjusting your search criteria.
+                        </div>
+                    `}
+                </div>
+            </div>
+        `;
+        
+        // Set up parameter filters after loading results
+        setupParameterFilters();
+        
+    } catch (error) {
+        console.error('Error loading results:', error);
+        
+        let errorMessage = 'Unknown error';
+        let errorType = 'Error';
+        let isNetworkError = false;
+        
+        if (error instanceof TypeError && error.message.includes('fetch')) {
+            errorType = 'Network Error';
+            errorMessage = 'Unable to connect to the server. Check if Django is running.';
+            isNetworkError = true;
+        } else if (error.message.includes('500')) {
+            errorType = 'Server Error';
+            errorMessage = 'The server encountered an error processing your request.';
+        } else if (error.message.includes('404')) {
+            errorType = 'Not Found';
+            errorMessage = 'Spider session not found. It may have been deleted.';
+        } else {
+            errorMessage = error.message;
+        }
+        
+        const startBtn = document.getElementById('start-btn');
+        startBtn.disabled = false;
+        startBtn.innerHTML = '🕷️ Start Spider';
+        
+        document.getElementById('spider-status').innerHTML = `
+            <div class="info" style="background: #f8d7da; border-color: #f5c6cb; color: #721c24;">
+                <strong>❌ ${errorType}:</strong> ${errorMessage}
+            </div>
+        `;
+        
+        // Show user-facing error notification
+        if (window.MegidoErrorHandler) {
+            MegidoErrorHandler.showErrorNotification({
+                message: errorMessage,
+                isNetworkError: isNetworkError,
+                debugInfo: {
+                    url: `/spider/api/sessions/${sessionId}/results/`,
+                    method: 'GET'
+                }
+            }, {
+                title: 'Failed to Load Results',
+                retryCallback: () => loadResults(sessionId)
+            });
+        }
+    }
+}
+
+function showTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    
+    // Show selected tab
+    document.getElementById('tab-' + tabName).classList.add('active');
+    event.target.classList.add('active');
+}
+
+async function loadAnalytics() {
+    const analyticsContent = document.getElementById('analytics-content');
+    
+    // Show loading state
+    analyticsContent.innerHTML = `
+        <div style="text-align: center; padding: 20px;">
+            <span class="spinner"></span> Loading analytics...
+        </div>
+    `;
+    
+    try {
+        // Extract CSRF token for authenticated requests
+        const csrfToken = getCsrfTokenFromCookies('csrftoken');
+        
+        const response = await fetchWithRetry('/spider/api/analytics/', {
+            method: 'GET',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            credentials: 'same-origin'
+        }, {
+            maxRetries: 5, // Limited retries for analytics - don't block forever
+            statusContainerId: 'analytics-content',
+            showManualRetry: true,
+            errorContext: 'Load analytics',
+            onRetry: (attempt, delay, error) => {
+                // Custom retry feedback for analytics (centered, specific to analytics section)
+                const seconds = Math.floor(delay / 1000);
+                analyticsContent.innerHTML = `
+                    <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 5px; padding: 15px; color: #856404; text-align: center;">
+                        <div style="margin-bottom: 10px;">
+                            <span class="spinner"></span>
+                        </div>
+                        <strong>⚠️ Connecting to server...</strong><br>
+                        <div style="margin-top: 5px;">
+                            Retry attempt #${attempt} - Next retry in ${seconds}s<br>
+                            <small style="opacity: 0.8;">${error}</small>
+                        </div>
+                        <button onclick="loadAnalytics()" aria-label="Retry loading analytics" style="margin-top: 10px; padding: 8px 16px; font-size: 0.9em;">
+                            🔄 Retry Now
+                        </button>
+                    </div>
+                `;
+            }
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            throw new Error(`Failed to load analytics: ${response.status} - ${errorText}`);
+        }
+        
+        const data = await response.json();
+        
+        // Helper function to get status color
+        const getStatusColor = (status) => {
+            switch(status) {
+                case 'completed': return '#28a745';
+                case 'failed': return '#dc3545';
+                case 'running': return '#ffc107';
+                default: return '#6c757d';
+            }
+        };
+        
+        // Render global statistics
+        const globalStats = data.global_stats;
+        let statsHtml = `
+            <div class="stats">
+                <div class="stat-card" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                    <div class="number">${globalStats.total_sessions}</div>
+                    <div class="label">Total Sessions</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%);">
+                    <div class="number">${globalStats.completed_sessions}</div>
+                    <div class="label">Completed</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #dc3545 0%, #e83e8c 100%);">
+                    <div class="number">${globalStats.failed_sessions}</div>
+                    <div class="label">Failed</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);">
+                    <div class="number">${globalStats.running_sessions}</div>
+                    <div class="label">Running</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);">
+                    <div class="number">${globalStats.total_urls_discovered}</div>
+                    <div class="label">Total URLs Found</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #6f42c1 0%, #553087 100%);">
+                    <div class="number">${globalStats.total_hidden_content}</div>
+                    <div class="label">Hidden Content</div>
+                </div>
+                <div class="stat-card" style="background: linear-gradient(135deg, #fd7e14 0%, #e8590c 100%);">
+                    <div class="number">${globalStats.total_parameters_discovered}</div>
+                    <div class="label">Parameters Discovered</div>
+                </div>
+            </div>
+        `;
+        
+        // Render recent sessions
+        const sessions = data.recent_sessions;
+        if (sessions.length === 0) {
+            statsHtml += `
+                <div style="text-align: center; padding: 20px; color: #6c757d;">
+                    <p>No sessions found. Start a spider session to see analytics!</p>
+                </div>
+            `;
+        } else {
+            statsHtml += `
+                <h4 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">Recent Sessions</h4>
+                <div style="max-height: 600px; overflow-y: auto;">
+            `;
+            
+            sessions.forEach(session => {
+                const statusColor = getStatusColor(session.status);
+                const startTime = session.started_at ? new Date(session.started_at).toLocaleString() : 'N/A';
+                const endTime = session.completed_at ? new Date(session.completed_at).toLocaleString() : 'Running...';
+                
+                statsHtml += `
+                    <div class="result-section" style="border-left: 4px solid ${statusColor}; margin-bottom: 15px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div>
+                                <strong>Session #${session.id}</strong>
+                                <span class="badge" style="background: ${statusColor}; color: white; margin-left: 10px;">
+                                    ${session.status.toUpperCase()}
+                                </span>
+                            </div>
+                            <button onclick="loadResults(${session.id})" style="padding: 8px 16px; font-size: 0.9em;">
+                                👁️ View Details
+                            </button>
+                        </div>
+                        <div style="font-size: 0.9em; color: #666; margin-bottom: 10px;">
+                            <strong>Target:</strong> ${session.target_url}
+                        </div>
+                        <div style="font-size: 0.85em; color: #888; margin-bottom: 10px;">
+                            <strong>Started:</strong> ${startTime} | <strong>Completed:</strong> ${endTime}
+                        </div>
+                        <div class="stats" style="margin-top: 15px;">
+                            <div style="background: #f8f9fa; border: 1px solid #ddd; padding: 10px; border-radius: 5px; text-align: center;">
+                                <div style="font-size: 1.5em; font-weight: bold; color: #667eea;">${session.urls_discovered}</div>
+                                <div style="font-size: 0.85em; color: #666;">URLs Discovered</div>
+                            </div>
+                            <div style="background: #f8f9fa; border: 1px solid #ddd; padding: 10px; border-radius: 5px; text-align: center;">
+                                <div style="font-size: 1.5em; font-weight: bold; color: #6f42c1;">${session.hidden_content_found}</div>
+                                <div style="font-size: 0.85em; color: #666;">Hidden Content</div>
+                            </div>
+                            <div style="background: #f8f9fa; border: 1px solid #ddd; padding: 10px; border-radius: 5px; text-align: center;">
+                                <div style="font-size: 1.5em; font-weight: bold; color: #28a745;">${session.brute_force.successful}/${session.brute_force.total}</div>
+                                <div style="font-size: 0.85em; color: #666;">Brute Force Success</div>
+                            </div>
+                            <div style="background: #f8f9fa; border: 1px solid #ddd; padding: 10px; border-radius: 5px; text-align: center;">
+                                <div style="font-size: 1.5em; font-weight: bold; color: #17a2b8;">${session.inference.verified}/${session.inference.created}</div>
+                                <div style="font-size: 0.85em; color: #666;">Inference Verified</div>
+                            </div>
+                            <div style="background: #f8f9fa; border: 1px solid #ddd; padding: 10px; border-radius: 5px; text-align: center;">
+                                <div style="font-size: 1.5em; font-weight: bold; color: #fd7e14;">${session.parameter_discovery.discovered}</div>
+                                <div style="font-size: 0.85em; color: #666;">Hidden Parameters</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            statsHtml += `</div>`;
+        }
+        
+        analyticsContent.innerHTML = statsHtml;
+        
+    } catch (error) {
+        console.error('Error loading analytics:', error);
+        // Graceful degradation - show error but don't block other operations
+        analyticsContent.innerHTML = `
+            <div style="background: #fff3cd; border: 1px solid #ffc107; border-radius: 5px; padding: 15px; color: #856404;">
+                <strong>⚠️ Analytics unavailable</strong><br>
+                <div style="margin-top: 5px;">
+                    ${error.message}<br>
+                    <small>Spider operations are still available below.</small>
+                </div>
+                <button onclick="loadAnalytics()" aria-label="Try loading analytics again" style="margin-top: 10px; padding: 8px 16px; font-size: 0.9em;">
+                    🔄 Try Again
+                </button>
+            </div>
+        `;
+    }
+}
+
+// Auto-load analytics when page loads
+document.addEventListener('DOMContentLoaded', function() {
+    loadAnalytics();
+});
+
+// Parameter Filtering Functions
+function setupParameterFilters() {
+    const searchInput = document.getElementById('param-search');
+    const riskFilter = document.getElementById('param-risk-filter');
+    const typeFilter = document.getElementById('param-type-filter');
+    const methodFilter = document.getElementById('param-method-filter');
+    const revealsDebug = document.getElementById('param-reveals-debug');
+    const revealsSource = document.getElementById('param-reveals-source');
+    const revealsHidden = document.getElementById('param-reveals-hidden');
+    const sortSelect = document.getElementById('param-sort');
+    
+    // Only set up if search input exists (parameter tab has been loaded)
+    if (!searchInput) {
+        return;
+    }
+    
+    // Remove any existing event listeners by cloning and replacing (prevents duplicates)
+    const newSearchInput = searchInput.cloneNode(true);
+    searchInput.parentNode.replaceChild(newSearchInput, searchInput);
+    
+    // Add event listeners to elements
+    newSearchInput.addEventListener('input', filterParameters);
+    if (riskFilter) riskFilter.addEventListener('change', filterParameters);
+    if (typeFilter) typeFilter.addEventListener('change', filterParameters);
+    if (methodFilter) methodFilter.addEventListener('change', filterParameters);
+    if (revealsDebug) revealsDebug.addEventListener('change', filterParameters);
+    if (revealsSource) revealsSource.addEventListener('change', filterParameters);
+    if (revealsHidden) revealsHidden.addEventListener('change', filterParameters);
+    if (sortSelect) sortSelect.addEventListener('change', filterParameters);
+}
+
+function filterParameters() {
+    const searchTerm = document.getElementById('param-search')?.value.toLowerCase() || '';
+    const riskLevel = document.getElementById('param-risk-filter')?.value || 'all';
+    const paramType = document.getElementById('param-type-filter')?.value || 'all';
+    const httpMethod = document.getElementById('param-method-filter')?.value || 'all';
+    const revealsDebug = document.getElementById('param-reveals-debug')?.checked || false;
+    const revealsSource = document.getElementById('param-reveals-source')?.checked || false;
+    const revealsHidden = document.getElementById('param-reveals-hidden')?.checked || false;
+    const sortBy = document.getElementById('param-sort')?.value || 'risk-desc';
+    
+    const container = document.getElementById('parameters-container');
+    if (!container) return;
+    
+    const items = Array.from(container.querySelectorAll('.parameter-item'));
+    let visibleCount = 0;
+    const totalCount = items.length;
+    
+    // Filter items
+    items.forEach(item => {
+        let visible = true;
+        
+        // Search filter
+        if (searchTerm) {
+            const name = item.dataset.name || '';
+            const value = item.dataset.value || '';
+            const url = item.dataset.url || '';
+            const searchableText = `${name} ${value} ${url}`;
+            visible = visible && searchableText.includes(searchTerm);
+        }
+        
+        // Risk level filter
+        if (riskLevel !== 'all') {
+            visible = visible && item.dataset.risk === riskLevel;
+        }
+        
+        // Parameter type filter
+        if (paramType !== 'all') {
+            visible = visible && item.dataset.type === paramType;
+        }
+        
+        // HTTP method filter
+        if (httpMethod !== 'all') {
+            visible = visible && item.dataset.method === httpMethod;
+        }
+        
+        // Reveals filters (only apply if checked)
+        if (revealsDebug) {
+            visible = visible && item.dataset.revealsDebug === 'true';
+        }
+        if (revealsSource) {
+            visible = visible && item.dataset.revealsSource === 'true';
+        }
+        if (revealsHidden) {
+            visible = visible && item.dataset.revealsHidden === 'true';
+        }
+        
+        if (visible) {
+            item.classList.remove('filtered-out');
+            visibleCount++;
+            
+            // Highlight search terms
+            if (searchTerm) {
+                highlightSearchTerms(item, searchTerm);
+            } else {
+                removeHighlights(item);
+            }
+        } else {
+            item.classList.add('filtered-out');
+        }
+    });
+    
+    // Apply sorting
+    sortParameters(items, sortBy, container);
+    
+    // Update counter
+    updateParameterCounter(visibleCount, totalCount);
+    
+    // Show/hide no results message
+    const noResultsMsg = document.getElementById('no-params-message');
+    if (noResultsMsg) {
+        noResultsMsg.style.display = visibleCount === 0 ? 'block' : 'none';
+    }
+}
+
+function sortParameters(items, sortBy, container) {
+    const riskOrder = { critical: 5, high: 4, medium: 3, low: 2, info: 1 };
+    
+    items.sort((a, b) => {
+        switch(sortBy) {
+            case 'risk-desc':
+                return (riskOrder[b.dataset.risk] || 0) - (riskOrder[a.dataset.risk] || 0);
+            case 'risk-asc':
+                return (riskOrder[a.dataset.risk] || 0) - (riskOrder[b.dataset.risk] || 0);
+            case 'name-asc':
+                return (a.dataset.name || '').localeCompare(b.dataset.name || '');
+            case 'name-desc':
+                return (b.dataset.name || '').localeCompare(a.dataset.name || '');
+            default:
+                return 0;
+        }
+    });
+    
+    // Reorder items in the DOM
+    items.forEach(item => container.appendChild(item));
+}
+
+function highlightSearchTerms(item, searchTerm) {
+    const nameValueSpan = item.querySelector('.param-name-value');
+    const urlSpan = item.querySelector('.param-url');
+    
+    if (nameValueSpan && !nameValueSpan.dataset.original) {
+        nameValueSpan.dataset.original = nameValueSpan.textContent;
+    }
+    if (urlSpan && !urlSpan.dataset.original) {
+        urlSpan.dataset.original = urlSpan.textContent;
+    }
+    
+    if (nameValueSpan && nameValueSpan.dataset.original) {
+        nameValueSpan.innerHTML = highlightText(nameValueSpan.dataset.original, searchTerm);
+    }
+    if (urlSpan && urlSpan.dataset.original) {
+        urlSpan.innerHTML = highlightText(urlSpan.dataset.original, searchTerm);
+    }
+}
+
+function removeHighlights(item) {
+    const nameValueSpan = item.querySelector('.param-name-value');
+    const urlSpan = item.querySelector('.param-url');
+    
+    if (nameValueSpan && nameValueSpan.dataset.original) {
+        nameValueSpan.textContent = nameValueSpan.dataset.original;
+    }
+    if (urlSpan && urlSpan.dataset.original) {
+        urlSpan.textContent = urlSpan.dataset.original;
+    }
+}
+
+function highlightText(text, searchTerm) {
+    if (!searchTerm) return text;
+    const regex = new RegExp(`(${escapeRegex(searchTerm)})`, 'gi');
+    return text.replace(regex, '<span class="highlight">$1</span>');
+}
+
+function escapeRegex(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function updateParameterCounter(visible, total) {
+    const counter = document.getElementById('param-results-counter');
+    if (counter) {
+        counter.textContent = `Showing ${visible} of ${total} parameters`;
+    }
+}
+
+function clearParameterFilters() {
+    // Reset all filters
+    const searchInput = document.getElementById('param-search');
+    const riskFilter = document.getElementById('param-risk-filter');
+    const typeFilter = document.getElementById('param-type-filter');
+    const methodFilter = document.getElementById('param-method-filter');
+    const revealsDebug = document.getElementById('param-reveals-debug');
+    const revealsSource = document.getElementById('param-reveals-source');
+    const revealsHidden = document.getElementById('param-reveals-hidden');
+    const sortSelect = document.getElementById('param-sort');
+    
+    if (searchInput) searchInput.value = '';
+    if (riskFilter) riskFilter.value = 'all';
+    if (typeFilter) typeFilter.value = 'all';
+    if (methodFilter) methodFilter.value = 'all';
+    if (revealsDebug) revealsDebug.checked = false;
+    if (revealsSource) revealsSource.checked = false;
+    if (revealsHidden) revealsHidden.checked = false;
+    if (sortSelect) sortSelect.value = 'risk-desc';
+    
+    // Reapply filters (which will show all items)
+    filterParameters();
+}
+
+// Resume spider polling on page load if a spider session is still active
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.MegidoProcessTracker) {
+        var proc = MegidoProcessTracker.getProcessForTool('Spider');
+        if (proc) {
+            currentSessionId = proc.processId;
+            // Show the last known progress state immediately
+            var lastData = MegidoProcessTracker.getLastPollData('Spider');
+            if (lastData && lastData.status === 'running') {
+                var statusEl = document.getElementById('spider-status');
+                if (statusEl) {
+                    statusEl.innerHTML = '<div class="info"><strong>⏳ Spider running...</strong><br>Reconnecting to active session...</div>';
+                }
+            }
+            // Resume polling
+            pollForResults(proc.processId);
+        }
+    }
+});
+
+</script>
+{% endblock %}

@@ -55,10 +55,3 @@ urlpatterns = [
     path('api/bugs/<str:bug_id>/impact-report/', views.api_generate_impact_report, name='api_generate_impact_report'),
     path('api/bugs/<str:bug_id>/export-report/', views.api_export_bounty_report, name='api_export_bounty_report'),
 ]
-
-# --- SCANNER INTEGRATION (Toggle from Scanner) ---
-from .scanner_api import create_from_scanner, scanner_status
-urlpatterns += [
-    path('api/tasks/create-from-scanner/', create_from_scanner, name='create_from_scanner'),
-    path('api/scanner-status/', scanner_status, name='scanner_status'),
-]

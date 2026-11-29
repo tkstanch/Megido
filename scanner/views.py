@@ -1860,15 +1860,6 @@ def _build_repeater_advice(vuln):
     vuln_type = (getattr(vuln, 'vulnerability_type', '') or '').lower()
     parameter = getattr(vuln, 'parameter', '') or 'input'
     successful_payloads = list(getattr(vuln, 'successful_payloads', None) or [])
-    # Filter Analysis Lab - auto enhance payloads
-    try:
-        from scanner.bypasser_integration import FilterAnalysisIntegration
-        _fa = FilterAnalysisIntegration()
-        if _fa.enabled and vuln.url:
-            _prof = _fa.get_profile(vuln.url)
-            successful_payloads = _fa.apply_engine(successful_payloads, _prof)
-    except Exception:
-        pass
 
     template = _REPEATER_ADVICE_MAP.get(vuln_type, {
         'what_to_change': 'Modify the `{parameter}` parameter to test for {vuln_type} vulnerabilities.',
@@ -2371,68 +2362,3 @@ def program_scope_validate(request, scope_id):
     validator = ScopeValidator(url, scope)
     result = validator.validate(requested_vuln_types=vuln_types if vuln_types else None)
     return Response(result, status=200)
-
-@api_view(['POST'])
-def generate_poc(request, vuln_id=None):
-    """Generate PoC with screenshots/GIFs for bug bounty submission"""
-    from .poc_generator import generate_poc_data, save_poc_report
-    data = request.data
-    vuln_url = data.get('url','')
-    param = data.get('parameter','')
-    payload = data.get('payload','')
-    vuln_type = data.get('type') or data.get('vulnerability_type') or data.get('name') or 'Information Disclosure'
-    
-    # Try to get real vuln from DB if id provided
-    vuln_obj = None
-    if vuln_id and str(vuln_id).isdigit():
-        try:
-            from .models import Vulnerability
-            vuln_obj = Vulnerability.objects.get(id=int(vuln_id))
-            vuln_url = vuln_url or vuln_obj.url
-            param = param or getattr(vuln_obj, 'parameter', '')
-            payload = payload or getattr(vuln_obj, 'payload', '') or getattr(vuln_obj, 'evidence', '')
-            vuln_type = vuln_type or getattr(vuln_obj, 'name', '')
-        except Exception:
-            pass
-    
-    poc_result = generate_poc_data(vuln_url, param, payload, vuln_type, data.get('scan_id'))
-    
-    # Try save report
-    try:
-        report_info = save_poc_report({
-            "url": vuln_url,
-            "parameter": param,
-            "type": vuln_type,
-            "description": data.get('description',''),
-            "severity": data.get('severity','MEDIUM')
-        }, poc_result)
-        poc_result['report_url'] = report_info['url']
-        poc_result['report_id'] = report_info['report_id']
-    except Exception as e:
-        poc_result['report_url'] = None
-        poc_result['report_error'] = str(e)
-    
-    # Add GIF placeholder (can be replaced with real screen recording)
-    poc_result['gif_url'] = None
-    poc_result['screenshots'] = []
-    
-    return Response(poc_result)
-
-@api_view(['POST'])
-def generate_poc(request, vuln_id=None):
-    from .poc_generator import generate_poc_data, save_poc_report
-    from rest_framework.response import Response
-    data = request.data
-    vuln_url = data.get('url','')
-    param = data.get('parameter','')
-    payload = data.get('payload','')
-    vuln_type = data.get('type') or data.get('vulnerability_type') or 'Information Disclosure'
-    poc_result = generate_poc_data(vuln_url, param, payload, vuln_type, data.get('scan_id'))
-    try:
-        report_info = save_poc_report({"url": vuln_url, "parameter": param, "type": vuln_type}, poc_result)
-        poc_result['report_url'] = report_info['url']
-        poc_result['report_id'] = report_info['report_id']
-        poc_result['gif_url'] = report_info.get('gif_url')
-    except Exception as e:
-        poc_result['report_error'] = str(e)
-    return Response(poc_result)

@@ -1,80 +1,165 @@
 {% extends "base.html" %}
-{% block extra_style %}
-body { background: #080b12 !important; }
-.forensic-card { background: #111827 !important; border: 1px solid #1f2937; border-radius: 12px; }
-.forensic-stat-label { color: #9ca3af !important; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
-.forensic-stat-value { color: #ffffff !important; font-size: 24px; font-weight: 800; margin-top: 4px; }
-.forensic-title { color: #ffffff !important; }
-.forensic-sub { color: #9ca3af !important; }
-.forensic-box { background: #0b1220 !important; border: 1px solid #1f2937; border-radius: 8px; }
-.forensic-box b, .forensic-box strong { color: #fff !important; }
-.forensic-box p, .forensic-box div { color: #cbd5e1 !important; }
-{% endblock %}
+{% load static %}
+
+{% block title %}Digital Forensics Dashboard - Megido Security{% endblock %}
+
 {% block content %}
-{% include 'components/ai_panel.html' %}
+<div class="container mx-auto px-4 py-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Digital Forensics Platform</h1>
+            <p class="text-gray-600">Production-grade digital forensics analysis and case management</p>
+        </div>
 
-<div class="min-h-screen -m-6 lg:-m-8 p-6 bg-[#080b12] text-slate-200">
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-blue-600 text-white rounded-lg p-4 shadow-md">
+                <p class="text-sm text-blue-100">Total Cases</p>
+                <p class="text-3xl font-bold">{{ case_count }}</p>
+            </div>
+            <div class="bg-green-600 text-white rounded-lg p-4 shadow-md">
+                <p class="text-sm text-green-100">Evidence Items</p>
+                <p class="text-3xl font-bold">{{ evidence_count }}</p>
+            </div>
+            <div class="bg-purple-600 text-white rounded-lg p-4 shadow-md">
+                <p class="text-sm text-purple-100">Files Analyzed</p>
+                <p class="text-3xl font-bold">{{ file_count }}</p>
+            </div>
+            <div class="bg-red-600 text-white rounded-lg p-4 shadow-md">
+                <p class="text-sm text-red-100">IOC Indicators</p>
+                <p class="text-3xl font-bold">{{ ioc_count }}</p>
+            </div>
+        </div>
 
-  <div class="flex justify-between items-center mb-6">
-    <h1 style="color:#fff !important" class="text-2xl font-bold">Forensics Dashboard</h1>
-    <div class="flex gap-2">
-      <a href="{% url 'forensics:create_case' %}" style="background:#0ea5e9; color:#fff !important" class="px-4 py-2 rounded-lg text-sm font-bold">+ New Case</a>
-      <a href="{% url 'forensics:search' %}" style="background:#1e293b; color:#fff !important; border:1px solid #334155" class="px-4 py-2 rounded-lg text-sm">Search Artifacts</a>
+        <!-- Quick Actions -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <a href="{% url 'forensics:upload' %}" class="block p-6 bg-blue-600 hover:bg-blue-700 text-white rounded-lg shadow-md transition">
+                <div class="flex items-center">
+                    <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+                    <div><h3 class="text-lg font-semibold">Upload File</h3><p class="text-sm text-blue-100">Upload forensic file for analysis</p></div>
+                </div>
+            </a>
+            <a href="{% url 'forensics:case_create' %}" class="block p-6 bg-green-600 hover:bg-green-700 text-white rounded-lg shadow-md transition">
+                <div class="flex items-center">
+                    <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div><h3 class="text-lg font-semibold">New Case</h3><p class="text-sm text-green-100">Create forensic investigation case</p></div>
+                </div>
+            </a>
+            <a href="{% url 'forensics:ioc_list' %}" class="block p-6 bg-red-600 hover:bg-red-700 text-white rounded-lg shadow-md transition">
+                <div class="flex items-center">
+                    <svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <div><h3 class="text-lg font-semibold">IOC Indicators</h3><p class="text-sm text-red-100">Browse & export IOCs</p></div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Navigation Row -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <a href="{% url 'forensics:case_list' %}" class="bg-white border border-gray-200 rounded-lg p-4 hover:bg-gray-50 text-center">
+                <p class="text-sm font-medium text-gray-900">📁 Cases</p>
+            </a>
+            <a href="{% url 'forensics:file_list' %}" class="bg-white border border-gray-200 rounded-lg p-4 hover:bg-gray-50 text-center">
+                <p class="text-sm font-medium text-gray-900">📄 Files</p>
+            </a>
+            <a href="{% url 'forensics:report_list' %}" class="bg-white border border-gray-200 rounded-lg p-4 hover:bg-gray-50 text-center">
+                <p class="text-sm font-medium text-gray-900">📊 Reports</p>
+            </a>
+            <a href="{% url 'forensics:yara_rule_list' %}" class="bg-white border border-gray-200 rounded-lg p-4 hover:bg-gray-50 text-center">
+                <p class="text-sm font-medium text-gray-900">🔍 YARA Rules</p>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <!-- Recent Cases -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h2 class="text-xl font-semibold text-gray-900">Recent Cases</h2>
+                <a href="{% url 'forensics:case_list' %}" class="text-sm text-blue-600 hover:text-blue-800">View all</a>
+            </div>
+            {% if recent_cases %}
+            <div class="divide-y divide-gray-200">
+                {% for case in recent_cases %}
+                <div class="px-6 py-3 flex items-center justify-between hover:bg-gray-50">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">{{ case.case_number }}: {{ case.title|truncatechars:40 }}</p>
+                        <p class="text-xs text-gray-500">{{ case.get_status_display }} · {{ case.created_at|date:"Y-m-d" }}</p>
+                    </div>
+                    <a href="{% url 'forensics:case_detail' case.pk %}" class="text-xs text-blue-600 hover:text-blue-900">View →</a>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-gray-500 text-sm">No cases yet. <a href="{% url 'forensics:case_create' %}" class="text-blue-600 hover:text-blue-800">Create one</a>.</div>
+            {% endif %}
+        </div>
+
+        <!-- Recent Files -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h2 class="text-xl font-semibold text-gray-900">Recent Files</h2>
+                <a href="{% url 'forensics:file_list' %}" class="text-sm text-blue-600 hover:text-blue-800">View all</a>
+            </div>
+            {% if recent_files %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Filename</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Entropy</th>
+                            <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for file in recent_files %}
+                        <tr class="hover:bg-gray-50">
+                            <td class="px-4 py-3 text-sm font-medium text-gray-900">{{ file.original_filename|truncatechars:30 }}</td>
+                            <td class="px-4 py-3"><span class="px-2 text-xs rounded-full bg-blue-100 text-blue-800">{{ file.file_type|truncatechars:20 }}</span></td>
+                            <td class="px-4 py-3 text-sm {% if file.entropy and file.entropy > 7.2 %}text-red-600{% elif file.entropy and file.entropy > 6.8 %}text-yellow-600{% else %}text-gray-500{% endif %}">{{ file.entropy|floatformat:2|default:"-" }}</td>
+                            <td class="px-4 py-3"><a href="{% url 'forensics:file_detail' file.pk %}" class="text-xs text-blue-600 hover:text-blue-900">View</a></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-6 text-center text-gray-500 text-sm">No files uploaded. <a href="{% url 'forensics:upload' %}" class="text-blue-600 hover:text-blue-800">Upload one</a>.</div>
+            {% endif %}
+        </div>
+        </div>
+
+        <!-- Active Tasks -->
+        {% if active_tasks %}
+        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h2 class="text-xl font-semibold text-gray-900">Active Analysis Tasks</h2>
+            </div>
+            <div class="divide-y divide-gray-200">
+                {% for task in active_tasks %}
+                <div class="px-6 py-3 flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-medium text-gray-900">{{ task.task_type }}</span>
+                        {% if task.forensic_file %}<span class="text-xs text-gray-500 ml-2">{{ task.forensic_file.original_filename }}</span>{% endif %}
+                    </div>
+                    <span class="px-2 py-1 text-xs rounded-full {% if task.status == 'running' %}bg-blue-100 text-blue-800{% else %}bg-yellow-100 text-yellow-800{% endif %}">{{ task.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- API Quick Links -->
+        <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium text-blue-800">REST API Available</h3>
+                    <div class="mt-2 text-sm text-blue-700">
+                        <p>Access data via API: <a href="{% url 'forensics:api_stats' %}" class="underline">Stats</a> · <a href="{% url 'forensics:api_cases' %}" class="underline">Cases</a> · <a href="{% url 'forensics:api_files' %}" class="underline">Files</a> · <a href="{% url 'forensics:api_iocs' %}" class="underline">IOCs</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
-  </div>
-
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-    <div class="forensic-card p-4"><div class="forensic-stat-label">Total Cases</div><div class="forensic-stat-value">{{ total_cases|default:0 }}</div></div>
-    <div class="forensic-card p-4"><div class="forensic-stat-label">Evidences</div><div class="forensic-stat-value" style="color:#38bdf8 !important">{{ total_evidences|default:0 }}</div></div>
-    <div class="forensic-card p-4"><div class="forensic-stat-label">Threats</div><div class="forensic-stat-value" style="color:#fb7185 !important">{{ threats|default:0 }}</div></div>
-    <div class="forensic-card p-4"><div class="forensic-stat-label">YARA Hits</div><div class="forensic-stat-value" style="color:#fbbf24 !important">{{ yara_hits|default:0 }}</div></div>
-  </div>
-
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <div class="forensic-card p-5 lg:col-span-2">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="font-bold" style="color:#fff !important">Recent Cases</h3>
-        <span style="color:#64748b !important" class="text-xs">0 cases</span>
-      </div>
-
-      {% if cases %}
-        {% for case in cases %}
-        <a href="{% url 'forensics:case_detail' case.case_id %}" class="flex justify-between items-center py-3 px-3 mb-2 forensic-box hover:border-sky-700">
-          <div>
-            <div style="color:#fff !important" class="text-sm font-medium">{{ case.case_id }} - {{ case.title }}</div>
-            <div style="color:#94a3b8 !important" class="text-xs mt-0.5">{{ case.status|default:"open" }} • Click to upload evidence</div>
-          </div>
-          <span style="color:#64748b !important" class="text-xs">{{ case.created_at|date:"m/d" }}</span>
-        </a>
-        {% endfor %}
-      {% else %}
-        <div class="text-center py-10 border border-dashed border-slate-700 rounded-lg" style="border-color:#334155 !important">
-          <p style="color:#cbd5e1 !important" class="text-sm font-medium">No forensic cases yet</p>
-          <p style="color:#64748b !important" class="text-xs mt-1 mb-4">Create a case first, then upload evidence inside it</p>
-          <a href="{% url 'forensics:create_case' %}" style="background:#fff; color:#000 !important; font-weight:800" class="inline-block px-5 py-2.5 rounded-lg text-sm">Create First Case</a>
-        </div>
-      {% endif %}
-    </div>
-
-    <div class="forensic-card p-5">
-      <h3 class="font-bold mb-4" style="color:#fff !important">How to use Forensic Tool</h3>
-      <div class="space-y-3">
-        <div class="forensic-box p-3">
-          <div style="color:#38bdf8 !important" class="font-bold text-sm">1. Create Case</div>
-          <div style="color:#94a3b8 !important" class="text-xs mt-1">Go to <b style="color:#fff !important">+ New Case</b> → set Case ID like CASE-001</div>
-        </div>
-        <div class="forensic-box p-3">
-          <div style="color:#38bdf8 !important" class="font-bold text-sm">2. Open Case & Upload</div>
-          <div style="color:#94a3b8 !important" class="text-xs mt-1">Click a case → <b style="color:#fff !important">Upload Evidence</b> → auto ClamAV + YARA scan</div>
-        </div>
-        <div class="forensic-box p-3">
-          <div style="color:#38bdf8 !important" class="font-bold text-sm">3. Analyze & Report</div>
-          <div style="color:#94a3b8 !important" class="text-xs mt-1">Inside case: view IOCs, timeline, then <b style="color:#fff !important">Generate Report</b></div>
-        </div>
-      </div>
-      <a href="{% url 'forensics:create_case' %}" style="background:#0ea5e9; color:#fff !important" class="mt-4 block w-full text-center py-2.5 rounded-lg text-sm font-bold">Start Now → New Case</a>
-    </div>
-  </div>
-
 </div>
 {% endblock %}

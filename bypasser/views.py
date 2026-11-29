@@ -8,9 +8,6 @@ from .models import (
     EncodingAttempt, BypassResult
 )
 from .encoding import EncodingTechniques, SpecialCharacters, detect_blocking
-from .fingerprints import identify_waf, get_waf_profile
-from .analyzer import analyze_response
-from .mutators import mutate_request
 import requests
 import os
 import time
@@ -161,10 +158,9 @@ def perform_character_probing(session, target):
     # Get SSL verification setting
     verify_ssl = os.environ.get('MEGIDO_VERIFY_SSL', 'False') == 'True'
     
-    # Industry Standard: Get baseline with full response object for analyzer
-    baseline_response_text = None
+    # Get baseline response (no special characters)
+    baseline_response = None
     baseline_status = None
-    baseline_resp_obj = None
     
     try:
         if target.http_method == 'GET':
@@ -174,17 +170,8 @@ def perform_character_probing(session, target):
             data = {target.test_parameter: 'baseline'}
             baseline_req = requests.post(target.url, data=data, timeout=10, verify=verify_ssl)
         
-        baseline_response_text = baseline_req.text
+        baseline_response = baseline_req.text
         baseline_status = baseline_req.status_code
-        baseline_resp_obj = baseline_req
-        
-        # Industry: Fingerprint WAF on baseline
-        try:
-            detected_wafs = identify_waf(baseline_req.headers, baseline_req.text)
-            print(f"[Megido] Detected WAFs: {detected_wafs}")
-        except Exception as e:
-            print(f"[Megido] WAF fingerprint error: {e}")
-            detected_wafs = ["unknown"]
     except Exception as e:
         session.error_message = f"Failed to get baseline: {str(e)}"
         raise
@@ -207,21 +194,11 @@ def perform_character_probing(session, target):
             test_response = test_req.text
             test_status = test_req.status_code
             
-            # Industry: Dual detection - old + new differential analyzer
-            is_blocked_old, reason_old = detect_blocking(
-                baseline_response_text, test_response,
+            # Detect if blocked
+            is_blocked, reason = detect_blocking(
+                baseline_response, test_response,
                 baseline_status, test_status
             )
-            # New analyzer with confidence
-            try:
-                analysis = analyze_response(baseline_resp_obj, test_req, test_value)
-                is_blocked = analysis.is_blocked or is_blocked_old
-                reason = "; ".join(analysis.reasons) if analysis.reasons else reason_old
-                confidence = analysis.confidence
-            except Exception:
-                is_blocked = is_blocked_old
-                reason = reason_old
-                confidence = 0.5
             
             # Check for reflection
             reflection_found = char in test_response or test_value in test_response
@@ -1266,22 +1243,3 @@ def initialize_payload_library(request):
         'message': 'Payload library initialized successfully',
         'payloads_created': created_count
     })
-
-
-from .report import generate_session_pdf, pdf_response
-from .audit import log_probe_event, log_session_result
-
-@api_view(['GET'])
-def export_session_pdf(request, session_id):
-    try:
-        session = BypasserSession.objects.get(id=session_id)
-        buffer = generate_session_pdf(session)
-        log_session_result(session_id, {
-            'tested': session.characters_tested,
-            'blocked': session.characters_blocked,
-            'allowed': session.characters_allowed
-        })
-        return pdf_response(buffer, f"megido_session_{session_id}.pdf")
-    except BypasserSession.DoesNotExist:
-        from rest_framework.response import Response
-        return Response({'error': 'Session not found'}, status=404)

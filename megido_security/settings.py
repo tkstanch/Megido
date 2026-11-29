@@ -78,8 +78,6 @@ INSTALLED_APPS = [
     'manipulator',
     'forensics',
     'recon',
-    'notes',
-    'ai_engine',
 ]
 
 MIDDLEWARE = [
@@ -106,7 +104,6 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
-                'ai_engine.context_processors.ai_status',
             ],
         },
     },
