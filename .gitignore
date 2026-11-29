@@ -136,3 +136,6 @@ ai_engine/*.jsonl
 templates/base.html.*
 *.nice_original
 *.broken*
+ai_engine/payloads/target_REDACTED_TARGET.json
+ai_engine/scopes/REDACTED_TARGET.json
+ai_engine/scopes/_active_roe.json
