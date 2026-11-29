@@ -38,3 +38,11 @@ staticfiles/
 static/js/dist/
 package-lock.json
 *.orig
+
+# Local training data - NEVER commit - copyrighted + huge
+ai_engine/uploads/
+ai_engine/knowledge/
+*.mp4
+*.mkv
+*.avi
+*.mov
