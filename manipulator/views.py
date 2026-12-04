@@ -24,7 +24,7 @@ def manipulator_home(request):
         'title': 'Payload Manipulator',
         'vulnerabilities': vulnerabilities,
     }
-    return render(request, 'manipulator/home.html', context)
+    return render(request, 'manipulator/dashboard.html', context)
 
 
 def vulnerability_detail(request, vuln_id):

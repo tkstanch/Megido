@@ -1091,12 +1091,19 @@ def decompiler_home(request):
         "-created_at"
     )[:5]
 
-    return render(request, "decompiler/home.html", {
+    total_jobs = DecompilationJob.objects.count()
+    completed_jobs = jobs_by_status.get("completed", 0)
+    high_risk_count = jobs_by_status.get("failed", 0)
+
+    return render(request, "decompiler/dashboard.html", {
         "title": "Browser Extension Decompiler",
         "description": "Analyze and decompile browser extensions for security research",
         "total_packages": total_packages,
         "jobs_by_status": jobs_by_status,
         "total_analyses": total_analyses,
+        "total_jobs": total_jobs,
+        "completed_jobs": completed_jobs,
+        "high_risk_count": high_risk_count,
         "recent_packages": recent_packages,
         "recent_jobs": recent_jobs,
     })
