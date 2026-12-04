@@ -297,22 +297,88 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         
         return findings
     
+    def _is_ssti_confirmed(self, baseline: str, resp_text: str, payload: str, expected: str) -> bool:
+        # 1. Expected output must appear as standalone token, not 149/490/49xx
+        if not re.search(r'(?<![0-9])' + re.escape(expected) + r'(?![0-9])', resp_text):
+            return False
+        # 2. Must NOT already be in baseline (proves it was caused by payload)
+        if re.search(r'(?<![0-9])' + re.escape(expected) + r'(?![0-9])', baseline):
+            return False
+        # 3. Raw payload must NOT be echoed verbatim (if echoed, it was NOT evaluated)
+        if payload in resp_text:
+            return False
+        return True
+
     def _test_ssti(self, url: str, verify_ssl: bool, timeout: int) -> List[VulnerabilityFinding]:
-        """Test for Server-Side Template Injection."""
+        """Test for SSTI with baseline + 2-payload confirmation to kill FPs."""
         findings = []
-        
         try:
             parsed = urlparse(url)
             params = parse_qs(parsed.query)
-            
             if not params:
                 return findings
-            
+            base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+            # Baseline: original request, no payload
+            try:
+                baseline = requests.get(base_url, params=params, timeout=timeout, verify=verify_ssl).text
+            except Exception:
+                baseline = ""
+            for param_name in params.keys():
+                # Confirmation pairs: ({{7*7}}->49) must pair with ({{7*'7'}}->7777777)
+                # Same for ${7*7} / #{7*7} families - we require BOTH math + string-repeat
+                pairs = [
+                    ("{{7*7}}", "49", "{{7*'7'}}", "7777777"),
+                    ("${7*7}", "49", "{{7*'7'}}", "7777777"),
+                    ("#{7*7}", "49", "{{7*'7'}}", "7777777"),
+                    ("{7*7}", "49", "{{7*'7'}}", "7777777"),
+                    ("[[7*7]]", "49", "{{7*'7'}}", "7777777"),
+                    ("[(7*7)]", "49", "{{7*'7'}}", "7777777"),
+                ]
+                for payload, expected, confirm_payload, confirm_expected in pairs:
+                    try:
+                        tp = params.copy(); tp[param_name] = [payload]
+                        r1 = requests.get(base_url, params=tp, timeout=timeout, verify=verify_ssl)
+                        if not self._is_ssti_confirmed(baseline, r1.text, payload, expected):
+                            continue
+                        # Second request: string-repeat confirmation
+                        tp2 = params.copy(); tp2[param_name] = [confirm_payload]
+                        r2 = requests.get(base_url, params=tp2, timeout=timeout, verify=verify_ssl)
+                        if not self._is_ssti_confirmed(baseline, r2.text, confirm_payload, confirm_expected):
+                            continue
+                        # BOTH confirmed -> real SSTI
+                        finding = VulnerabilityFinding(
+                            vulnerability_type='rce',
+                            severity='critical',
+                            url=url,
+                            description=f'Server-Side Template Injection (SSTI) detected in parameter "{param_name}"',
+                            evidence=f'Payload: {payload} -> {expected} AND {confirm_payload} -> {confirm_expected}, both absent in baseline, payload not echoed',
+                            remediation='Use sandboxed template engines, disable dangerous functions, and validate all user input before template processing.',
+                            parameter=param_name,
+                            confidence=0.95,
+                            cwe_id='CWE-94'
+                        )
+                        self._attach_vpoc(finding, r1, payload, 0.95, reproduction_steps="1. Send request with template injection payload\n2. Observe template expression evaluated in response")
+                        findings.append(finding)
+                        logger.info(f"Found SSTI in {param_name}")
+                        break
+                    except Exception as e:
+                        logger.debug(f"Error testing SSTI: {e}")
+        except Exception as e:
+            logger.error(f"Error in SSTI testing: {e}")
+        return findings
+
+    def _test_ssti_OLD_UNUSED(self, url: str, verify_ssl: bool, timeout: int) -> List[VulnerabilityFinding]:
+        """OLD - kept for diff, do not call."""
+        findings = []
+        try:
+            parsed = urlparse(url)
+            params = parse_qs(parsed.query)
+            if not params:
+                return findings
             for param_name in params.keys():
                 for payload, expected_output in self.SSTI_OUTPUTS.items():
                     test_params = params.copy()
                     test_params[param_name] = [payload]
-                    
                     try:
                         test_response = requests.get(
                             f"{parsed.scheme}://{parsed.netloc}{parsed.path}",
@@ -320,8 +386,6 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             timeout=timeout,
                             verify=verify_ssl
                         )
-                        
-                        # Check if expected output is in response
                         if expected_output in test_response.text:
                             finding = VulnerabilityFinding(
                                 vulnerability_type='rce',
