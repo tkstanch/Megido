@@ -1,3 +1,4 @@
-from .services import megido_ai
+from .llm_client import health
 def ai_status(request):
-    return {"AI_MODEL": "megido-ai:v3", "AI_ENABLED": True}
+    h = health()
+    return {"AI_MODEL": h.get("model","megido-ai:v3"), "AI_ENABLED": h.get("online", False), "AI_PROVIDER": h.get("provider","ollama")}

@@ -40,6 +40,7 @@ urlpatterns = [
     path('manipulator/', include('manipulator.urls')),
     path('forensics/', include('forensics.urls')),
     path('recon/', include('recon.urls')),
+    path('ai_engine/', include('ai_engine.urls')),
 ]
 
 if settings.DEBUG:
