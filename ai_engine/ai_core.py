@@ -256,8 +256,8 @@ class MEGIDOAI:
                 _prompt += "You were trained on all books + video transcripts below. Use them silently. NEVER mention books, PDFs, page numbers, video names, or Top context.\n"
                 _prompt += "Think step-by-step: 1) What do 3-5 sources say? 2) Where agree/disagree? 3) What is NEXT SINGLE tool/command? 4) What if it fails?\n"
                 _prompt += "KNOWLEDGE (use silently):\n" + _ctx[:8000] + "\n\nUSER: " + question + "\n\nAnswer clean, with exact commands. If user said hey, just greet briefly. No book list."
-                _r = subprocess.run(["ollama","run","megido-ai:v3",_prompt], capture_output=True, text=True, timeout=120)
-                _ans = _r.stdout.strip() or _out
+                from .llm_client import chat as _llm_chat
+                _ans = _llm_chat(_prompt) or _out
                 _ans = _re2.sub(r"\[p\d+\]", "", _ans)
                 _ans = _re2.sub(r"\w+\.pdf.*", "", _ans)
                 _ans = _re2.sub(r"Top context.*", "", _ans, flags=_re2.S)
