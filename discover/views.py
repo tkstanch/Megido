@@ -104,12 +104,8 @@ def run_sensitive_scan_async(scan_id: int, urls: list):
 
 
 def discover_home(request):
-    """
-    Display the main Discover page with input form.
-    """
-    return render(request, 'discover/start.html', {
-        'title': 'Discover - OSINT & Information Gathering'
-    })
+    from django.shortcuts import redirect
+    return redirect('/discover/dashboard/')
 
 
 @require_http_methods(["POST"])

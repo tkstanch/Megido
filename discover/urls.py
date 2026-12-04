@@ -15,7 +15,8 @@ urlpatterns = [
     path('api/launch-desktop-browser/', launch_pyqt_browser, name='launch_desktop_browser'),
     
     # Dashboard routes
-    path('dashboard/', dashboard_views.user_dashboard, name='user_dashboard'),
+    path('dashboard/', dashboard_views.discover_osint_dashboard, name='user_dashboard'),  # rich OSINT UI
+    path('dashboard/my/', dashboard_views.user_dashboard, name='my_dashboard'),  # light My Dashboard moved
     path('dashboard/admin/', dashboard_views.admin_dashboard, name='admin_dashboard'),
     path('dashboard/analytics-api/', dashboard_views.analytics_api, name='analytics_api'),
     

@@ -16,6 +16,12 @@ from .analytics import (
 
 
 @login_required
+def discover_osint_dashboard(request):
+    """Rich OSINT UI - Full OSINT Scan + Intelligence Graph"""
+    return render(request, 'discover/dashboard.html', {
+        'title': 'Discover - OSINT',
+    })
+
 def user_dashboard(request):
     """
     User-facing analytics dashboard.

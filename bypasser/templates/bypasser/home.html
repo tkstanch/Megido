@@ -33,6 +33,14 @@
 
 <div style="background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px">
 <h3 style="font-size:12px;margin:0 0 12px 0">Lab Report</h3>
+{% if session %}
+<div style="display:flex;gap:8px;margin-bottom:12px;font-size:12px">
+<div style="background:#f8fafc;border:1px solid #e2e8f0;padding:8px 12px;border-radius:8px">Target: <b>{{ session.target.url|truncatechars:60 }}</b> | Status: <b>{{ session.status }}</b></div>
+<div style="background:#f8fafc;border:1px solid #e2e8f0;padding:8px 12px;border-radius:8px">Tested: <b>{{ session.characters_tested }}</b> | Blocked: <b style="color:#b91c1c">{{ session.characters_blocked }}</b> | Allowed: <b style="color:#15803d">{{ session.characters_allowed }}</b></div>
+</div>
+{% else %}
+<div style="font-size:12px;color:#64748b;margin-bottom:12px">No session yet — run an analysis to see real results.</div>
+{% endif %}
 <div style="display:flex;gap:0;border-bottom:1px solid #e2e8f0">
 <div style="padding:10px 14px;font-size:13px;font-weight:600;color:#0f172a;border-bottom:2px solid #6366f1">Character Probe</div>
 <div style="padding:10px 14px;font-size:13px;color:#64748b">Encoding Matrix</div>
@@ -40,8 +48,11 @@
 </div>
 <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:12px">
 <tr style="color:#64748b;text-transform:uppercase"><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Char</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Status</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Method</th></tr>
-<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace">&lt; &gt;</td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:#fef2f2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:10px">Blocked</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">Will test encoded variants</td></tr>
-<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace">( )</td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:#fef2f2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:10px">Blocked</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">Will test alternates</td></tr>
+{% for probe in probes %}
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace">{{ probe.character }} <span style="color:#94a3b8">({{ probe.character_code }})</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:{% if probe.status == 'blocked' %}#fef2f2;color:#b91c1c{% elif probe.status == 'allowed' %}#f0fdf4;color:#15803d{% else %}#fefce8;color:#a16207{% endif %};padding:2px 6px;border-radius:8px;font-size:10px">{{ probe.status|title }}</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ probe.character_name }}</td></tr>
+{% empty %}
+<tr><td colspan="3" style="padding:12px;color:#64748b">No probe results yet.</td></tr>
+{% endfor %}
 </table>
 <div style="margin-top:16px;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-family:monospace;font-size:11px">Engine flow:<br>1. fingerprint(target) -> profile<br>2. probe blocked chars<br>3. generate variants via encoding.py<br>4. scanner calls engine if auto=ON</div>
 </div>

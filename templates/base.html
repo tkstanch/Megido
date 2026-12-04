@@ -1,102 +1,274 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>{% block title %}Megido Security{% endblock %}</title>
-
+    
+    <!-- Security Headers via meta tags -->
     <meta http-equiv="X-Content-Type-Options" content="nosniff">
     <meta name="referrer" content="strict-origin-when-cross-origin">
-    <meta http-equiv="Content-Security-Policy"
-          content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self';">
-
+    
+    <!-- Core Stylesheets -->
+    <link rel="stylesheet" href="/static/css/megido-core.css">
     <link rel="stylesheet" href="/static/css/tailwind.output.css">
-
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-
+    
+    <!-- Additional Stylesheets -->
     {% block extra_css %}{% endblock %}
-
+    
     <style>
-        * {
-            transition-property: background-color, border-color, color, fill, stroke;
-            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-            transition-duration: 200ms;
-        }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
-        }
-
         {% block extra_style %}{% endblock %}
     </style>
 </head>
-<body class="h-full bg-midnight-indigo bg-cyber-grid">
-    <div class="flex h-full scanlines">
-        <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 xl:w-72 glass-strong border-r border-gray-200/50 dark:border-gray-700/50 transform -translate-x-full lg:translate-x-0 transition-all duration-300">
-            <div class="sticky top-0 z-10 flex items-center gap-3 px-4 py-5 lg:py-6 border-b border-gray-200/50 dark:border-gray-700/50 bg-gradient-to-r from-primary-500 to-secondary-500 backdrop-blur-xl">
-                <div class="flex items-center justify-center w-10 h-10 lg:w-12 lg:h-12 rounded-lg bg-white/20 backdrop-blur-sm shadow-lg">
-                    <svg class="icon-responsive" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 00[...]
-                    </svg>
-                </div>
-                <div>
-                    <h1 class="text-base lg:text-lg font-bold text-white">Megido Security</h1>
-                    <p class="text-xs lg:text-sm text-white/80">Penetration Testing</p>
-                </div>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <span class="sidebar-logo">🛡️</span>
+                <h1 class="sidebar-title">Megido Security</h1>
             </div>
-
-            <nav class="py-4 lg:py-6 space-y-4 lg:space-y-6 px-3" aria-label="Main navigation">
-                <div>
-                    <div class="px-3 mb-2 lg:mb-3">
-                        <h2 class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Core Tools</h2>
-                    </div>
-                    <div class="space-y-1">
-                        <a href="/" class="group flex items-center gap-2 lg:gap-3 px-3 py-3 lg:py-3 text-sm lg:text-sm font-medium rounded-xl transition-all duration-200 touch-target {% if request.path == '/' %}bg-gradient-to-r from-primary-600 to-secondary-600 text-white shadow-lg{% else %}text-gray-700 hover:bg-gradient-to-r hover:from-primary-50 hover:to-secondary-50 dark:text-gray-200 dark:hover:bg-gray-800{% endif %}">
-                            <svg class="w-5 h-5 flex-shrink-0 {% if request.path == '/' %}{% else %}group-hover:scale-110 transition-transform{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                                <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                            </svg>
-                            <span class="truncate">Dashboard</span>
-                            {% if request.path == '/' %}<span class="ml-auto w-1.5 h-1.5 bg-white rounded-full animate-pulse flex-shrink-0"></span>{% endif %}
-                        </a>
-                    </div>
+            
+            <nav class="sidebar-nav">
+                <!-- Core Tools Section -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Core Tools</div>
+                    <a href="/" class="sidebar-link {% if request.path == '/' %}active{% endif %}">
+                        <span class="sidebar-link-icon">🏠</span>
+                        <span class="sidebar-link-text">Dashboard</span>
+                    </a>
+                    <a href="/scanner/" class="sidebar-link {% if '/scanner/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🔍</span>
+                        <span class="sidebar-link-text">Scanner</span>
+                    </a>
+                    <a href="/discover/dashboard/" class="sidebar-link {% if '/discover/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🎯</span>
+                        <span class="sidebar-link-text">Discover</span>
+                    </a>
+                    <a href="/manipulator/" class="sidebar-link {% if '/manipulator/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🔧</span>
+                        <span class="sidebar-link-text">Manipulator</span>
+                    </a>
+                    <a href="/recon/" class="sidebar-link {% if '/recon/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">👁️</span>
+                        <span class="sidebar-link-text">Recon</span>
+                    </a>
+                    <a href="/forensics/" class="sidebar-link {% if '/forensics/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🔬</span>
+                        <span class="sidebar-link-text">Forensics</span>
+                    </a>
+                    <a href="/notes/" class="sidebar-link {% if '/notes/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">📝</span>
+                        <span class="sidebar-link-text">Notes Vault</span>
+                    </a>
+                </div>
+                
+                <!-- Attack Tools Section -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Attack Tools</div>
+                    <a href="/sql-attacker/" class="sidebar-link {% if '/sql-attacker/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">💉</span>
+                        <span class="sidebar-link-text">SQL Attacker</span>
+                    </a>
+                    <a href="/bypasser/" class="sidebar-link {% if '/bypasser/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🚧</span>
+                        <span class="sidebar-link-text">Bypasser</span>
+                    </a>
+                    <a href="/spider/" class="sidebar-link {% if '/spider/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🕷️</span>
+                        <span class="sidebar-link-text">Spider</span>
+                    </a>
+                </div>
+                
+                <!-- Proxy & Analysis Section -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Proxy & Analysis</div>
+                    <a href="/proxy/" class="sidebar-link {% if '/proxy/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🔄</span>
+                        <span class="sidebar-link-text">Proxy</span>
+                    </a>
+                    <a href="/interceptor/" class="sidebar-link {% if '/interceptor/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">✋</span>
+                        <span class="sidebar-link-text">Interceptor</span>
+                    </a>
+                    <a href="/repeater/" class="sidebar-link {% if '/repeater/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🔁</span>
+                        <span class="sidebar-link-text">Repeater</span>
+                    </a>
+                    <a href="/response-analyser/" class="sidebar-link {% if '/response-analyser/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">📊</span>
+                        <span class="sidebar-link-text">Response Analyser</span>
+                    </a>
+                </div>
+                
+                <!-- Advanced Tools Section -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Advanced Tools</div>
+                    <a href="/mapper/" class="sidebar-link {% if '/mapper/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🗺️</span>
+                        <span class="sidebar-link-text">Mapper</span>
+                    </a>
+                    <a href="/data-tracer/" class="sidebar-link {% if '/data-tracer/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">📡</span>
+                        <span class="sidebar-link-text">Data Tracer</span>
+                    </a>
+                    <a href="/collaborator/" class="sidebar-link {% if '/collaborator/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🤝</span>
+                        <span class="sidebar-link-text">Collaborator</span>
+                    </a>
+                    <a href="/malware-analyser/" class="sidebar-link {% if '/malware-analyser/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🦠</span>
+                        <span class="sidebar-link-text">Malware Analyser</span>
+                    </a>
+                    <a href="/decompiler/" class="sidebar-link {% if '/decompiler/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">📦</span>
+                        <span class="sidebar-link-text">Decompiler</span>
+                    </a>
+                </div>
+                
+                <!-- System Section -->
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">System</div>
+                    <a href="/browser/" class="sidebar-link {% if '/browser/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">🌐</span>
+                        <span class="sidebar-link-text">Browser</span>
+                    </a>
+                    <a href="/app-manager/" class="sidebar-link {% if '/app-manager/' in request.path %}active{% endif %}">
+                        <span class="sidebar-link-icon">⚙️</span>
+                        <span class="sidebar-link-text">App Manager</span>
+                    </a>
                 </div>
             </nav>
         </aside>
+        
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Topbar Header -->
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button class="topbar-menu-btn" id="menu-toggle" aria-label="Toggle navigation menu">
+                        ☰
+                    </button>
+                    <nav class="topbar-breadcrumb" aria-label="Breadcrumb">
+                        {% block breadcrumb %}
+                        <span class="breadcrumb-item">Megido Security</span>
+                        {% endblock %}
+                    </nav>
+                </div>
+                
+                <div class="topbar-right">
+                    <button class="theme-toggle-btn" id="theme-toggle" aria-label="Toggle dark mode">
+                        <span id="theme-icon">🌙</span>
+                    </button>
+                    
+                    {% if user.is_authenticated %}
+                    <button class="topbar-action-btn" title="Account" aria-label="Account settings">
+                        👤
+                    </button>
+                    {% endif %}
+                </div>
+            </header>
+            
+            <!-- Global active-process notification bar -->
+            <div id="active-scan-bar" style="display:none;" class="flex items-center justify-between gap-3 px-4 py-2 text-sm font-medium bg-blue-600 text-white" role="status" aria-live="polite">
+                <span id="active-scan-bar-msg">⚙️ A process is running...</span>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <a href="#" id="active-scan-view-btn" class="underline hover:no-underline">View Progress</a>
+                    <button id="active-scan-cancel-btn" type="button" class="ml-2 px-2 py-0.5 rounded bg-white/20 hover:bg-white/30 focus:outline-none focus:ring-2 focus:ring-white">Cancel</button>
+                </div>
+            </div>
+            <!-- Sidebar navigation interception confirmation dialog -->
+            <div id="scan-nav-dialog" style="display:none;" class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="scan-nav-dialog-title">
+                <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl max-w-sm w-full mx-4 p-6">
+                    <h3 id="scan-nav-dialog-title" class="text-base font-bold text-gray-900 dark:text-white mb-2">⚠ Process in Progress</h3>
+                    <p class="text-sm text-gray-600 dark:text-gray-300 mb-5">A background process is currently running. It will continue in the background. Do you want to navigate away?</p>
+                    <div class="flex gap-3 justify-end">
+                        <button id="scan-nav-stay-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-primary-500">Stay</button>
+                        <button id="scan-nav-continue-btn" type="button" class="px-4 py-2 rounded-xl text-sm font-medium bg-primary-600 text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500">Continue</button>
+                    </div>
+                </div>
+            </div>
 
-        <main class="flex-1 lg:ml-64 xl:ml-72 flex flex-col min-h-screen">
-            <div class="flex-1 padding-responsive animate-fade-in container-responsive">
+            <!-- Page Content -->
+            <div class="page-content">
                 {% block content %}{% endblock %}
             </div>
         </main>
     </div>
-
+    
+    <!-- Core JavaScript -->
     <script src="/static/megido-error-handler.js"></script>
     <script src="/static/js/megido-utils.js"></script>
-    <script src="/static/js/megido-responsive.js"></script>
     <script src="/static/js/megido-toast.js"></script>
     <script src="/static/js/megido-process-tracker.js"></script>
     <script src="/static/js/megido-cancel-helper.js"></script>
-    <script src="/static/js/megido-extreme-ui.js"></script>
-    <script src="/static/js/megido-particles.js"></script>
-    <script src="/static/js/megido-cursor.js"></script>
-    <script src="/static/js/megido-cursor-ultra.js"></script>
-    <script src="/static/js/megido-theme-customizer.js"></script>
-
+    
+    <!-- Initialize application -->
     <script>
         (function() {
             'use strict';
+            
+            // Pass Django debug mode to JavaScript securely
             window.MEGIDO_DEBUG = {% if debug %}true{% else %}false{% endif %};
+            
+            // Initialize error handler
             if (window.MegidoErrorHandler) {
                 window.MegidoErrorHandler.setDebugMode(window.MEGIDO_DEBUG);
             }
+            
+            // Mobile menu toggle
+            const menuToggle = document.getElementById('menu-toggle');
+            const sidebar = document.getElementById('sidebar');
+            
+            if (menuToggle && sidebar) {
+                menuToggle.addEventListener('click', function() {
+                    sidebar.classList.toggle('open');
+                });
+                
+                // Close sidebar when clicking outside on mobile
+                document.addEventListener('click', function(event) {
+                    if (window.innerWidth <= 768) {
+                        const isMenuClick = menuToggle.contains(event.target);
+                        const isSidebarClick = sidebar.contains(event.target);
+                        
+                        if (!isMenuClick && !isSidebarClick && sidebar.classList.contains('open')) {
+                            sidebar.classList.remove('open');
+                        }
+                    }
+                });
+            }
+            
+            // Theme toggle functionality
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (themeToggle && themeIcon && window.MegidoUtils) {
+                // Update icon based on theme
+                function updateThemeIcon() {
+                    const currentTheme = window.MegidoUtils.Theme.getTheme();
+                    themeIcon.textContent = currentTheme === 'dark' ? '☀️' : '🌙';
+                }
+                
+                updateThemeIcon();
+                
+                themeToggle.addEventListener('click', function() {
+                    window.MegidoUtils.Theme.toggleTheme();
+                    updateThemeIcon();
+                });
+            }
+            
+            // Log initialization
+            console.log('✅ Megido Security Platform initialized');
+
+            // ── Active-process bar & nav interception (via shared module) ──────
+            if (window.MegidoProcessTracker) {
+                window.MegidoProcessTracker.initUI();
+            }
         })();
     </script>
-
+    
+    <!-- Additional JavaScript -->
     {% block extra_script %}{% endblock %}
-    {% block extra_js %}{% endblock %}
 </body>
 </html>

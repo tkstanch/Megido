@@ -143,7 +143,7 @@ class TimelineEvent(models.Model):
     event_time = models.DateTimeField()
     event_type = models.CharField(max_length=20, choices=EVENT_TYPES, default='other')
     source = models.CharField(max_length=255)
-    description = models.TextField()
+    description = models.TextField(default='', blank=True)
     artifact_path = models.CharField(max_length=1000, blank=True)
     artifact_hash = models.CharField(max_length=64, blank=True)
     raw_data = models.TextField(blank=True)

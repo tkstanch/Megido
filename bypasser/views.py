@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from django.utils import timezone
@@ -64,7 +64,13 @@ def validate_target_url(url):
 
 def bypasser_dashboard(request):
     """Dashboard view for the bypasser"""
-    return render(request, 'bypasser/dashboard.html')
+    session_id = request.GET.get("session")
+    if session_id:
+        session = BypasserSession.objects.filter(id=session_id).first()
+    else:
+        session = BypasserSession.objects.order_by('-started_at').first()
+    probes = CharacterProbe.objects.filter(session=session).order_by('id') if session else []
+    return render(request, 'bypasser/home.html', {'session': session, 'probes': probes})
 
 
 @api_view(['GET', 'POST'])
@@ -1243,3 +1249,32 @@ def initialize_payload_library(request):
         'message': 'Payload library initialized successfully',
         'payloads_created': created_count
     })
+
+
+def bypasser_analyze(request):
+    """Shim for home.html form: POST /bypasser/api/analyze/ -> create target + probe"""
+    if request.method != "POST":
+        return redirect("bypasser:dashboard")
+    url = request.POST.get("target_url", "").strip()
+    method = request.POST.get("method", "GET")
+    param = request.POST.get("param", "q") or "q"
+    is_valid, message = validate_target_url(url)
+    if not is_valid:
+        return redirect("bypasser:dashboard")
+    target = BypasserTarget.objects.create(
+        url=url,
+        name=url[:255],
+        http_method=method,
+        test_parameter=param,
+    )
+    session = BypasserSession.objects.create(target=target, status='running')
+    try:
+        perform_character_probing(session, target)
+        session.status = 'completed'
+        session.completed_at = timezone.now()
+        session.save()
+    except Exception as e:
+        session.status = 'failed'
+        session.error_message = str(e)
+        session.save()
+    return redirect(f"/bypasser/?session={session.id}")

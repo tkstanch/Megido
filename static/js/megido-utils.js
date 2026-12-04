@@ -387,6 +387,8 @@
         setTheme(theme) {
             const validTheme = theme === 'dark' ? 'dark' : 'light';
             document.documentElement.setAttribute('data-theme', validTheme);
+            // Keep Tailwind dark: variants in sync with data-theme
+            document.documentElement.classList.toggle('dark', validTheme === 'dark');
             StorageUtils.set('theme', validTheme);
         },
         
