@@ -10,4 +10,17 @@ urlpatterns = [
     path('api/tabs/', views.tab_list, name='tab_list'),
     path('api/tabs/<int:tab_id>/', views.tab_detail, name='tab_detail'),
     path('api/bypass-techniques/', views.bypass_techniques, name='bypass_techniques'),
+    path('api/requests/<int:request_id>/target-info/', views.target_info, name='target_info'),
+    path('api/requests/<int:request_id>/inject/', views.inject_payloads, name='inject_payloads'),
+    path('api/tabs/<int:tab_id>/history/', views.tab_history, name='tab_history'),
+    path('api/tabs/<int:tab_id>/navigate/', views.tab_navigate, name='tab_navigate'),
+    path('api/hexdump/', views.hexdump_view, name='hexdump'),
+    path('api/compare/', views.compare_responses_view, name='compare'),
+    path('api/encode-decode/', views.encode_decode, name='encode_decode'),
+    path('api/parse-raw/', views.parse_raw, name='parse_raw'),
+    path('api/build-raw/', views.build_raw, name='build_raw'),
+    path('api/scans/<int:scan_id>/requests/', views.scan_requests, name='scan_requests'),
+    path('api/from-scanner/', views.from_scanner, name='from_scanner'),
+    path('api/from-interceptor/', views.from_interceptor, name='from_interceptor'),
+
 ]
