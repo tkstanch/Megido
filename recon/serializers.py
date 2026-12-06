@@ -2,6 +2,7 @@
 DRF serializers for the Recon app.
 """
 from rest_framework import serializers
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 from .models import (
     ReconProject,
@@ -106,6 +107,7 @@ class ServicePortSerializer(serializers.ModelSerializer):
             'discovered_at',
         ]
         read_only_fields = ['id', 'discovered_at']
+    port = serializers.IntegerField(validators=[_port_range])
 
 
 class DirectoryFindingSerializer(serializers.ModelSerializer):
@@ -169,3 +171,8 @@ class ReconTaskSerializer(serializers.ModelSerializer):
             'created_at', 'started_at', 'completed_at',
         ]
         read_only_fields = ['id', 'created_at', 'started_at', 'completed_at']
+
+# Validators enforced at API boundary (mirrors model validators in 0003)
+def _port_range(v):
+    if not 1 <= v <= 65535: raise serializers.ValidationError("Port must be 1-65535.")
+    return v

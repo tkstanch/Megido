@@ -5,6 +5,7 @@ Provides structured storage for all reconnaissance data including
 WHOIS results, subdomain discoveries, port scans, directory brute-force,
 cloud bucket findings, GitHub recon, and technology fingerprints.
 """
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -55,7 +56,8 @@ class ScopeTarget(models.Model):
     added_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ['project', 'target']
+        constraints = [models.UniqueConstraint(fields=['project', 'target'], name='uniq_scope_target')]
+        indexes = [models.Index(fields=['project', 'target_type'], name='idx_scope_project_type')]
         verbose_name = 'Scope Target'
         verbose_name_plural = 'Scope Targets'
 
@@ -164,7 +166,8 @@ class SubdomainResult(models.Model):
 
     class Meta:
         ordering = ['-discovered_at']
-        unique_together = ['project', 'subdomain']
+        constraints = [models.UniqueConstraint(fields=['project', 'subdomain'], name='uniq_subdomain')]
+        indexes = [models.Index(fields=['project', 'is_alive'], name='idx_subdomain_alive')]
         verbose_name = 'Subdomain Result'
         verbose_name_plural = 'Subdomain Results'
 
@@ -180,7 +183,7 @@ class ServicePort(models.Model):
     )
     host = models.CharField(max_length=500)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
-    port = models.IntegerField()
+    port = models.IntegerField(validators=[MinValueValidator(1), MaxValueValidator(65535)])
     protocol = models.CharField(max_length=10, default='tcp')
     service_name = models.CharField(max_length=100, blank=True)
     service_version = models.CharField(max_length=200, blank=True)
@@ -192,7 +195,8 @@ class ServicePort(models.Model):
 
     class Meta:
         ordering = ['-discovered_at']
-        unique_together = ['project', 'host', 'port', 'protocol']
+        constraints = [models.UniqueConstraint(fields=['project', 'host', 'port', 'protocol'], name='uniq_service_port')]
+        indexes = [models.Index(fields=['project', 'is_open'], name='idx_service_open')]
         verbose_name = 'Service Port'
         verbose_name_plural = 'Service Ports'
 
@@ -244,7 +248,7 @@ class BucketFinding(models.Model):
 
     class Meta:
         ordering = ['-discovered_at']
-        unique_together = ['project', 'bucket_name', 'provider']
+        constraints = [models.UniqueConstraint(fields=['project', 'bucket_name', 'provider'], name='uniq_bucket')]
         verbose_name = 'Bucket Finding'
         verbose_name_plural = 'Bucket Findings'
 
@@ -307,9 +311,9 @@ class TechFingerprint(models.Model):
     # cms, framework, language, server, etc.
     category = models.CharField(max_length=100, blank=True)
     evidence = models.TextField(blank=True)
-    cve_count = models.IntegerField(default=0)
+    cve_count = models.IntegerField(default=0, validators=[MinValueValidator(0)])
     # Confidence 0-100 %
-    confidence = models.IntegerField(default=100)
+    confidence = models.IntegerField(default=100, validators=[MinValueValidator(0), MaxValueValidator(100)])
     discovered_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -355,7 +359,7 @@ class ReconTask(models.Model):
     target = models.CharField(max_length=500, blank=True)
     celery_task_id = models.CharField(max_length=200, blank=True)
     # Progress 0-100
-    progress = models.IntegerField(default=0)
+    progress = models.IntegerField(default=0, validators=[MinValueValidator(0), MaxValueValidator(100)])
     result_summary = models.TextField(blank=True)
     error_message = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -364,6 +368,7 @@ class ReconTask(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+        indexes = [models.Index(fields=['project', 'status'], name='idx_task_project_status')]
         verbose_name = 'Recon Task'
         verbose_name_plural = 'Recon Tasks'
 

@@ -8,6 +8,9 @@ import json
 import logging
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
+from datetime import datetime, date
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -31,14 +34,49 @@ from .models import (
 logger = logging.getLogger(__name__)
 
 
+
+# ---------------------------------------------------------------------------
+# Helpers — industry standard: auth scoping + single task-queue path
+# ---------------------------------------------------------------------------
+
+def _get_project(request, project_id):
+    """Owner-scoped lookup. Legacy unowned projects (user=None) stay visible."""
+    qs = ReconProject.objects.filter(pk=project_id)
+    if request.user.is_authenticated:
+        qs = qs.filter(Q(user=request.user) | Q(user__isnull=True))
+    else:
+        qs = qs.filter(user__isnull=True)
+    return get_object_or_404(qs)
+
+def _queue_task(request, project, task_type, target, celery_fn_name, redirect_name):
+    """Create ReconTask + queue Celery. Returns redirect. One path for all 7 modules."""
+    task = ReconTask.objects.create(project=project, task_type=task_type, target=target)
+    try:
+        from . import tasks as recon_tasks
+        fn = getattr(recon_tasks, celery_fn_name)
+        result = fn.delay(project.pk, target)
+        task.celery_task_id = result.id
+        task.save(update_fields=["celery_task_id"])
+        messages.success(request, f"{task.get_task_type_display()} started for {target}.")
+    except Exception as exc:
+        logger.error("Failed to queue %s task: %s", task_type, exc)
+        messages.warning(request, f"Task queued (runner may be offline): {exc}")
+    return redirect(redirect_name, project_id=project.pk)
+
 # ---------------------------------------------------------------------------
 # Dashboard
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['GET'])
+@login_required
 def dashboard(request):
     """Display all ReconProject objects with summary statistics."""
-    projects = ReconProject.objects.filter(is_active=True).prefetch_related('tasks')
+    qs = ReconProject.objects.filter(is_active=True)
+    if request.user.is_authenticated:
+        qs = qs.filter(Q(user=request.user) | Q(user__isnull=True))
+    else:
+        qs = qs.filter(user__isnull=True)
+    projects = qs.annotate(task_count=Count('tasks')).prefetch_related('tasks')
     context = {'projects': projects}
     return render(request, 'recon/dashboard.html', context)
 
@@ -48,6 +86,7 @@ def dashboard(request):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def create_project(request):
     """Form to create a new ReconProject."""
     if request.method == 'POST':
@@ -67,9 +106,10 @@ def create_project(request):
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def project_detail(request, project_id):
     """Project overview: scope targets, module links, task history."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
 
     if request.method == 'POST':
         target = request.POST.get('target', '').strip()
@@ -115,38 +155,23 @@ def project_detail(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def whois_lookup(request, project_id):
     """Trigger a WHOIS lookup for the supplied domain."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     domain = request.POST.get('domain', '').strip()
     if not domain:
         messages.error(request, 'Please supply a domain.')
         return redirect('recon:whois_results', project_id=project.pk)
 
-    task = ReconTask.objects.create(
-        project=project,
-        task_type='whois',
-        target=domain,
-    )
-    try:
-        from .tasks import run_whois_lookup
-        result = run_whois_lookup.delay(project.pk, domain)
-        task.celery_task_id = result.id
-        task.save(update_fields=['celery_task_id'])
-        messages.success(request, f'WHOIS lookup started for {domain}.')
-    except Exception as exc:
-        logger.error("Failed to queue WHOIS task: %s", exc)
-        messages.warning(
-            request,
-            f'WHOIS lookup queued (task runner may be offline): {exc}',
-        )
-    return redirect('recon:whois_results', project_id=project.pk)
+    return _queue_task(request, project, 'whois', domain, 'run_whois_lookup', 'recon:whois_results')
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def whois_results(request, project_id):
     """Display WhoisResult records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return whois_lookup(request, project_id)
     results = project.whois_results.all()
@@ -161,35 +186,23 @@ def whois_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def subdomain_enum(request, project_id):
     """Start subdomain enumeration for the supplied domain."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     domain = request.POST.get('domain', '').strip()
     if not domain:
         messages.error(request, 'Please supply a domain.')
         return redirect('recon:subdomain_results', project_id=project.pk)
 
-    task = ReconTask.objects.create(
-        project=project,
-        task_type='subdomain_enum',
-        target=domain,
-    )
-    try:
-        from .tasks import run_subdomain_enum
-        result = run_subdomain_enum.delay(project.pk, domain)
-        task.celery_task_id = result.id
-        task.save(update_fields=['celery_task_id'])
-        messages.success(request, f'Subdomain enumeration started for {domain}.')
-    except Exception as exc:
-        logger.error("Failed to queue subdomain task: %s", exc)
-        messages.warning(request, f'Task queued (runner may be offline): {exc}')
-    return redirect('recon:subdomain_results', project_id=project.pk)
+    return _queue_task(request, project, 'subdomain_enum', domain, 'run_subdomain_enum', 'recon:subdomain_results')
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def subdomain_results(request, project_id):
     """Display SubdomainResult records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return subdomain_enum(request, project_id)
     results = project.subdomains.all()
@@ -204,35 +217,23 @@ def subdomain_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def service_scan(request, project_id):
     """Start a port scan for the supplied host."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     host = request.POST.get('host', '').strip()
     if not host:
         messages.error(request, 'Please supply a host.')
         return redirect('recon:service_results', project_id=project.pk)
 
-    task = ReconTask.objects.create(
-        project=project,
-        task_type='port_scan',
-        target=host,
-    )
-    try:
-        from .tasks import run_port_scan
-        result = run_port_scan.delay(project.pk, host)
-        task.celery_task_id = result.id
-        task.save(update_fields=['celery_task_id'])
-        messages.success(request, f'Port scan started for {host}.')
-    except Exception as exc:
-        logger.error("Failed to queue port scan task: %s", exc)
-        messages.warning(request, f'Task queued (runner may be offline): {exc}')
-    return redirect('recon:service_results', project_id=project.pk)
+    return _queue_task(request, project, 'port_scan', host, 'run_port_scan', 'recon:service_results')
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def service_results(request, project_id):
     """Display ServicePort records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return service_scan(request, project_id)
     results = project.services.all()
@@ -247,35 +248,23 @@ def service_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def directory_bruteforce(request, project_id):
     """Start directory brute-force for the supplied URL."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     target_url = request.POST.get('target_url', '').strip()
     if not target_url:
         messages.error(request, 'Please supply a target URL.')
         return redirect('recon:directory_results', project_id=project.pk)
 
-    task = ReconTask.objects.create(
-        project=project,
-        task_type='directory_brute',
-        target=target_url,
-    )
-    try:
-        from .tasks import run_directory_bruteforce
-        result = run_directory_bruteforce.delay(project.pk, target_url)
-        task.celery_task_id = result.id
-        task.save(update_fields=['celery_task_id'])
-        messages.success(request, f'Directory brute-force started for {target_url}.')
-    except Exception as exc:
-        logger.error("Failed to queue directory task: %s", exc)
-        messages.warning(request, f'Task queued (runner may be offline): {exc}')
-    return redirect('recon:directory_results', project_id=project.pk)
+    return _queue_task(request, project, 'directory_brute', target_url, 'run_directory_bruteforce', 'recon:directory_results')
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def directory_results(request, project_id):
     """Display DirectoryFinding records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return directory_bruteforce(request, project_id)
     results = project.directories.all()
@@ -290,35 +279,23 @@ def directory_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def bucket_discovery(request, project_id):
     """Start bucket discovery for the supplied keyword."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     keyword = request.POST.get('keyword', '').strip()
     if not keyword:
         messages.error(request, 'Please supply a keyword.')
         return redirect('recon:bucket_results', project_id=project.pk)
 
-    task = ReconTask.objects.create(
-        project=project,
-        task_type='bucket_discovery',
-        target=keyword,
-    )
-    try:
-        from .tasks import run_bucket_discovery
-        result = run_bucket_discovery.delay(project.pk, keyword)
-        task.celery_task_id = result.id
-        task.save(update_fields=['celery_task_id'])
-        messages.success(request, f'Bucket discovery started for "{keyword}".')
-    except Exception as exc:
-        logger.error("Failed to queue bucket task: %s", exc)
-        messages.warning(request, f'Task queued (runner may be offline): {exc}')
-    return redirect('recon:bucket_results', project_id=project.pk)
+    return _queue_task(request, project, 'bucket_discovery', keyword, 'run_bucket_discovery', 'recon:bucket_results')
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def bucket_results(request, project_id):
     """Display BucketFinding records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return bucket_discovery(request, project_id)
     results = project.buckets.all()
@@ -333,35 +310,23 @@ def bucket_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def github_recon(request, project_id):
     """Start GitHub reconnaissance for the supplied organisation."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     org_name = request.POST.get('org_name', '').strip()
     if not org_name:
         messages.error(request, 'Please supply a GitHub organisation name.')
         return redirect('recon:github_results', project_id=project.pk)
 
-    task = ReconTask.objects.create(
-        project=project,
-        task_type='github_recon',
-        target=org_name,
-    )
-    try:
-        from .tasks import run_github_recon
-        result = run_github_recon.delay(project.pk, org_name)
-        task.celery_task_id = result.id
-        task.save(update_fields=['celery_task_id'])
-        messages.success(request, f'GitHub recon started for "{org_name}".')
-    except Exception as exc:
-        logger.error("Failed to queue GitHub task: %s", exc)
-        messages.warning(request, f'Task queued (runner may be offline): {exc}')
-    return redirect('recon:github_results', project_id=project.pk)
+    return _queue_task(request, project, 'github_recon', org_name, 'run_github_recon', 'recon:github_results')
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def github_results(request, project_id):
     """Display GitHubFinding records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return github_recon(request, project_id)
     results = project.github_findings.all()
@@ -376,9 +341,10 @@ def github_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['POST'])
+@login_required
 def fingerprint_scan(request, project_id):
     """Start tech-stack fingerprinting for the supplied URL."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     target_url = request.POST.get('target_url', '').strip()
     if not target_url:
         messages.error(request, 'Please supply a target URL.')
@@ -408,9 +374,10 @@ def fingerprint_scan(request, project_id):
 
 
 @require_http_methods(['GET', 'POST'])
+@login_required
 def fingerprint_results(request, project_id):
     """Display TechFingerprint records for the project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     if request.method == 'POST':
         return fingerprint_scan(request, project_id)
     results = project.tech_fingerprints.all()
@@ -425,9 +392,10 @@ def fingerprint_results(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['GET'])
+@login_required
 def generate_report(request, project_id):
     """Generate a full recon report aggregating all findings."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     context = {
         'project': project,
         'whois_results': project.whois_results.all(),
@@ -459,32 +427,34 @@ def generate_report(request, project_id):
 # ---------------------------------------------------------------------------
 
 @require_http_methods(['GET'])
+@login_required
+@login_required
 def task_status_api(request, task_id):
-    """JSON endpoint returning the current status of a ReconTask."""
-    task = get_object_or_404(ReconTask, pk=task_id)
-    return JsonResponse({
-        'id': task.pk,
-        'task_type': task.task_type,
-        'status': task.status,
-        'progress': task.progress,
-        'target': task.target,
-        'result_summary': task.result_summary,
-        'error_message': task.error_message,
-        'created_at': task.created_at.isoformat(),
-        'started_at': task.started_at.isoformat() if task.started_at else None,
-        'completed_at': task.completed_at.isoformat() if task.completed_at else None,
-    })
+    """JSON: {success, data} or {success:false, error}."""
+    try:
+        task = ReconTask.objects.select_related("project").get(pk=task_id)
+    except ReconTask.DoesNotExist:
+        return JsonResponse({"success": False, "error": "Task not found"}, status=404)
+    if task.project.user_id is not None and task.project.user_id != request.user.id:
+        return JsonResponse({"success": False, "error": "Not found"}, status=404)
+    return JsonResponse({"success": True, "data": {
+        "id": task.pk, "task_type": task.task_type, "status": task.status,
+        "progress": task.progress, "target": task.target,
+        "result_summary": task.result_summary, "error_message": task.error_message,
+        "created_at": task.created_at.isoformat(),
+        "started_at": task.started_at.isoformat() if task.started_at else None,
+        "completed_at": task.completed_at.isoformat() if task.completed_at else None,
+    }})
 
 
-@require_http_methods(['GET'])
 def project_active_tasks_api(request, project_id):
     """JSON endpoint returning all pending/running tasks for a project."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
     tasks = project.tasks.filter(status__in=['pending', 'running']).values(
         'id', 'task_type', 'status', 'progress', 'target', 'result_summary',
         'created_at', 'started_at',
     )
-    return JsonResponse({'tasks': list(tasks)})
+    return JsonResponse({'success': True, 'tasks': list(tasks)})
 
 
 def _serialize_for_json(obj):
@@ -495,9 +465,11 @@ def _serialize_for_json(obj):
 
 
 @require_http_methods(['GET'])
+@login_required
+@login_required
 def export_report_json(request, project_id):
     """Export all recon findings as a downloadable JSON report."""
-    project = get_object_or_404(ReconProject, pk=project_id)
+    project = _get_project(request, project_id)
 
     def whois_to_dict(r):
         return {

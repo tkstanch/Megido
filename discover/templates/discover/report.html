@@ -221,6 +221,8 @@
                     ⏳ Sensitive information scan is in progress... 
                     <span id="scan-status-text">Checking status...</span>
                 </div>
+                <div id="scan-error" class="hidden mt-3 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 text-red-700 dark:text-red-300 p-4 rounded-lg text-sm"></div>
+                <button id="scan-retry" class="hidden mt-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold" onclick="retryScanStatus()">Retry status check</button>
                 <div id="partial-results" class="hidden">
                     <p class="text-gray-600 dark:text-gray-400">Results will appear here as the scan progresses.</p>
                 </div>
@@ -379,28 +381,51 @@ if (window.MegidoProcessTracker) {
     );
 }
 
+function showScanError(msg){
+    const e=document.getElementById('scan-error'); const b=document.getElementById('scan-retry');
+    if(e){ e.textContent=msg; e.classList.remove('hidden'); }
+    if(b){ b.classList.remove('hidden'); }
+    const s=document.getElementById('scan-status-text'); if(s) s.textContent='Status check failed.';
+}
+function retryScanStatus(){
+    const e=document.getElementById('scan-error'); const b=document.getElementById('scan-retry');
+    if(e) e.classList.add('hidden'); if(b) b.classList.add('hidden');
+    pollAttempts=0; checkScanStatus();
+}
 function checkScanStatus() {
     if (pollAttempts >= maxPollAttempts) {
-        document.getElementById('scan-status-text').textContent = 'Scan is taking longer than expected. Please refresh the page.';
+        showScanError('Scan is taking longer than expected (5 min, 60 checks). The scan may still be running server-side. Refresh the page or click Retry to keep checking.');
         return;
     }
-    
     pollAttempts++;
-    
     fetch('/discover/scan-status/{{ scan.id }}/')
-        .then(response => response.json())
+        .then(async response => {
+            if(!response.ok){
+                const txt=await response.text().catch(()=> '');
+                throw new Error('Scan status HTTP '+response.status+' — '+(txt.slice(0,200)||'no detail'));
+            }
+            return response.json();
+        })
         .then(data => {
-            if (data.success && data.scan_completed) {
-                if (window.MegidoProcessTracker) {
-                    window.MegidoProcessTracker.unregisterProcess('Discover');
-                }
+            if (!data.success) throw new Error(data.error || data.detail || 'Scan status returned success=false');
+            if (data.scan_completed) {
+                if (window.MegidoProcessTracker) window.MegidoProcessTracker.unregisterProcess('Discover');
                 window.location.reload();
             } else {
                 if (data.total_findings > 0) {
-                    document.getElementById('scan-status-text').textContent = 
+                    document.getElementById('scan-status-text').textContent =
                         `Found ${data.total_findings} items so far (${data.high_risk_findings} high risk)...`;
                 }
                 setTimeout(checkScanStatus, 5000);
+            }
+        })
+        .catch(error => {
+            console.error('Error checking scan status:', error);
+            showScanError('Status check failed: '+error.message);
+            // do NOT auto-retry silently — user clicks Retry, avoids infinite hidden loop
+        });
+}
+setTimeout(checkScanStatus, 5000);
             }
         })
         .catch(error => {

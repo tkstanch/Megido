@@ -51,7 +51,7 @@
                 <p class="text-sm text-gray-400">{{ project.description|truncatechars:100 }}</p>
                 {% endif %}
                 <div class="grid grid-cols-2 gap-2 text-xs text-gray-500">
-                    <span>📋 {{ project.tasks.count }} tasks</span>
+                    <span>📋 {{ project.task_count }} tasks</span>
                     <span>🗓 {{ project.created_at|date:"M d, Y" }}</span>
                 </div>
                 <a href="{% url 'recon:project_detail' project.pk %}" class="btn btn-primary w-full text-center text-sm">

@@ -25,7 +25,9 @@
     {% endif %}
 
     <!-- Project header -->
-    <div class="card">
+    <div id="task-error" class="hidden mt-3 bg-red-50 dark:bg-red-900/20 border-l-4 border-red-500 text-red-700 dark:text-red-300 p-4 rounded-lg text-sm"></div>
+<button id="task-retry" class="hidden mt-2 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-semibold" onclick="retryTaskPoll()">Retry status check</button>
+<div class="card">
         <div class="card-body flex items-start justify-between">
             <div>
                 <h1 class="text-2xl font-bold text-white">🕵️ {{ project.name }}</h1>
@@ -345,6 +347,9 @@
     }
 
     let reloadScheduled = false;
+    function showTaskError(msg){ const e=document.getElementById('task-error'); const b=document.getElementById('task-retry'); if(!e) return; e.textContent=msg; e.classList.remove('hidden'); if(b) b.classList.remove('hidden'); }
+    function retryTaskPoll(){ const e=document.getElementById('task-error'); const b=document.getElementById('task-retry'); if(e) e.classList.add('hidden'); if(b) b.classList.add('hidden'); pollIndividualTasks(); }
+    window.retryTaskPoll = retryTaskPoll;
 
     function pollIndividualTasks() {
         const rows = document.querySelectorAll('[data-task-id][data-task-status="pending"], [data-task-id][data-task-status="running"]');
@@ -353,8 +358,10 @@
         rows.forEach(row => {
             const taskId = row.dataset.taskId;
             fetch(TASK_STATUS_BASE + taskId + '/status/')
-                .then(r => r.json())
-                .then(data => {
+                .then(r => { if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+                .then(payload => {
+                    if(!payload.success) throw new Error(payload.error || 'Status returned success=false');
+                    const data = payload.data || payload;
                     const prev = row.dataset.taskStatus;
                     updateBadge(row, data.status);
                     if ((data.status === 'completed' || data.status === 'failed') && prev !== data.status) {
@@ -364,7 +371,7 @@
                         }
                     }
                 })
-                .catch(() => {});
+                .catch(err => { showTaskError('Status check failed: '+err.message); });
         });
     }
 
