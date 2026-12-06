@@ -46,3 +46,4 @@ ai_engine/knowledge/
 *.mkv
 *.avi
 *.mov
+malware_analyser/yara_rules/.cache/
