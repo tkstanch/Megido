@@ -235,7 +235,7 @@ def export_to_sarif(findings, filename='findings.sarif'):
     }
     
     # Create rules (unique finding types)
-    finding_types = set(findings.values_list('finding_type', flat=True))
+    finding_types = {f.finding_type for f in findings}  # works for list and QuerySet
     for finding_type in finding_types:
         sarif['runs'][0]['tool']['driver']['rules'].append({
             'id': finding_type.replace(' ', '_').lower(),

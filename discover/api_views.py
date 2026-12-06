@@ -365,7 +365,7 @@ class SensitiveFindingViewSet(viewsets.ModelViewSet):
         
         GET /api/findings/export/?format=csv|json|sarif
         """
-        export_format = request.query_params.get('format', 'json')
+        export_format = request.query_params.get('export_format') or request.query_params.get('format', 'json')
         
         # Apply filters
         queryset = self.filter_queryset(self.get_queryset())

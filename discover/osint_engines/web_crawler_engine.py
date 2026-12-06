@@ -115,7 +115,11 @@ class WebCrawlerEngine(BaseOSINTEngine):
         for scheme in ('https', 'http'):
             url = f'{scheme}://{domain}'
             try:
-                resp = requests.head(url, timeout=5, allow_redirects=True)  # noqa: S501
+                validate_public_url(url)
+                resp = requests.head(url, timeout=5, allow_redirects=False)
+                if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get('Location'):
+                    validate_public_url(resp.headers['Location'])
+                    return resp.headers['Location']
                 if resp.status_code < 500:
                     return url
             except Exception:

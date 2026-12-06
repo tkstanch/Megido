@@ -4,6 +4,7 @@ Cloud bucket discovery service for the Recon app.
 Checks AWS S3 bucket existence and basic permissions; generates name
 variations from keywords.
 """
+from discover.ssrf import SSRFBlocked
 import logging
 
 from django.conf import settings
@@ -74,6 +75,11 @@ def check_s3_bucket(bucket_name: str) -> dict:
 
     try:
         import requests
+        import re as _re
+        if not isinstance(bucket_name, str) or not _re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", bucket_name.strip().lower()) or ".." in bucket_name or bucket_name.startswith("xn--"):
+            result["error"] = f"Invalid bucket name: {bucket_name}"
+            return result
+        bucket_name = bucket_name.strip().lower()
         bucket_url = f"https://{bucket_name}.s3.amazonaws.com"
         result['bucket_url'] = bucket_url
 

@@ -183,19 +183,19 @@ class FindingAPITestCase(APITestCase):
     
     def test_export_findings_json(self):
         """Test exporting findings as JSON"""
-        response = self.client.get('/discover/api/v1/findings/export/', {'format': 'json'})
+        response = self.client.get('/discover/api/v1/findings/export/', {'export_format': 'json'})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response['Content-Type'], 'application/json')
     
     def test_export_findings_csv(self):
         """Test exporting findings as CSV"""
-        response = self.client.get('/discover/api/v1/findings/export/', {'format': 'csv'})
+        response = self.client.get('/discover/api/v1/findings/export/', {'export_format': 'csv'})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response['Content-Type'], 'text/csv')
     
     def test_export_findings_sarif(self):
         """Test exporting findings as SARIF"""
-        response = self.client.get('/discover/api/v1/findings/export/', {'format': 'sarif'})
+        response = self.client.get('/discover/api/v1/findings/export/', {'export_format': 'sarif'})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response['Content-Type'], 'application/json')
 
