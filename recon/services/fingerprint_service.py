@@ -9,6 +9,8 @@ import re
 
 from django.conf import settings
 
+from discover.ssrf import SSRFBlocked, validate_public_url
+
 logger = logging.getLogger(__name__)
 
 # Max characters used when embedding header values in evidence strings.
@@ -95,11 +97,16 @@ def fingerprint_url(url: str, timeout: int = None) -> list:
 
     try:
         import requests
+        try:
+            url = validate_public_url(url)
+        except SSRFBlocked as e:
+            logger.error('Fingerprint blocked by SSRF guard: %s', e)
+            return findings
         resp = requests.get(
             url,
             timeout=timeout,
             headers={'User-Agent': 'Mozilla/5.0'},
-            allow_redirects=True,
+            allow_redirects=False,
         )
     except Exception as exc:
         logger.error("Fingerprinting request failed for %s: %s", url, exc)

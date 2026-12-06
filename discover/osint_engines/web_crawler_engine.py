@@ -18,6 +18,7 @@ import requests
 from bs4 import BeautifulSoup
 
 from .base_engine import BaseOSINTEngine
+from discover.ssrf import SSRFBlocked, safe_get, validate_public_url
 
 logger = logging.getLogger(__name__)
 
@@ -45,6 +46,10 @@ class WebCrawlerEngine(BaseOSINTEngine):
 
     def collect(self, target: str) -> Dict[str, Any]:
         domain = target.lower().strip()
+        try:
+            validate_public_url(domain)
+        except SSRFBlocked as e:
+            return {'domain': domain, 'links': [], 'forms': [], 'comments': [], 'js_endpoints': [], 'robots_txt': None, 'sitemaps': [], 'errors': [f'Blocked by SSRF guard: {e}']}
         max_pages = self._get_config('max_pages', 30)
         depth = self._get_config('max_depth', 2)
 
@@ -110,7 +115,7 @@ class WebCrawlerEngine(BaseOSINTEngine):
         for scheme in ('https', 'http'):
             url = f'{scheme}://{domain}'
             try:
-                resp = requests.head(url, timeout=5, verify=False, allow_redirects=True)  # noqa: S501
+                resp = requests.head(url, timeout=5, allow_redirects=True)  # noqa: S501
                 if resp.status_code < 500:
                     return url
             except Exception:
@@ -119,7 +124,7 @@ class WebCrawlerEngine(BaseOSINTEngine):
 
     def _fetch_robots(self, base_url: str) -> Optional[str]:
         try:
-            resp = requests.get(f'{base_url}/robots.txt', timeout=10, verify=False)  # noqa: S501
+            resp = safe_get(f'{base_url}/robots.txt', timeout=10)  # noqa: S501
             if resp.status_code == 200:
                 return resp.text
         except Exception:
@@ -135,7 +140,7 @@ class WebCrawlerEngine(BaseOSINTEngine):
         found = []
         for sm_url in sitemaps[:5]:
             try:
-                resp = requests.get(sm_url, timeout=10, verify=False)  # noqa: S501
+                resp = safe_get(sm_url, timeout=10)  # noqa: S501
                 if resp.status_code == 200:
                     found.append(sm_url)
             except Exception:
@@ -144,10 +149,9 @@ class WebCrawlerEngine(BaseOSINTEngine):
 
     def _crawl_page(self, url: str, domain: str) -> Optional[Dict[str, Any]]:
         try:
-            resp = requests.get(
+            resp = safe_get(
                 url,
-                timeout=15,
-                verify=False,  # noqa: S501
+                timeout=15,  # noqa: S501
                 headers={'User-Agent': 'Mozilla/5.0 (OSINT-Crawler)'},
                 allow_redirects=True,
             )
@@ -201,7 +205,7 @@ class WebCrawlerEngine(BaseOSINTEngine):
             for tag in soup.find_all('script', src=True)[:5]:
                 js_url = urljoin(url, tag['src'])
                 try:
-                    js_resp = requests.get(js_url, timeout=5, verify=False)  # noqa: S501
+                    js_resp = safe_get(js_url, timeout=5)  # noqa: S501
                     if js_resp.status_code == 200:
                         scripts.append(js_resp.text[:200_000])
                 except Exception:

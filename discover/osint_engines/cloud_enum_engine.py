@@ -108,7 +108,7 @@ class CloudEnumEngine(BaseOSINTEngine):
     def _check_s3_bucket(self, name: str) -> Tuple[str, str]:
         url = f'https://{name}.s3.amazonaws.com/'
         try:
-            resp = requests.get(url, timeout=5, verify=False)  # noqa: S501
+            resp = requests.get(url, timeout=5, verify=True)  # noqa: S501
             if resp.status_code == 200:
                 return 'open', url
             elif resp.status_code == 403:
@@ -122,7 +122,7 @@ class CloudEnumEngine(BaseOSINTEngine):
     def _check_azure_blob(self, name: str) -> Tuple[str, str]:
         url = f'https://{name}.blob.core.windows.net/'
         try:
-            resp = requests.get(url, timeout=5, verify=False)  # noqa: S501
+            resp = requests.get(url, timeout=5, verify=True)  # noqa: S501
             if resp.status_code in (200, 400):
                 return 'exists', url
         except Exception:
@@ -132,7 +132,7 @@ class CloudEnumEngine(BaseOSINTEngine):
     def _check_gcp_bucket(self, name: str) -> Tuple[str, str]:
         url = f'https://storage.googleapis.com/{name}/'
         try:
-            resp = requests.get(url, timeout=5, verify=False)  # noqa: S501
+            resp = requests.get(url, timeout=5, verify=True)  # noqa: S501
             if resp.status_code == 200:
                 return 'open', url
             elif resp.status_code == 403:
@@ -144,7 +144,7 @@ class CloudEnumEngine(BaseOSINTEngine):
     def _check_firebase(self, name: str) -> Tuple[str, str]:
         url = f'https://{name}.firebaseio.com/.json'
         try:
-            resp = requests.get(url, timeout=5, verify=False)  # noqa: S501
+            resp = requests.get(url, timeout=5, verify=True)  # noqa: S501
             if resp.status_code == 200:
                 return 'open', url
             elif resp.status_code == 401:
