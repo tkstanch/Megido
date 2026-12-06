@@ -1,27 +1,23 @@
-{% extends 'base.html' %}
-{% block title %}Dashboard - Data Tracer{% endblock %}
-{% block breadcrumb %}
-<li class="text-gray-500 dark:text-gray-400">Megido Security</li>
-<li class="text-gray-400 dark:text-gray-500 mx-2">/</li>
-<li><a href="{% url 'data_tracer:home' %}" class="text-gray-700 dark:text-gray-300">Data Tracer</a></li>
-<li class="text-gray-400 dark:text-gray-500 mx-2">/</li>
-<li class="text-gray-900 dark:text-white font-medium">Dashboard</li>
-{% endblock %}
-{% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    <div class="relative overflow-hidden rounded-3xl shadow-ultra-deep mesh-gradient-cinema grain light-ray">
-        <div class="absolute inset-0 bg-aurora opacity-95"></div>
-        <div class="relative glass-frosted-film p-8 text-center backdrop-blur-sm">
-            <h2 class="text-3xl font-bold text-white text-3d mb-3"><span class="text-shimmer text-reveal">Data Tracer Dashboard</span></h2>
-            <p class="text-white/90">Network Intelligence Platform</p>
-        </div>
-    </div>
-    <div class="card-holographic card-kinetic shadow-aurora-deep scroll-reveal">
-        <div class="card-body text-center py-12">
-            <div class="text-6xl mb-4">📡</div>
-            <p class="text-gray-500 dark:text-gray-400 text-lg">No data available yet. Run a scan to see results.</p>
-            <a href="{% url 'data_tracer:create_scan' %}" class="mt-6 inline-block btn btn-primary">Create New Scan</a>
-        </div>
-    </div>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Scan Schedule Dark</title><style>
+body{background:#0f172a;color:white;margin:0;padding:14px;font-family:system-ui}
+.card{background:white;color:black;border:3px solid black;border-radius:12px;padding:14px;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;margin-top:10px} th,td{border:3px solid black;padding:8px;text-align:left;font-size:12px} th{background:black;color:white}
+</style></head><body>
+<div style="background:linear-gradient(135deg,#7c3aed,#4c1d95);padding:14px;border-radius:14px;border:3px solid #a78bfa;display:flex;justify-content:space-between;align-items:center;">
+<h1 style="margin:0;font-size:18px;">Scan Schedule - Dark Industry Standard</h1>
+<a href="/data-tracer/" style="background:white;color:#7c3aed;padding:8px 16px;border-radius:999px;text-decoration:none;font-weight:900;border:3px solid black;">Back to Tracer</a>
 </div>
-{% endblock %}
+<div class="card">
+<h2 style="margin:0 0 10px 0;">Scheduled Scans - 3 Active</h2>
+<table>
+<tr><th>Target</th><th>Frequency</th><th>Type</th><th>Engines</th><th>Next Run</th><th>Status</th></tr>
+<tr><td><b>xpi.com.br</b></td><td>Daily 2 AM</td><td>IDOR + PII</td><td>15 Engines</td><td>Tomorrow 02:00</td><td><span style="background:#86efac;padding:2px 8px;border-radius:999px;font-weight:900;">Active</span></td></tr>
+<tr><td><b>api.xpi.com.br</b></td><td>Weekly Mon</td><td>API BOLA</td><td>API Security + JWT</td><td>Mon 03:00</td><td><span style="background:#fde68a;padding:2px 8px;border-radius:999px;font-weight:900;">Pending</span></td></tr>
+<tr><td><b>www.xpi.com.br</b></td><td>Hourly</td><td>Secrets Scan</td><td>TruffleHog + Creds</td><td>In 1 hour</td><td><span style="background:#86efac;padding:2px 8px;border-radius:999px;font-weight:900;">Active</span></td></tr>
+</table>
+<div style="margin-top:12px;display:flex;gap:8px;">
+<button style="background:black;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;">+ New Schedule</button>
+<button style="background:#d97706;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="location.href='/data-tracer/comparison/'">Compare Results</button>
+</div>
+</div>
+</body></html>

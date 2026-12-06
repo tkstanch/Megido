@@ -1,27 +1,33 @@
-{% extends 'base.html' %}
-{% block title %}Dashboard - Data Tracer{% endblock %}
-{% block breadcrumb %}
-<li class="text-gray-500 dark:text-gray-400">Megido Security</li>
-<li class="text-gray-400 dark:text-gray-500 mx-2">/</li>
-<li><a href="{% url 'data_tracer:home' %}" class="text-gray-700 dark:text-gray-300">Data Tracer</a></li>
-<li class="text-gray-400 dark:text-gray-500 mx-2">/</li>
-<li class="text-gray-900 dark:text-white font-medium">Dashboard</li>
-{% endblock %}
-{% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    <div class="relative overflow-hidden rounded-3xl shadow-ultra-deep mesh-gradient-cinema grain light-ray">
-        <div class="absolute inset-0 bg-aurora opacity-95"></div>
-        <div class="relative glass-frosted-film p-8 text-center backdrop-blur-sm">
-            <h2 class="text-3xl font-bold text-white text-3d mb-3"><span class="text-shimmer text-reveal">Data Tracer Dashboard</span></h2>
-            <p class="text-white/90">Network Intelligence Platform</p>
-        </div>
-    </div>
-    <div class="card-holographic card-kinetic shadow-aurora-deep scroll-reveal">
-        <div class="card-body text-center py-12">
-            <div class="text-6xl mb-4">📡</div>
-            <p class="text-gray-500 dark:text-gray-400 text-lg">No data available yet. Run a scan to see results.</p>
-            <a href="{% url 'data_tracer:create_scan' %}" class="mt-6 inline-block btn btn-primary">Create New Scan</a>
-        </div>
-    </div>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Scan Comparison Dark</title><style>
+body{background:#0f172a;color:white;margin:0;padding:14px;font-family:system-ui}
+.card{background:white;color:black;border:3px solid black;border-radius:12px;padding:14px;margin-bottom:10px}
+.diff-add{background:#dcfce7;border-left:4px solid #16a34a;padding:4px 8px;margin:4px 0} .diff-remove{background:#fecaca;border-left:4px solid #dc2626;padding:4px 8px;margin:4px 0}
+table{width:100%;border-collapse:collapse;margin-top:10px} th,td{border:3px solid black;padding:8px;text-align:left;font-size:12px} th{background:black;color:white}
+</style></head><body>
+<div style="background:linear-gradient(135deg,#d97706,#92400e);padding:14px;border-radius:14px;border:3px solid #fcd34d;display:flex;justify-content:space-between;align-items:center;">
+<h1 style="margin:0;font-size:18px;">Scan Comparison - Dark Industry Standard</h1>
+<a href="/data-tracer/" style="background:white;color:#d97706;padding:8px 16px;border-radius:999px;text-decoration:none;font-weight:900;border:3px solid black;">Back to Tracer</a>
 </div>
-{% endblock %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;">
+<div class="card"><h3 style="margin:0;">Scan #1 - Baseline</h3><p style="font-size:12px;">Date: 2024-01-15 10:00<br>Target: xpi.com.br?category=teste<br>Length: 2450 bytes<br>Findings: 0</p><div style="background:#e5e7eb;padding:8px;border-radius:6px;font-size:10px;">Response normal, no IDOR</div></div>
+<div class="card" style="background:linear-gradient(135deg,#fef2f2,#fecaca);"><h3 style="margin:0;color:#991b1b;">Scan #2 - Current (IDOR Found)</h3><p style="font-size:12px;">Date: 2024-01-16 11:30<br>Target: xpi.com.br?category=teste&documentNumber=123456<br>Length: 3200 bytes (+750)<br>Findings: 1 CRITICAL</p><div style="background:#dc2626;color:white;padding:8px;border-radius:6px;font-size:10px;font-weight:900;">IDOR DETECTED: category=teste leaks other user data</div></div>
+</div>
+<div class="card">
+<h2 style="margin:0 0 10px 0;">Diff Analysis - Length Based IDOR Detection</h2>
+<table>
+<tr><th>Metric</th><th>Scan #1</th><th>Scan #2</th><th>Diff</th><th>Verdict</th></tr>
+<tr><td>Response Length</td><td>2450</td><td>3200</td><td style="color:#dc2626;font-weight:900;">+750 (30%)</td><td>IDOR</td></tr>
+<tr><td>documentNumber</td><td>-</td><td>123456</td><td>New param</td><td>PII Leak</td></tr>
+<tr><td>apiKey</td><td>Hidden</td><td>AKIA...</td><td>Exposed</td><td>Secrets</td></tr>
+<tr><td>Status Code</td><td>200</td><td>200</td><td>Same</td><td>200 OK bypass</td></tr>
+</table>
+<div style="margin-top:12px;">
+<div class="diff-remove">- Scan #1: {"user":"me","data":"private"} - 2450 bytes - no leak</div>
+<div class="diff-add">+ Scan #2: {"user":"other","documentNumber":"123456","cpf":"...","apiKey":"AKIA..."} - 3200 bytes - IDOR + PII + Secrets</div>
+</div>
+<div style="margin-top:12px;display:flex;gap:8px;">
+<button style="background:#dc2626;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="location.href='/data-tracer/vulnerabilities/'">View Vuln Dashboard</button>
+<button style="background:#7c3aed;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="location.href='/manipulator/?from=tracer&vuln_param=category&vuln_type=IDOR&evidence=Length+2450+vs+3200'">Send to Manipulator</button>
+</div>
+</div>
+</body></html>

@@ -8,7 +8,17 @@
 <li class="text-gray-900 dark:text-white font-medium">Scanner</li>
 {% endblock %}
 
-{% block extra_style %}{% endblock %}
+{% block extra_style %}
+<style>
+/* FIX: scan form invisible in dark mode */
+.dark .form-input { color:#f9fafb !important; background-color:#1f2937 !important; border-color:#4b5563 !important; }
+.dark .form-input::placeholder { color:#9ca3af !important; opacity:1 !important; }
+.dark .form-input:focus { border-color:#667eea !important; box-shadow:0 0 0 2px rgba(102,126,234,.4) !important; }
+.dark .form-label { color:#e5e7eb !important; }
+/* Safety: never hide scan form / history with reveal animations */
+.card-kinetic { opacity:1 !important; transform:none !important; visibility:visible !important; }
+</style>
+{% endblock %}
 
 {% block content %}
 {% include 'components/ai_panel.html' %}
@@ -62,7 +72,7 @@
     </div>
 
     <!-- Scan Form Card with Kinetic 3D Effects -->
-    <div class="card-kinetic border-living ripple-container scroll-reveal">
+    <div class="card-kinetic border-living ripple-container">
         <div class="card-header glass-split-depth">
             <h3 class="card-title flex items-center gap-3">
                 <div class="p-2 rounded-lg icon-holographic-shift">
@@ -129,7 +139,7 @@
 
     {% if recent_scans %}
     <!-- Scan History Section -->
-    <div class="card-kinetic border-living scroll-reveal" id="scan-history-section">
+    <div class="card-kinetic border-living" id="scan-history-section">
         <div class="card-header glass-split-depth">
             <h3 class="card-title flex items-center gap-3">
                 <div class="p-2 rounded-lg icon-holographic-shift">

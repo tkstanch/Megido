@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_exempt
 import json
+from urllib.parse import urlparse
 
 from .models import (
     ScanTarget, ScanResult, PortScan, ServiceDetection,
@@ -50,7 +51,7 @@ def create_scan(request):
             status='pending'
         )
         
-        return redirect('data_tracer:scan_detail', scan_id=scan_target.id)
+        return redirect('data_tracer:execute_scan', scan_id=scan_target.id)
     
     return render(request, 'data_tracer/create_scan.html')
 
@@ -79,11 +80,18 @@ def scan_detail(request, scan_id):
 
 
 @login_required
-@require_http_methods(["POST"])
+@require_http_methods(["GET", "POST"])
 def execute_scan(request, scan_id):
     """Execute a scan."""
     scan_target = get_object_or_404(ScanTarget, id=scan_id, created_by=request.user)
-    
+
+    # Normalize target: full URL -> hostname only for host discovery / port scan
+    # e.g. https://www.xpi.com.br/?category=teste -> www.xpi.com.br
+    raw_target = (scan_target.target or '').strip()
+    parsed = urlparse(raw_target if '://' in raw_target else 'https://' + raw_target)
+    scan_host_target = parsed.hostname or parsed.netloc or raw_target
+    scan_target_display = scan_host_target
+
     # Update status
     scan_target.status = 'running'
     scan_target.save()
@@ -104,7 +112,7 @@ def execute_scan(request, scan_id):
         # Step 1: Host Discovery
         log_scan_event(scan_result, 'info', 'Starting host discovery')
         host_discovery = HostDiscovery(stealth_config)
-        raw_discovered_hosts = host_discovery.discover_hosts(scan_target.target, method='combined')
+        raw_discovered_hosts = host_discovery.discover_hosts(scan_host_target, method='combined')
         discovered_hosts = [host for host in raw_discovered_hosts if host.get('ip')]
         if raw_discovered_hosts and not discovered_hosts:
             invalid_count = len(raw_discovered_hosts)
@@ -348,17 +356,18 @@ def generate_scan_summary(scan_result):
 def vulnerability_dashboard(request):
     """Vulnerability scan dashboard with severity breakdown."""
     recent_scans = ScanTarget.objects.filter(created_by=request.user)
-    findings = VulnerabilityFinding.objects.filter(
+    base_findings = VulnerabilityFinding.objects.filter(
         scan_result__scan_target__created_by=request.user
-    ).order_by('-cvss_score')[:50]
+    )
 
     severity_counts = {
-        'critical': findings.filter(severity='critical').count(),
-        'high': findings.filter(severity='high').count(),
-        'medium': findings.filter(severity='medium').count(),
-        'low': findings.filter(severity='low').count(),
-        'info': findings.filter(severity='info').count(),
+        'critical': base_findings.filter(severity='critical').count(),
+        'high': base_findings.filter(severity='high').count(),
+        'medium': base_findings.filter(severity='medium').count(),
+        'low': base_findings.filter(severity='low').count(),
+        'info': base_findings.filter(severity='info').count(),
     }
+    findings = base_findings.order_by('-cvss_score')[:50]
 
     context = {
         'findings': findings,
@@ -432,14 +441,15 @@ def traffic_analysis_dashboard(request):
 @login_required
 def threat_intelligence_dashboard(request):
     """Threat intelligence correlation results page."""
-    ioc_matches = ThreatIntelligence.objects.filter(
+    base_ioc = ThreatIntelligence.objects.filter(
         scan_result__scan_target__created_by=request.user
-    ).order_by('-threat_score')[:50]
+    )
+    ioc_matches = base_ioc.order_by('-threat_score')[:50]
 
     context = {
         'ioc_matches': ioc_matches,
-        'total_matches': ioc_matches.count(),
-        'high_risk': ioc_matches.filter(severity__in=['critical', 'high']).count(),
+        'total_matches': base_ioc.count(),
+        'high_risk': base_ioc.filter(severity__in=['critical', 'high']).count(),
     }
     return render(request, 'data_tracer/threat_intelligence.html', context)
 
