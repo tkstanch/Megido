@@ -1420,7 +1420,7 @@ class ExecuteTaskWithSelectionTest(TestCase):
         with patch('sql_attacker.services.execute_task') as mock_execute:
             execute_task_with_selection(self.task.id)
 
-        mock_execute.assert_called_once_with(self.task.id)
+        mock_execute.assert_called_once_with(self.task.id, progress_callback=None)
 
     def test_no_double_status_set(self):
         """execute_task_with_selection must not set status='running' before execute_task does."""
