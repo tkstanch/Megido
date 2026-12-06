@@ -9,7 +9,7 @@ Usage::
 
     limiter = AdaptiveRateLimiter(initial_delay=1.0)
 
-    response = requests.get(url)
+    response = requests.get(url, timeout=10)
     limiter.record_response(response.status_code, response_time_s * 1000)
     limiter.wait()  # sleeps for the adaptive delay before the next request
 """

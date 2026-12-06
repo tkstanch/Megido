@@ -11,7 +11,7 @@ def scan_with_bypass(base_url, path, timeout=10):
     
     # First try normal with proper error handling
     try:
-        r = requests.get(target, headers=headers_base, timeout=timeout, allow_redirects=False, verify=False)
+        r = requests.get(target, headers=headers_base, timeout=timeout, allow_redirects=False, verify=True)  # never disable TLS verify for non-lab targets
         if r.status_code not in [403,405,406]:
             return [{'url': target, 'status': r.status_code, 'bypassed': False, 'reason': 'direct ok'}]
     except (ConnectionError, ReadTimeout, ChunkedEncodingError) as e:
@@ -29,7 +29,7 @@ def scan_with_bypass(base_url, path, timeout=10):
             # Small delay to avoid rate-limit reset
             time.sleep(random.uniform(0.3, 0.8))
             
-            req = requests.request(method, url, headers=headers, timeout=timeout, allow_redirects=False, verify=False)
+            req = requests.request(method, url, headers=headers, timeout=timeout, allow_redirects=False, verify=True)
             is_bypassed = req.status_code not in [403,405,406,0]
             results.append({'url': url, 'status': req.status_code, 'bypassed': is_bypassed, 'reason': p['reason'], 'payload': p})
             if is_bypassed and req.status_code < 400:

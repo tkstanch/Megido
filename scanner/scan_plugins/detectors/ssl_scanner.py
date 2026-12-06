@@ -338,7 +338,7 @@ class SSLScannerPlugin(BaseScanPlugin):
             return findings
         
         try:
-            response = requests.get(url, timeout=config.get('timeout', 10), verify=False)
+            response = requests.get(url, timeout=config.get('timeout', 10), verify=True)
             content = response.text.lower()
             
             # Look for HTTP resources in HTTPS page

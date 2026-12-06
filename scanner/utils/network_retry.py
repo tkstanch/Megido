@@ -304,7 +304,7 @@ def retry_with_backoff(
     Example:
         @retry_with_backoff(max_retries=3, base_delay=1.0)
         def fetch_data(url):
-            return requests.get(url)
+            return requests.get(url, timeout=10)
     """
     def decorator(func: Callable) -> Callable:
         @wraps(func)

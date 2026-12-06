@@ -304,7 +304,8 @@
         </div>
         
         <div class="flex gap-3">
-            <button type="submit" class="btn btn-primary">✓ Create Task</button>
+            <label style="display:block;margin:12px 0;"><input type="checkbox" name="confirm_authorized" required> I confirm I am authorized to test this target and it is in scope. Private / internal targets are blocked.</label>
+<button type="submit" class="btn btn-primary">✓ Create Task</button>
             <a href="{% url 'sql_attacker:dashboard' %}" class="btn btn-secondary">✗ Cancel</a>
         </div>
     </form>

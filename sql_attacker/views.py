@@ -1,3 +1,4 @@
+from .guardrails import AuthorizationError, ScopeViolationError, check_authorization, check_scope
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -215,6 +216,13 @@ def task_create(request):
                 'error': 'Invalid JSON format in parameters'
             })
         
+        # Guardrails: explicit authorization + scope, BEFORE any task is created
+        try:
+            check_authorization(authorized=request.POST.get('confirm_authorized') == 'on')
+            check_scope(target_url, allowed_domains=[], block_private_ips=True)
+        except (AuthorizationError, ScopeViolationError) as e:
+            return render(request, 'sql_attacker/task_create.html', {'error': f'Blocked by guardrails: {e}'})
+
         # Create task
         task = SQLInjectionTask.objects.create(
             target_url=target_url,
@@ -423,8 +431,14 @@ def api_tasks(request):
     
     elif request.method == 'POST':
         try:
+            _t = request.data.get('target_url')
+            try:
+                check_authorization(authorized=request.data.get('authorized') is True or request.data.get('confirm_authorized') is True)
+                check_scope(_t, allowed_domains=[], block_private_ips=True)
+            except (AuthorizationError, ScopeViolationError) as e:
+                return Response({'error': f'Blocked by guardrails: {e}'}, status=status.HTTP_403_FORBIDDEN)
             task = SQLInjectionTask.objects.create(
-                target_url=request.data.get('target_url'),
+                target_url=_t,
                 http_method=request.data.get('http_method', 'GET'),
                 get_params=request.data.get('get_params', {}),
                 post_params=request.data.get('post_params', {}),
@@ -647,6 +661,10 @@ def api_task_execute(request, pk):
     try:
         task = SQLInjectionTask.objects.get(pk=pk)
         
+        try:
+            check_scope(task.target_url, allowed_domains=[], block_private_ips=True)
+        except ScopeViolationError as e:
+            return Response({'error': f'Blocked by guardrails: {e}'}, status=status.HTTP_403_FORBIDDEN)
         if task.status == 'running':
             return Response({
                 'error': 'Task is already running'
