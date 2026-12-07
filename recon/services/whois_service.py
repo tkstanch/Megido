@@ -24,9 +24,10 @@ def _get_timeout():
 
 def _registrable_domain(host):
     """'app.smartsheet.com' -> 'smartsheet.com', 'a.b.co.uk' -> 'b.co.uk'"""
+    host = (host or "").strip().lower()
     try:
         import tldextract
-        ext = tldextract.extract(host or "")
+        ext = tldextract.extract(host)
         if ext.domain and ext.suffix:
             return f"{ext.domain}.{ext.suffix}"
     except Exception:

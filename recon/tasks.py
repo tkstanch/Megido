@@ -78,6 +78,25 @@ def run_whois_lookup(self, project_id: int, domain: str):
     from .models import ReconProject, ReconTask, WhoisResult
     domain = _clean_domain(domain)
 
+    # Fail fast on invalid input, even if called directly bypassing the view.
+    # Never save a WhoisResult for an IP or a fake / reversed TLD.
+    import ipaddress
+    try:
+        ipaddress.ip_address(domain)
+        _is_ip = True
+    except ValueError:
+        _is_ip = False
+    import tldextract
+    _ext = tldextract.extract(domain)
+    if _is_ip or not _ext.domain or not _ext.suffix:
+        logger.warning("Refusing WHOIS for invalid domain: %s", domain)
+        _bad = ReconTask.objects.filter(
+            project_id=project_id, task_type='whois', target=domain, status__in=['pending', 'running']
+        ).first()
+        if _bad:
+            _mark_failed(_bad, f"Invalid domain: {domain}")
+        return {"status": "failed", "error": f"Invalid domain: {domain}"}
+
     task_obj = ReconTask.objects.filter(
         project_id=project_id,
         task_type='whois',

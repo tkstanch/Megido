@@ -184,7 +184,7 @@ def project_detail(request, project_id):
 # ---------------------------------------------------------------------------
 
 def _clean_domain(raw):
-    """'https://app.smartsheet.com/foo?x=1' -> 'app.smartsheet.com'"""
+    """'https://app.example.com/foo?x=1' -> 'app.example.com'"""
     from urllib.parse import urlparse
     s = (raw or "").strip()
     if "://" not in s:
@@ -202,6 +202,18 @@ def whois_lookup(request, project_id):
     domain = _clean_domain(domain)
     if not domain:
         messages.error(request, 'Please supply a domain.')
+        return redirect('recon:whois_results', project_id=project.pk)
+    # Reject IPs, reversed / doubled input, and fake TLDs before queueing
+    import ipaddress
+    try:
+        ipaddress.ip_address(domain)
+        is_ip = True
+    except ValueError:
+        is_ip = False
+    import tldextract
+    ext = tldextract.extract(domain)
+    if is_ip or not ext.domain or not ext.suffix:
+        messages.error(request, 'Please supply a valid domain, e.g. example.com.')
         return redirect('recon:whois_results', project_id=project.pk)
 
     return _queue_task(request, project, 'whois', domain, 'run_whois_lookup', 'recon:whois_results')
