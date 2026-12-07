@@ -23,7 +23,7 @@ def _get_timeout():
 
 
 def _registrable_domain(host):
-    """'app.smartsheet.com' -> 'smartsheet.com', 'a.b.co.uk' -> 'b.co.uk'"""
+    """'app.example.com' -> 'example.com', 'a.b.co.uk' -> 'b.co.uk'"""
     host = (host or "").strip().lower()
     try:
         import tldextract
