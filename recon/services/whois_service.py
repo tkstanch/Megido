@@ -21,6 +21,21 @@ def _get_timeout():
     return _TIMEOUT
 
 
+
+def _registrable_domain(host):
+    """'app.smartsheet.com' -> 'smartsheet.com', 'a.b.co.uk' -> 'b.co.uk'"""
+    try:
+        import tldextract
+        ext = tldextract.extract(host or "")
+        if ext.domain and ext.suffix:
+            return f"{ext.domain}.{ext.suffix}"
+    except Exception:
+        pass
+    parts = (host or "").strip(".").lower().split(".")
+    if len(parts) >= 2:
+        return ".".join(parts[-2:])
+    return host
+
 def perform_whois_lookup(domain: str) -> dict:
     """
     Perform a WHOIS lookup for *domain* and return a structured dict.
@@ -38,6 +53,7 @@ def perform_whois_lookup(domain: str) -> dict:
         registrant_org, registrant_phone, registrant_address,
         creation_date, expiration_date, name_servers, status, raw_data.
     """
+    domain = _registrable_domain(domain)
     result = {
         'registrar': '',
         'registrant_name': '',
@@ -130,6 +146,7 @@ def _rdap_lookup(domain: str, result: dict) -> dict:
     Returns:
         The populated result dict.
     """
+    domain = _registrable_domain(domain)
     try:
         import requests
         url = f"https://rdap.org/domain/{domain}"

@@ -6,6 +6,8 @@ WHOIS results, subdomain discoveries, port scans, directory brute-force,
 cloud bucket findings, GitHub recon, and technology fingerprints.
 """
 from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.exceptions import ValidationError
+import ipaddress, re
 from django.db import models
 from django.contrib.auth.models import User
 
@@ -25,6 +27,19 @@ class ReconProject(models.Model):
         related_name='recon_projects',
     )
     is_active = models.BooleanField(default=True)
+    # --- Phase 1: Authorization / Industry-standard engagement ---
+    ENGAGEMENT_CHOICES = [
+        ('pentest', 'Authorized Penetration Test'),
+        ('bug_bounty', 'Bug Bounty (in-scope only)'),
+        ('own_asset', 'Own Asset / Own Domain'),
+        ('research', 'Research / Lab (isolated)'),
+    ]
+    engagement_type = models.CharField(max_length=20, choices=ENGAGEMENT_CHOICES, default='own_asset')
+    authorization_confirmed = models.BooleanField(default=False, help_text='I confirm I have written authorization to test these targets')
+    authorization_name = models.CharField(max_length=200, blank=True, help_text='Name of person/org who authorized testing')
+    authorization_date = models.DateField(null=True, blank=True)
+    authorization_reference = models.CharField(max_length=200, blank=True, help_text='Ticket / contract / bug bounty program URL')
+    rules_of_engagement = models.TextField(blank=True, help_text='Do-not-test list, rate limits, out-of-scope notes')
 
     class Meta:
         ordering = ['-created_at']
@@ -61,9 +76,25 @@ class ScopeTarget(models.Model):
         verbose_name = 'Scope Target'
         verbose_name_plural = 'Scope Targets'
 
+    def clean(self):
+        super().clean()
+        val = self.target.strip().lower()
+        # Block private / loopback / link-local / reserved
+        # Extract IP if target is IP or IP:port or CIDR
+        ip_str = val.split(':')[0].split('/')[0]
+        try:
+            ip = ipaddress.ip_address(ip_str)
+            if not ip.is_global:
+                raise ValidationError(f'Out of scope: {ip_str} is private/reserved/loopback. Only public targets allowed unless lab mode.')
+        except ValueError:
+            pass  # not an IP, it's a domain - ok
+        if val in ('localhost', '127.0.0.1', '::1') or val.endswith('.local') or val.endswith('.lan'):
+            raise ValidationError('localhost / .local targets are not allowed in production recon.')
+        if not re.match(r'^[a-z0-9._\-/:]+$', val):
+            raise ValidationError('Invalid target format.')
+
     def __str__(self):
         return f"{self.target} ({self.target_type})"
-
 
 class WhoisResult(models.Model):
     """WHOIS lookup results for a domain."""
@@ -86,9 +117,11 @@ class WhoisResult(models.Model):
     status = models.TextField(blank=True)
     warning = models.TextField(blank=True)
     queried_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         ordering = ['-queried_at']
+        constraints = [models.UniqueConstraint(fields=['project', 'domain'], name='uniq_whois_project_domain')]
         verbose_name = 'WHOIS Result'
         verbose_name_plural = 'WHOIS Results'
 
@@ -224,6 +257,7 @@ class DirectoryFinding(models.Model):
         ordering = ['-discovered_at']
         verbose_name = 'Directory Finding'
         verbose_name_plural = 'Directory Findings'
+        constraints = [models.UniqueConstraint(fields=['project', 'target_url', 'path'], name='uniq_directory_project_url_path')]
 
     def __str__(self):
         return f"{self.status_code} {self.full_url or self.path}"
@@ -320,6 +354,7 @@ class TechFingerprint(models.Model):
         ordering = ['-discovered_at']
         verbose_name = 'Tech Fingerprint'
         verbose_name_plural = 'Tech Fingerprints'
+        constraints = [models.UniqueConstraint(fields=['project', 'target_url', 'technology', 'version'], name='uniq_tech_project_url_tech_version')]
 
     def __str__(self):
         return f"{self.technology} {self.version} @ {self.target_url[:60]}"
@@ -374,3 +409,29 @@ class ReconTask(models.Model):
 
     def __str__(self):
         return f"{self.task_type} - {self.status} ({self.project})"
+
+
+class ReconAuditLog(models.Model):
+    """Who ran what against which target - required for professional reporting."""
+    ACTION_CHOICES = [
+        ('create_project', 'Create Project'),
+        ('add_target', 'Add Target'),
+        ('remove_target', 'Remove Target'),
+        ('run_task', 'Run Task'),
+        ('cancel_task', 'Cancel Task'),
+        ('export', 'Export Report'),
+        ('authorize', 'Confirm Authorization'),
+    ]
+    project = models.ForeignKey(ReconProject, on_delete=models.CASCADE, related_name='audit_logs')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    action = models.CharField(max_length=30, choices=ACTION_CHOICES)
+    target = models.CharField(max_length=500, blank=True)
+    detail = models.TextField(blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user} {self.action} {self.target}"

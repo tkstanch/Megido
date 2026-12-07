@@ -76,9 +76,38 @@ def dashboard(request):
         qs = qs.filter(Q(user=request.user) | Q(user__isnull=True))
     else:
         qs = qs.filter(user__isnull=True)
-    projects = qs.annotate(task_count=Count('tasks')).prefetch_related('tasks')
-    context = {'projects': projects}
-    return render(request, 'recon/dashboard.html', context)
+    # Project search (second black card)
+    search = (request.GET.get("search") or "").strip()
+    if search:
+        qs = qs.filter(Q(name__icontains=search) | Q(description__icontains=search))
+    projects = qs.annotate(task_count=Count("tasks")).prefetch_related("tasks")
+    # Global findings search (first black card) + recent findings (bottom-right card)
+    q = (request.GET.get("q") or "").strip()
+    # Restrict findings to visible projects
+    visible_ids = list(projects.values_list("id", flat=True))
+    def _collect(model, value_fn, label, q_fields):
+        items = model.objects.filter(project_id__in=visible_ids).select_related("project").order_by("-discovered_at" if hasattr(model, "discovered_at") else "-id")[:50]
+        out = []
+        for o in items:
+            v = value_fn(o)
+            if q:
+                hay = " ".join(str(getattr(o, f, "") or "") for f in q_fields) + " " + str(v)
+                if q.lower() not in hay.lower():
+                    continue
+            out.append({"value": v, "label": label, "project_name": o.project.name, "project_id": o.project_id})
+        return out
+    recent = []
+    recent += _collect(SubdomainResult, lambda o: o.subdomain, "Subdomain", ["subdomain", "ip_address", "source", "title"])
+    recent += _collect(ServicePort, lambda o: f"{o.host}:{o.port}/{o.protocol} {o.service_name}", "Port", ["host", "service_name", "service_version"])
+    recent += _collect(DirectoryFinding, lambda o: o.full_url or o.path, "Directory", ["path", "full_url", "target_url"])
+    recent += _collect(BucketFinding, lambda o: f"{o.provider}:{o.bucket_name}", "Bucket", ["bucket_name", "provider", "bucket_url"])
+    recent += _collect(GitHubFinding, lambda o: o.repository or o.file_path or o.content[:80], "GitHub", ["repository", "file_path", "content"])
+    recent += _collect(TechFingerprint, lambda o: f"{o.technology} {o.version}".strip(), "Fingerprint", ["technology", "version", "category", "target_url"])
+    recent += _collect(WhoisResult, lambda o: o.domain, "WHOIS", ["domain", "registrar"])
+    # Most recent first — keep stable order by slicing after sort by model order is fine, limit to 10 for card
+    recent_findings = recent[:10]
+    context = {"projects": projects, "recent_findings": recent_findings, "search": search, "q": q}
+    return render(request, "recon/dashboard.html", context)
 
 
 # ---------------------------------------------------------------------------
@@ -154,12 +183,23 @@ def project_detail(request, project_id):
 # WHOIS
 # ---------------------------------------------------------------------------
 
+def _clean_domain(raw):
+    """'https://app.smartsheet.com/foo?x=1' -> 'app.smartsheet.com'"""
+    from urllib.parse import urlparse
+    s = (raw or "").strip()
+    if "://" not in s:
+        s = "http://" + s
+    host = urlparse(s).netloc or urlparse(s).path
+    host = host.split("/")[0].split(":")[0].split("@")[-1].lower()
+    return host.strip(".")
+
 @require_http_methods(['POST'])
 @login_required
 def whois_lookup(request, project_id):
     """Trigger a WHOIS lookup for the supplied domain."""
     project = _get_project(request, project_id)
     domain = request.POST.get('domain', '').strip()
+    domain = _clean_domain(domain)
     if not domain:
         messages.error(request, 'Please supply a domain.')
         return redirect('recon:whois_results', project_id=project.pk)

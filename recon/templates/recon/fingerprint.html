@@ -28,6 +28,7 @@
     <div class="card">
         <div class="card-header"><h2 class="text-xl font-semibold text-white">🧬 Technology Fingerprinting</h2></div>
         <div class="card-body">
+            <p class="text-xs text-blue-300 bg-blue-900/20 border border-blue-700 rounded p-2 mb-3">ℹ️ Re-running this scan updates existing findings — it will not create duplicates.</p>
             <form method="post" action="{% url 'recon:fingerprint_scan' project.pk %}" class="flex gap-3">
                 {% csrf_token %}
                 <input type="url" name="target_url" class="input flex-1" placeholder="https://example.com" required>

@@ -56,6 +56,16 @@ def _create_task(project, task_type, target):
     )
 
 
+def _clean_domain(raw):
+    from urllib.parse import urlparse
+    s = (raw or "").strip()
+    if "://" not in s:
+        s = "http://" + s
+    host = urlparse(s).netloc or urlparse(s).path
+    host = host.split("/")[0].split(":")[0].split("@")[-1].lower()
+    return host.strip(".")
+
+
 @shared_task(bind=True)
 def run_whois_lookup(self, project_id: int, domain: str):
     """
@@ -66,6 +76,7 @@ def run_whois_lookup(self, project_id: int, domain: str):
         domain: Domain to query.
     """
     from .models import ReconProject, ReconTask, WhoisResult
+    domain = _clean_domain(domain)
 
     task_obj = ReconTask.objects.filter(
         project_id=project_id,
@@ -83,9 +94,20 @@ def run_whois_lookup(self, project_id: int, domain: str):
         project = ReconProject.objects.get(pk=project_id)
         from .services.whois_service import perform_whois_lookup
         data = perform_whois_lookup(domain)
-        WhoisResult.objects.create(
+        # Block localhost / private IPs - never valid recon targets
+        import ipaddress
+        try:
+            ip = ipaddress.ip_address(domain)
+        except ValueError:
+            pass  # not an IP, it's a real domain - continue
+        else:
+            if ip.is_private or ip.is_loopback or ip.is_reserved or ip.is_link_local:
+                raise ValueError(f"Refusing WHOIS for private/loopback IP: {domain}")
+
+        WhoisResult.objects.update_or_create(
             project=project,
             domain=domain,
+            defaults=dict(
             raw_data=data.get('raw_data', ''),
             registrar=data.get('registrar', ''),
             registrant_name=data.get('registrant_name', ''),
@@ -98,7 +120,7 @@ def run_whois_lookup(self, project_id: int, domain: str):
             name_servers=data.get('name_servers', '[]'),
             status=data.get('status', ''),
             warning=data.get('warning', ''),
-        )
+        ))
         if task_obj:
             _mark_completed(task_obj, f"WHOIS lookup completed for {domain}")
         logger.info("WHOIS lookup complete for %s", domain)
@@ -124,6 +146,7 @@ def run_subdomain_enum(self, project_id: int, domain: str):
         domain: Root domain to enumerate.
     """
     from .models import ReconProject, ReconTask, SubdomainResult
+    domain = _clean_domain(domain)
 
     task_obj = ReconTask.objects.filter(
         project_id=project_id,
@@ -184,6 +207,7 @@ def run_port_scan(self, project_id: int, host: str, api_key: str = None):
         api_key: Optional Shodan API key override.
     """
     from .models import ReconProject, ReconTask, ServicePort
+    host = _clean_domain(host)
 
     task_obj = ReconTask.objects.filter(
         project_id=project_id,
@@ -274,17 +298,18 @@ def run_directory_bruteforce(self, project_id: int, target_url: str):
         findings = brute_force_directories(target_url)
         saved = 0
         for f in findings:
-            DirectoryFinding.objects.create(
+            DirectoryFinding.objects.update_or_create(
                 project=project,
                 target_url=target_url,
                 path=f['path'],
+                defaults=dict(
                 full_url=f.get('full_url', ''),
                 status_code=f['status_code'],
                 content_length=f.get('content_length'),
                 content_type=f.get('content_type', ''),
                 redirect_url=f.get('redirect_url', ''),
                 is_interesting=f.get('is_interesting', False),
-            )
+            ))
             saved += 1
 
         if task_obj:
@@ -480,15 +505,16 @@ def _do_fingerprinting(project_id: int, target_url: str, task_obj=None) -> int:
         findings = fingerprint_url(target_url)
         saved = 0
         for f in findings:
-            TechFingerprint.objects.create(
+            TechFingerprint.objects.update_or_create(
                 project=project,
                 target_url=target_url,
                 technology=f.get('technology', ''),
                 version=f.get('version', ''),
+                defaults=dict(
                 category=f.get('category', ''),
                 evidence=f.get('evidence', ''),
                 confidence=f.get('confidence', 100),
-            )
+            ))
             saved += 1
 
         if task_obj:

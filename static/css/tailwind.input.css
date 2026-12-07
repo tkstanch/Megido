@@ -2659,3 +2659,24 @@
   }
 }
 
+/* Fix: .input was used in templates but never defined - alias to .form-input */
+.input {
+    @apply w-full rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-900 transition-all duration-200;
+}
+.dark .input {
+    @apply border-gray-600 bg-gray-800 text-gray-100;
+}
+.input::placeholder {
+    @apply text-gray-400;
+}
+.dark .input::placeholder {
+    @apply text-gray-500;
+}
+
+/* Also fix .form-input - it was missing explicit text color, so it inherited white-on-white */
+.form-input {
+    @apply text-gray-900;
+}
+.dark .form-input {
+    @apply text-gray-100;
+}
