@@ -185,14 +185,9 @@ def project_detail(request, project_id):
 # ---------------------------------------------------------------------------
 
 def _clean_domain(raw):
-    """'https://app.example.com/foo?x=1' -> 'app.example.com'"""
-    from urllib.parse import urlparse
-    s = (raw or "").strip()
-    if "://" not in s:
-        s = "http://" + s
-    host = urlparse(s).netloc or urlparse(s).path
-    host = host.split("/")[0].split(":")[0].split("@")[-1].lower()
-    return host.strip(".")
+    """'https://app.example.com/foo?x=1' -> 'app.example.com'
+    'http/com.example.com' -> 'com.example.com'"""
+    return normalize_domain_input(raw)
 
 @require_http_methods(['POST'])
 @login_required

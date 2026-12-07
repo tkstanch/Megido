@@ -43,7 +43,17 @@ def normalize_domain_input(raw):
         s = s.split("]", 1)[0].lstrip("[")
     elif ":" in s:
         s = s.split(":", 1)[0]
-    return s.strip().rstrip(".")
+    s = s.strip().rstrip(".")
+    # fix doubled: com.smartsheet.smartsheet -> smartsheet.com
+    # fix reversed: com.smartsheet -> smartsheet.com
+    parts = s.split(".")
+    if len(parts) >= 2 and parts[-1] == parts[-2]:
+        parts = parts[:-1]
+        s = ".".join(parts)
+    if len(parts) >= 2 and parts[0] in ("com", "net", "org", "io") and parts[-1] not in ("com", "net", "org", "io", "co", "uk"):
+        # com.smartsheet -> smartsheet.com
+        s = ".".join(reversed(parts))
+    return s
 def _get_timeout():
     global _TIMEOUT
     if _TIMEOUT is None:
