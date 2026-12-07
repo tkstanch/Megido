@@ -14,6 +14,36 @@ logger = logging.getLogger(__name__)
 _TIMEOUT = None
 
 
+
+def normalize_domain_input(raw):
+    """'https://app.example.com/foo?x=1' -> 'app.example.com'"""
+    if not raw:
+        return ""
+    s = raw.strip().lower()
+    # strip scheme, all sloppy forms: https:// http:// http:/ http: http// //
+    # loop so http/com... -> com... and http://... -> ... both work
+    # longest prefixes first
+    for prefix in ("https://", "http://", "https:/", "http:/", "https/", "http/", "https:", "http:", "//"):
+        if s.startswith(prefix):
+            s = s[len(prefix):]
+            break
+    # handle leftover leading http/https word with no colon/slash: http//example.com, http example.com
+    # (already covered by // strip above, but keep this for http// case)
+    s = s.lstrip("/")
+    s = s.lstrip("/")
+    # userinfo
+    if "@" in s:
+        s = s.rsplit("@", 1)[-1]
+    # path / query / fragment
+    for sep in ("/", "?", "#"):
+        if sep in s:
+            s = s.split(sep, 1)[0]
+    # port, or [ipv6]
+    if s.startswith("["):
+        s = s.split("]", 1)[0].lstrip("[")
+    elif ":" in s:
+        s = s.split(":", 1)[0]
+    return s.strip().rstrip(".")
 def _get_timeout():
     global _TIMEOUT
     if _TIMEOUT is None:

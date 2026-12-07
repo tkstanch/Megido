@@ -1,3 +1,4 @@
+from recon.services.whois_service import normalize_domain_input
 """
 Views for the Recon app.
 
@@ -199,6 +200,7 @@ def whois_lookup(request, project_id):
     """Trigger a WHOIS lookup for the supplied domain."""
     project = _get_project(request, project_id)
     domain = request.POST.get('domain', '').strip()
+    domain = normalize_domain_input(domain)
     domain = _clean_domain(domain)
     if not domain:
         messages.error(request, 'Please supply a domain.')
