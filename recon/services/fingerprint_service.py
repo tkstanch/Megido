@@ -106,7 +106,7 @@ def fingerprint_url(url: str, timeout: int = None) -> list:
             url,
             timeout=timeout,
             headers={'User-Agent': 'Mozilla/5.0'},
-            allow_redirects=False,
+            allow_redirects=True,  # follow 301/302 to real page, else body is empty
         )
     except Exception as exc:
         logger.error("Fingerprinting request failed for %s: %s", url, exc)
@@ -228,11 +228,12 @@ def fingerprint_url(url: str, timeout: int = None) -> list:
             if tech == 'Generator' and version:
                 tech = version.split(' ')[0]
                 version = ' '.join(version.split(' ')[1:]) if ' ' in version else ''
+            snippet = body[max(0, m.start()-40):m.start()+80].replace('\n', ' ').strip()[:200]
             findings.append({
                 'technology': tech,
                 'version': version,
                 'category': category,
-                'evidence': f"Body pattern: {pattern[:80]}",
+                'evidence': f"Body match: ...{snippet}...",
                 'confidence': 70,
             })
 
