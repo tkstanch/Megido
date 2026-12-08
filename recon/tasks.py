@@ -271,7 +271,7 @@ def run_port_scan(self, project_id: int, host: str, api_key: str = None):
 
         saved = 0
         for s in services:
-            _, created = ServicePort.objects.get_or_create(
+            _, created = ServicePort.objects.update_or_create(
                 project=project,
                 host=host,
                 port=s.get('port', 0),
@@ -283,8 +283,7 @@ def run_port_scan(self, project_id: int, host: str, api_key: str = None):
                     'source': source,
                 },
             )
-            if created:
-                saved += 1
+            saved += 1
 
         if task_obj:
             _mark_completed(task_obj, f"Found {saved} new services for {host} (source: {source})")

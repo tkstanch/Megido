@@ -48,13 +48,39 @@ def get_common_ports() -> list:
     return list(COMMON_PORTS)
 
 
-def _check_port(host: str, port: int, timeout: float = 3.0) -> bool:
-    """Return True if *port* is open on *host*."""
+def _probe_port(host: str, port: int, timeout: float = 3.0) -> dict | None:
+    """Connect, try to grab a banner, return dict or None if closed."""
     try:
-        with socket.create_connection((host, port), timeout=timeout):
-            return True
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            sock.settimeout(timeout)
+            banner = ""
+            try:
+                # HTTP-ish ports: ask for a response, don't just wait
+                if port in (80, 8080, 8888, 8000):
+                    sock.sendall(b"HEAD / HTTP/1.0\r\nHost: " + host.encode() + b"\r\n\r\n")
+                elif port in (443, 8443):
+                    # TLS handshake would be needed for a real banner - skip, port is open
+                    pass
+                else:
+                    # SMTP/FTP/SSH etc. usually banner on connect
+                    pass
+                try:
+                    data = sock.recv(1024)
+                    if data:
+                        banner = data.decode(errors="ignore").strip()[:500]
+                except (socket.timeout, OSError):
+                    pass
+            except OSError:
+                pass
+            return {
+                'port': port,
+                'protocol': 'tcp',
+                'service_name': _PORT_SERVICE_NAMES.get(port, ''),
+                'service_version': '',
+                'banner': banner,
+            }
     except (socket.timeout, ConnectionRefusedError, OSError):
-        return False
+        return None
 
 
 def active_scan_socket(host: str, ports: list = None, timeout: float = 3.0) -> list:
@@ -78,15 +104,7 @@ def active_scan_socket(host: str, ports: list = None, timeout: float = 3.0) -> l
     results = []
 
     def probe(port):
-        if _check_port(host, port, timeout):
-            return {
-                'port': port,
-                'protocol': 'tcp',
-                'service_name': _PORT_SERVICE_NAMES.get(port, ''),
-                'service_version': '',
-                'banner': '',
-            }
-        return None
+        return _probe_port(host, port, timeout)
 
     max_workers = min(MAX_CONCURRENT_PORT_SCANS, len(ports))
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
