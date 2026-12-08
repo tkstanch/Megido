@@ -52,4 +52,5 @@ urlpatterns = [
 
     # Report export
     path('project/<int:project_id>/report/export/json/', views.export_report_json, name='export_report_json'),
+    path('project/<int:project_id>/subdomains/takeover-recheck/', views.takeover_recheck, name='takeover_recheck'),
 ]

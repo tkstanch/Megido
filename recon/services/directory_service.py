@@ -46,6 +46,9 @@ def brute_force_directories(
         timeout = getattr(settings, 'NETWORK_DEFAULT_TIMEOUT', 30)
 
     paths = wordlist if wordlist is not None else DEFAULT_WORDLIST
+    target_url = target_url.strip()
+    if target_url and not target_url.startswith(('http://', 'https://')):
+        target_url = 'https://' + target_url.lstrip('/')
     base = target_url.rstrip('/')
     results = []
 

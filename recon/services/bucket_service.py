@@ -26,7 +26,16 @@ def generate_bucket_names(keyword: str) -> list:
     Returns:
         A deduplicated list of bucket name strings.
     """
-    kw = keyword.lower().replace(' ', '-').replace('_', '-')
+    # Clean keyword: 'https://smartsheet.com/foo' / 'www.smartsheet.com' / 'smartsheet.com'
+    # -> 'smartsheet'. Bucket names can't contain : / .com suffixes.
+    import re as _re2
+    s = (keyword or '').strip().lower()
+    s = _re2.sub(r'^https?[:/]+', '', s)   # strip https://, http://, http:/, http:
+    s = s.split('/')[0].split('?')[0].split('#')[0].split('@')[-1]
+    s = s.removeprefix('www.')
+    s = s.split('.')[0]                    # smartsheet.com -> smartsheet
+    s = _re2.sub(r'[^a-z0-9-]+', '-', s).strip('-')
+    kw = s or keyword.lower().replace(' ', '-').replace('_', '-')
     names = [
         kw,
         f"{kw}-backup",

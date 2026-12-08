@@ -57,16 +57,21 @@ def enumerate_from_certs(domain: str) -> list:
     certs = query_crt_sh(f"%.{domain}")
     seen = set()
     results = []
+    SKIP = (".box.lab.", ".internal.", ".local.", ".test.", ".dev.", ".staging.")
     for cert in certs:
         name_value = cert.get('name_value', '')
         for name in name_value.splitlines():
             name = name.strip().lower().lstrip('*.')
+            if any(s in f".{name}." for s in SKIP):
+                continue
             if name and name.endswith(domain) and name not in seen:
                 seen.add(name)
                 ips = resolve_domain(name)
+                if not ips:
+                    continue
                 results.append({
                     'subdomain': name,
-                    'ip_address': ips[0] if ips else '',
+                    'ip_address': ips[0],
                     'source': 'crt.sh',
                 })
     return results

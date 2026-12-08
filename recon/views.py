@@ -240,8 +240,14 @@ def subdomain_enum(request, project_id):
     """Start subdomain enumeration for the supplied domain."""
     project = _get_project(request, project_id)
     domain = request.POST.get('domain', '').strip()
+    domain = normalize_domain_input(domain)
     if not domain:
         messages.error(request, 'Please supply a domain.')
+        return redirect('recon:subdomain_results', project_id=project.pk)
+    import tldextract
+    ext = tldextract.extract(domain)
+    if not ext.domain or not ext.suffix:
+        messages.error(request, f'Please supply a valid domain, e.g. example.com. Got: {domain}')
         return redirect('recon:subdomain_results', project_id=project.pk)
 
     return _queue_task(request, project, 'subdomain_enum', domain, 'run_subdomain_enum', 'recon:subdomain_results')
@@ -249,6 +255,34 @@ def subdomain_enum(request, project_id):
 
 @require_http_methods(['GET', 'POST'])
 @login_required
+@login_required
+def takeover_recheck(request, project_id):
+    """Re-run takeover check for one subdomain (?subdomain=...) or all."""
+    from .services.takeover_service import check_takeover
+    from django.utils import timezone
+    project = _get_project(request, project_id)
+    sub = request.GET.get("subdomain", "").strip()
+    qs = project.subdomains.all()
+    if sub:
+        qs = qs.filter(subdomain=sub)
+    checked = vuln = 0
+    for obj in qs:
+        try:
+            tk = check_takeover(obj.subdomain)
+            obj.cname = tk.get("cname", "")
+            obj.takeover_status = tk.get("status", "CHECK")
+            obj.takeover_service = tk.get("service", "")
+            obj.takeover_evidence = tk.get("evidence", "")
+            obj.takeover_checked_at = timezone.now()
+            obj.save(update_fields=["cname","takeover_status","takeover_service","takeover_evidence","takeover_checked_at"])
+            checked += 1
+            if tk.get("status") == "VULNERABLE":
+                vuln += 1
+        except Exception as e:
+            print(f"takeover recheck failed {obj.subdomain}: {e}")
+    messages.success(request, f"Takeover recheck done: {checked} checked, {vuln} vulnerable.")
+    return redirect("recon:subdomain_results", project_id=project.pk)
+
 def subdomain_results(request, project_id):
     """Display SubdomainResult records for the project."""
     project = _get_project(request, project_id)
@@ -302,6 +336,8 @@ def directory_bruteforce(request, project_id):
     """Start directory brute-force for the supplied URL."""
     project = _get_project(request, project_id)
     target_url = request.POST.get('target_url', '').strip()
+    if target_url and not target_url.startswith(('http://', 'https://')):
+        target_url = 'https://' + target_url.lstrip('/')
     if not target_url:
         messages.error(request, 'Please supply a target URL.')
         return redirect('recon:directory_results', project_id=project.pk)

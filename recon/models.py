@@ -196,6 +196,12 @@ class SubdomainResult(models.Model):
     technologies = models.TextField(blank=True)
     discovered_at = models.DateTimeField(auto_now_add=True)
     last_checked = models.DateTimeField(null=True, blank=True)
+    # Subdomain takeover
+    cname = models.CharField(max_length=500, blank=True)
+    takeover_status = models.CharField(max_length=20, default="UNKNOWN", blank=True)  # VULNERABLE / SAFE / CHECK / UNKNOWN
+    takeover_service = models.CharField(max_length=100, blank=True)
+    takeover_evidence = models.TextField(blank=True)
+    takeover_checked_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ['-discovered_at']

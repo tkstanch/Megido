@@ -24,6 +24,23 @@ def _get_headers(token: str = None):
     return headers
 
 
+
+def _clean_org(raw):
+    """'https://github.com/smartsheet/' / 'github.com/smartsheet' / 'smartsheet.com' -> 'smartsheet'"""
+    import re as _re
+    s = (raw or "").strip().lower()
+    s = _re.sub(r"^https?[:/]+", "", s)      # strip scheme
+    s = s.split("?")[0].split("#")[0].strip("/")
+    s = s.removeprefix("www.")
+    # github.com/smartsheet -> smartsheet (last segment)
+    if "github.com" in s:
+        parts = [x for x in s.split("/") if x and x != "github.com"]
+        s = parts[-1] if parts else ""
+    elif "/" in s:
+        s = [x for x in s.split("/") if x][-1]
+    s = s.split(".")[0]  # smartsheet.com -> smartsheet
+    return _re.sub(r"[^a-z0-9-]", "", s)
+
 def search_github_repos(org_name: str, token: str = None) -> list:
     """
     List public repositories for *org_name* via the GitHub API.
@@ -39,6 +56,7 @@ def search_github_repos(org_name: str, token: str = None) -> list:
         A list of dicts with keys: name, full_name, description,
         html_url, stargazers_count, language, topics.
     """
+    org_name = _clean_org(org_name)
     try:
         import requests
         url = f"https://api.github.com/orgs/{org_name}/repos"
@@ -116,37 +134,41 @@ _QUERY_INTERVAL_DELAY = 2
 _RATE_LIMIT_RETRY_DELAY = 10
 
 _SENSITIVE_PATTERNS = [
-    # Private keys – critical
+    # Real private keys - critical (actual key material, not the word "key")
     {'pattern': 'BEGIN RSA PRIVATE KEY', 'severity': 'critical'},
     {'pattern': 'BEGIN OPENSSH PRIVATE KEY', 'severity': 'critical'},
     {'pattern': 'BEGIN PGP PRIVATE KEY', 'severity': 'critical'},
-    # Credential files – high
+    {'pattern': 'BEGIN PRIVATE KEY', 'severity': 'critical'},
+    # Real credential FILES - high (filename, not content word)
     {'pattern': 'filename:.env', 'severity': 'high'},
     {'pattern': 'filename:.npmrc', 'severity': 'high'},
     {'pattern': 'filename:.htpasswd', 'severity': 'high'},
     {'pattern': 'filename:wp-config.php', 'severity': 'high'},
     {'pattern': 'filename:credentials', 'severity': 'high'},
     {'pattern': 'filename:shadow', 'severity': 'high'},
-    {'pattern': 'filename:id_rsa', 'severity': 'critical'},
-    # Cloud credentials – high
-    {'pattern': 'AWS_SECRET_ACCESS_KEY', 'severity': 'high'},
-    {'pattern': 'AZURE_CLIENT_SECRET', 'severity': 'high'},
-    {'pattern': 'GOOGLE_APPLICATION_CREDENTIALS', 'severity': 'high'},
-    # API keys / tokens – high
-    {'pattern': 'api_key', 'severity': 'high'},
-    {'pattern': 'apikey', 'severity': 'high'},
-    {'pattern': 'access_token', 'severity': 'high'},
-    {'pattern': 'auth_token', 'severity': 'high'},
-    {'pattern': 'private_key', 'severity': 'high'},
-    {'pattern': 'password', 'severity': 'high'},
-    {'pattern': 'secret', 'severity': 'high'},
-    # Connection strings – medium
-    {'pattern': 'jdbc:', 'severity': 'medium'},
-    {'pattern': 'mongodb://', 'severity': 'medium'},
-    {'pattern': 'postgres://', 'severity': 'medium'},
-    {'pattern': 'mysql://', 'severity': 'medium'},
-    {'pattern': 'redis://', 'severity': 'medium'},
+    {'pattern': 'filename:id_rsa', 'severity': 'high'},
+    # Real token PREFIXES - high (a real token value, not the word "token")
+    {'pattern': 'AKIA', 'severity': 'critical'},
+    {'pattern': 'ghp_', 'severity': 'critical'},
+    {'pattern': 'gho_', 'severity': 'critical'},
+    {'pattern': 'github_pat_', 'severity': 'critical'},
+    {'pattern': 'xoxb-', 'severity': 'critical'},
+    {'pattern': 'xoxp-', 'severity': 'critical'},
+    {'pattern': 'sk_live_', 'severity': 'critical'},
+    {'pattern': 'sk-proj-', 'severity': 'critical'},
+    {'pattern': 'AIza', 'severity': 'high'},
+    {'pattern': '-----BEGIN', 'severity': 'high'},
+    # REMOVED (were causing the 61 false positives):
+    # 'api_key', 'apikey', 'access_token', 'auth_token', 'private_key',
+    # 'password', 'secret', 'AWS_SECRET_ACCESS_KEY', 'AZURE_CLIENT_SECRET',
+    # 'GOOGLE_APPLICATION_CREDENTIALS', 'jdbc:', 'mongodb://',
+    # 'postgres://', 'mysql://', 'redis://'
+    # Those match docs/code that merely MENTION the word.
 ]
+
+
+
+_DOC_EXTENSIONS = ('.md', '.rst', '.txt', '.adoc')
 
 
 def search_sensitive_data(org_name: str, token: str = None) -> list:
@@ -166,6 +188,11 @@ def search_sensitive_data(org_name: str, token: str = None) -> list:
         A deduplicated list of dicts with keys: finding_type, repository,
         file_path, content, url, severity, pattern.
     """
+    org_name = _clean_org(org_name)
+    _tok = token or getattr(__import__('django.conf', fromlist=['settings']).settings, 'GITHUB_TOKEN', '')
+    if not _tok:
+        logger.warning('GitHub code search skipped: no GITHUB_TOKEN configured')
+        return []
     try:
         import requests
     except ImportError:
@@ -183,9 +210,11 @@ def search_sensitive_data(org_name: str, token: str = None) -> list:
         params = {'q': query, 'per_page': 30}
 
         try:
+            headers = dict(_get_headers(token))
+            headers['Accept'] = 'application/vnd.github.v3.text-match+json'
             response = requests.get(
                 api_url,
-                headers=_get_headers(token),
+                headers=headers,
                 params=params,
                 timeout=_get_timeout(),
             )
@@ -206,7 +235,14 @@ def search_sensitive_data(org_name: str, token: str = None) -> list:
                 url = item.get('html_url', '')
                 if url in seen_urls:
                     continue
+                # Skip docs - they talk ABOUT secrets, rarely contain them
+                if item.get('path', '').lower().endswith(_DOC_EXTENSIONS):
+                    continue
                 seen_urls.add(url)
+                # Real matched snippet from GitHub, not just the pattern
+                matches = item.get('text_matches') or []
+                snippet = matches[0].get('fragment', '') if matches else ''
+                content = snippet.strip() if snippet else pattern
                 # Determine finding_type from severity
                 if severity == 'critical':
                     finding_type = 'secret'
@@ -216,6 +252,7 @@ def search_sensitive_data(org_name: str, token: str = None) -> list:
                     'finding_type': finding_type,
                     'repository': item.get('repository', {}).get('full_name', ''),
                     'file_path': item.get('path', ''),
+                    'content': content,
                     'url': url,
                     'severity': severity,
                     'pattern': pattern,

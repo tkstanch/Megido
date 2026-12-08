@@ -165,7 +165,8 @@ def run_subdomain_enum(self, project_id: int, domain: str):
         domain: Root domain to enumerate.
     """
     from .models import ReconProject, ReconTask, SubdomainResult
-    domain = _clean_domain(domain)
+    from recon.services.whois_service import normalize_domain_input
+    domain = normalize_domain_input(domain)
 
     task_obj = ReconTask.objects.filter(
         project_id=project_id,
@@ -186,9 +187,11 @@ def run_subdomain_enum(self, project_id: int, domain: str):
         results = brute_force_subdomains(domain)
         results += enumerate_from_certs(domain)
 
+        from .services.takeover_service import check_takeover
+        from django.utils import timezone
         saved = 0
         for r in results:
-            _, created = SubdomainResult.objects.get_or_create(
+            obj, created = SubdomainResult.objects.get_or_create(
                 project=project,
                 subdomain=r['subdomain'],
                 defaults={
@@ -199,6 +202,17 @@ def run_subdomain_enum(self, project_id: int, domain: str):
             )
             if created:
                 saved += 1
+            # --- Subdomain takeover check ---
+            try:
+                tk = check_takeover(r['subdomain'])
+                obj.cname = tk.get('cname', '')
+                obj.takeover_status = tk.get('status', 'CHECK')
+                obj.takeover_service = tk.get('service', '')
+                obj.takeover_evidence = tk.get('evidence', '')
+                obj.takeover_checked_at = timezone.now()
+                obj.save(update_fields=['cname','takeover_status','takeover_service','takeover_evidence','takeover_checked_at'])
+            except Exception as e:
+                logger.warning("Takeover check failed for %s: %s", r['subdomain'], e)
 
         if task_obj:
             _mark_completed(task_obj, f"Found {saved} new subdomains for {domain}")
