@@ -313,6 +313,9 @@ LOGGING['loggers']['spider'] = {
 }
 
 SHODAN_API_KEY = get_env('SHODAN_API_KEY', SHODAN_API_KEY if 'SHODAN_API_KEY' in vars() else None)
+HUNTER_API_KEY = get_env('HUNTER_API_KEY', '')
+HUNTER_IO_KEY = get_env('HUNTER_API_KEY', get_env('HUNTER_IO_KEY', ''))
+LEAKCHECK_API_KEY = get_env('LEAKCHECK_API_KEY', '')
 GITHUB_TOKEN = get_env('GITHUB_TOKEN', '')
 VIEWDNS_API_KEY = get_env('VIEWDNS_API_KEY', '')
 CENSYS_API_ID = get_env('CENSYS_API_ID', '')

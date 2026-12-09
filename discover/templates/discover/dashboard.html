@@ -2,12 +2,40 @@
 {% block title %}Discover - OSINT{% endblock %}
 {% block content %}
 {% include 'components/ai_panel.html' %}
-
-<style>.card{background:#151a23;border:1px solid #232a36;border-radius:14px}.input-dark{background:#0b0e14;border:1px solid #232a36;color:#fff;border-radius:12px;padding:14px}.badge{font-size:10px;padding:4px 10px;border-radius:99px;font-weight:800}</style>
+<style>
+.card{background:#151a23;border:1px solid #232a36;border-radius:14px}
+.input-dark{background:#0b0e14;border:1px solid #232a36;color:#fff;border-radius:12px;padding:14px}
+.badge{font-size:10px;padding:4px 10px;border-radius:99px;font-weight:800}
+</style>
 <div class="p-6 max-w-[1600px] mx-auto">
-<div class="flex justify-between items-center mb-6"><div><h1 class="text-3xl font-black text-white">Discover <span class="text-blue-400">OSINT</span> <span class="text-xs font-normal text-gray-500 ml-2">Shodan + Hunter + LeakCheck + Holehe Wired</span></h1><p class="text-sm text-gray-500 mt-1">Person, Email, Username, Domain, IP • Auto-detect • Stored • Confidence 0-100</p></div><div class="flex gap-2 items-center"><select id="exportFmt" class="bg-[#0b0e14] text-white text-sm px-2 py-2 rounded-xl border border-gray-700"><option value="json">JSON</option><option value="csv">CSV</option><option value="sarif">SARIF</option></select><button onclick="exportLast()" class="bg-white text-black px-4 py-2 rounded-xl font-black text-sm">Export</button></div><div id="uiError" class="hidden mt-2 text-sm text-red-300 bg-red-950/50 border border-red-800 px-3 py-2 rounded-xl"></div></div>
-<div class="card p-5 mb-6"><div class="flex gap-3"><input id="targetInput" placeholder="takudzwa@gmail.com / @takudzwa / example.com / 8.8.8.8" class="input-dark flex-1 font-mono text-sm" /><select id="typeSelect" class="input-dark text-sm"><option value="auto">Auto-Detect</option><option value="email">Email</option><option value="username">Username</option><option value="domain">Domain</option><option value="ip">IP</option><option value="person">Person</option></select><button onclick="createScan()" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-black">Full OSINT Scan</button></div><div class="flex flex-wrap gap-4 mt-4 text-xs"><label class="text-gray-400"><input type="checkbox" checked id="mod_dns"> DNS</label><label class="text-gray-400"><input type="checkbox" checked id="mod_cert"> Certs</label><label class="text-gray-400"><input type="checkbox" checked id="mod_wayback"> Wayback</label><label class="text-gray-400"><input type="checkbox" checked id="mod_sherlock"> Sherlock</label><label class="text-gray-400"><input type="checkbox" checked id="mod_dorks"> Dorks</label><label class="text-blue-300 font-bold"><input type="checkbox" checked id="mod_shodan"> Shodan</label><label class="text-blue-300 font-bold"><input type="checkbox" checked id="mod_hunter"> Hunter</label><label class="text-red-300 font-bold"><input type="checkbox" checked id="mod_leakcheck"> LeakCheck</label><label class="text-purple-300 font-bold"><input type="checkbox" checked id="mod_holehe"> Holehe</label><span class="ml-auto text-gray-500">Threshold: <input id="threshold" type="range" min="0" max="100" value="55" class="w-24"> <span id="thVal">55%</span></span></div></div>
-<div class="grid grid-cols-3 gap-6"><div class="col-span-2"><div class="card p-0 overflow-hidden"><div class="p-5 border-b border-gray-800 flex justify-between"><h3 class="font-black text-white text-sm uppercase">Intelligence Graph • Stored</h3><span id="statusBadge" class="badge bg-gray-800 text-gray-400">Idle</span></div><div id="results" class="p-6"><div class="text-center py-12 text-gray-500">Enter target. Shodan needs IP, Hunter needs domain, Holehe/LeakCheck need email.</div></div></div></div><div class="space-y-4"><div class="card p-5"><h4 class="font-black text-white text-xs uppercase mb-3">Recent Scans</h4><div id="recentScans" class="space-y-2 text-sm text-gray-400">Loading...</div></div></div></div>
+<div class="flex justify-between items-center mb-6"><div>
+<h1 class="text-3xl font-black text-white">Discover <span class="text-blue-400">OSINT</span> <span class="text-xs font-normal text-gray-500 ml-2">Shodan + Hunter + LeakCheck + Holehe Wired</span></h1>
+<p class="text-sm text-gray-500 mt-1">Person, Email, Username, Domain, IP • Auto-detect • Stored • Confidence 0-100</p>
+</div><div class="flex gap-2 items-center">
+<select id="exportFmt" class="bg-[#0b0e14] text-white text-sm px-2 py-2 rounded-xl border border-gray-700"><option value="json">JSON</option><option value="csv">CSV</option><option value="sarif">SARIF</option></select>
+<button onclick="exportLast()" class="bg-white text-black px-4 py-2 rounded-xl font-black text-sm">Export</button>
+</div></div>
+<div id="uiError" class="hidden mb-4 text-sm text-red-300 bg-red-950/50 border border-red-800 px-3 py-2 rounded-xl"></div>
+<div class="card p-5 mb-6"><div class="flex gap-3">
+<input id="targetInput" placeholder="takudzwa@gmail.com  /  @takudzwa  /  example.com  /  8.8.8.8" class="input-dark flex-1 font-mono text-sm" />
+<select id="typeSelect" class="input-dark text-sm"><option value="auto">Auto-Detect</option><option value="email">Email</option><option value="username">Username</option><option value="domain">Domain</option><option value="ip">IP</option><option value="person">Person</option></select>
+<button onclick="createScan()" class="bg-blue-600 hover:bg-blue-500 text-white px-8 py-3 rounded-xl font-black">Full OSINT Scan</button>
+</div><div class="flex flex-wrap gap-4 mt-4 text-xs">
+<label class="text-gray-400"><input type="checkbox" checked id="mod_dns"> DNS</label>
+<label class="text-gray-400"><input type="checkbox" checked id="mod_cert"> Certs</label>
+<label class="text-gray-400"><input type="checkbox" checked id="mod_wayback"> Wayback</label>
+<label class="text-gray-400"><input type="checkbox" checked id="mod_sherlock"> Sherlock</label>
+<label class="text-gray-400"><input type="checkbox" checked id="mod_dorks"> Dorks</label>
+<label class="text-blue-300 font-bold"><input type="checkbox" checked id="mod_shodan"> Shodan</label>
+<label class="text-pink-300 font-bold"><input type="checkbox" checked id="mod_hunter"> Hunter</label>
+<label class="text-red-300 font-bold"><input type="checkbox" checked id="mod_leakcheck"> LeakCheck</label>
+<label class="text-purple-300 font-bold"><input type="checkbox" checked id="mod_holehe"> Holehe</label>
+<span class="ml-auto text-gray-500">Threshold: <input id="threshold" type="range" min="0" max="100" value="55" class="w-24"> <span id="thVal">55%</span></span>
+</div></div>
+<div class="grid grid-cols-3 gap-6"><div class="col-span-2"><div class="card p-0 overflow-hidden">
+<div class="p-5 border-b border-gray-800 flex justify-between"><h3 class="font-black text-white text-sm uppercase">Intelligence Graph • Stored</h3><span id="statusBadge" class="badge bg-gray-800 text-gray-400">Idle</span></div>
+<div id="results" class="p-6"><div class="text-center py-12 text-gray-500">Enter target. Shodan needs IP, Hunter needs domain, Holehe/LeakCheck need email.</div></div>
+</div></div><div class="space-y-4"><div class="card p-5"><h4 class="font-black text-white text-xs uppercase mb-3">Recent Scans</h4><div id="recentScans" class="space-y-2 text-sm text-gray-400">Loading...</div></div></div></div>
 </div>
 <script>
 let lastScanId=null;
@@ -23,7 +51,7 @@ async function createScan(){
   document.getElementById('statusBadge').textContent='Running...';
   document.getElementById('statusBadge').className='badge bg-yellow-900 text-yellow-300';
   try{
-    const r=await fetch('/discover/api/v1/scans/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({target:t,enable_sensitive_scan:true,enable_dork_search:false})});
+    const r=await fetch('/discover/api/v1/scans/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({target:t,target_type:document.getElementById('typeSelect').value,modules:[...document.querySelectorAll('input[type=checkbox]:checked')].map(c=>c.id.replace('mod_','')),enable_sensitive_scan:true,enable_dork_search:false})});
     const d=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(d.detail||d.target?.[0]||('Scan failed ('+r.status+')'));
     lastScanId=d.id||d.scan_id; poll(lastScanId);
@@ -31,10 +59,10 @@ async function createScan(){
 }
 async function poll(id){
   try{
-    const r=await fetch(`/discover/api/v1/scans/${id}/`);
+    const r=await fetch('/discover/api/v1/scans/'+id+'/');
     if(!r.ok)throw new Error('Scan '+r.status);
     const data=await r.json(); render(data);
-    const done = data.sensitive_scan_completed===true || data.status==='completed';
+    const done=data.sensitive_scan_completed===true||data.status==='completed';
     document.getElementById('statusBadge').textContent=done?'COMPLETED':'RUNNING';
     document.getElementById('statusBadge').className='badge '+(done?'bg-green-900 text-green-300':'bg-yellow-900 text-yellow-300');
     if(!done)setTimeout(()=>poll(id),3000); else loadRecent();
@@ -42,9 +70,13 @@ async function poll(id){
 }
 function render(data){
   const wayback=parseMaybeJSON(data.wayback_urls), shodan=parseMaybeJSON(data.shodan_data), hunter=parseMaybeJSON(data.hunter_data);
-  let h=`<div class="mb-4"><b class="text-white">${data.target||''}</b> <span class="text-xs text-gray-500">${wayback.length} urls - ${hunter.length} emails - ${data.total_findings||0} findings</span></div>`;
+  let ms={}; try{ ms=JSON.parse(data.dork_results||'{}').module_status||{}; }catch(e){}
+  let h='<div class="mb-4"><b class="text-white">'+(data.target||'')+'</b> <span class="text-xs text-gray-500">'+wayback.length+' urls - '+hunter.length+' emails - '+(data.total_findings||0)+' findings</span></div>';
+  if(Object.keys(ms).length){ h+='<div class="mb-5"><div class="text-[11px] font-black uppercase text-blue-400 mb-2">Modules</div><div class="space-y-1">'; for(const k of Object.keys(ms)){ const v=ms[k]; const col=v.status==='ok'?'text-green-400':(v.status==='skipped'?'text-yellow-400':(v.status==='off'?'text-gray-500':'text-red-400')); h+='<div class="bg-[#0b0e14] border border-gray-800 rounded-lg p-2.5 text-sm flex justify-between"><span class="font-mono text-gray-300">'+k+'</span><span class="'+col+'">'+v.status.toUpperCase()+' - '+(v.detail||'')+'</span></div>'; } h+='</div></div>'; }
+  // DNS / Cert / Sherlock extra data
+  try{ const md=JSON.parse(data.dork_results||'{}').module_data||{}; if(md.dns&&md.dns.records&&md.dns.records.A) h+='<div class="mb-5"><div class="text-[11px] font-black uppercase text-blue-400 mb-2">DNS A: '+(md.dns.records.A.join(', ')||'none')+'</div></div>'; if(md.cert&&md.cert.cert&&md.cert.cert.notAfter) h+='<div class="mb-5"><div class="text-[11px] font-black uppercase text-blue-400 mb-2">Cert expires: '+md.cert.cert.notAfter+'</div></div>'; if(md.sherlock&&md.sherlock.found&&md.sherlock.found.length) h+='<div class="mb-5"><div class="text-[11px] font-black uppercase text-blue-400 mb-2">Sherlock ('+md.sherlock.found.length+')</div>'+md.sherlock.found.map(f=>'<div class="bg-[#0b0e14] border border-gray-800 rounded-lg p-2.5 text-sm"><a class="text-blue-400" target="_blank" href="'+f.url+'">'+f.site+'</a></div>').join('')+'</div>'; }catch(e){}
   const groups=[['Wayback URLs',wayback.map(u=>typeof u==='string'?u:(u.original||u.url||JSON.stringify(u)))],['Hunter Emails',hunter.map(e=>typeof e==='string'?e:(e.email||JSON.stringify(e)))],['Shodan',shodan.map(s=>typeof s==='string'?s:JSON.stringify(s))]];
-  for(const [label,items] of groups){ if(!items.length)continue; h+=`<div class="mb-5"><div class="text-[11px] font-black uppercase text-blue-400 mb-2">${label} (${items.length})</div><div class="space-y-1">`; items.slice(0,50).forEach(v=>{h+=`<div class="bg-[#0b0e14] border border-gray-800 rounded-lg p-2.5 text-sm"><span class="font-mono text-gray-300 break-all">${v}</span></div>`;}); h+=`</div></div>`; }
+  for(const pair of groups){ const label=pair[0], items=pair[1]; if(!items.length)continue; h+='<div class="mb-5"><div class="text-[11px] font-black uppercase text-blue-400 mb-2">'+label+' ('+items.length+')</div><div class="space-y-1">'; items.slice(0,50).forEach(v=>{h+='<div class="bg-[#0b0e14] border border-gray-800 rounded-lg p-2.5 text-sm"><span class="font-mono text-gray-300 break-all">'+v+'</span></div>';}); h+='</div></div>'; }
   if(!wayback.length&&!hunter.length&&!shodan.length)h+='<div class="text-gray-500 text-sm">Scanning... or no results returned for this target.</div>';
   document.getElementById('results').innerHTML=h;
 }
@@ -53,11 +85,11 @@ async function loadRecent(){
     const r=await fetch('/discover/api/v1/scans/?ordering=-scan_date&page_size=10');
     if(!r.ok)throw new Error('Recent '+r.status);
     const d=await r.json(); const items=d.results||d;
-    document.getElementById('recentScans').innerHTML=items.map(s=>`<div class="flex justify-between bg-[#0b0e14] p-2 rounded text-xs"><span class="truncate">${s.target}</span><button onclick="poll(${s.id})" class="text-blue-400">View</button></div>`).join('');
+    document.getElementById('recentScans').innerHTML=items.map(s=>'<div class="flex justify-between bg-[#0b0e14] p-2 rounded text-xs"><span class="truncate">'+s.target+'</span><button onclick="poll('+s.id+')" class="text-blue-400">View</button></div>').join('')||'<div class="text-gray-500">No scans yet.</div>';
   }catch(e){document.getElementById('recentScans').textContent='Could not load recent scans.';}
 }
-function exportLast(){const f=document.getElementById('exportFmt')?.value||'json';window.open(`/discover/api/v1/findings/export/?export_format=${f}`,'_blank');}
+function exportLast(){const f=document.getElementById('exportFmt')?.value||'json';window.open('/discover/api/v1/findings/export/?export_format='+f,'_blank');}
+document.getElementById('targetInput').addEventListener('keydown',e=>{if(e.key==='Enter')createScan();});
 loadRecent();
 </script>
-
 {% endblock %}

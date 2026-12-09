@@ -25,6 +25,10 @@ def extract_domain(target):
         domain = parsed.netloc or parsed.path
     else:
         domain = target.split('/')[0]
+    # Email target -> use domain part only (gmail.com, not full email)
+    if '@' in domain:
+        domain = domain.split('@',1)[1]
+    domain = domain.strip().lower()
     
     return domain
 
@@ -172,7 +176,22 @@ def collect_shodan_data(target):
     
     try:
         domain = extract_domain(target)
-        
+
+        # IP target: skip DNS resolve, query host directly
+        import ipaddress
+        try:
+            ipaddress.ip_address(domain)
+            is_ip = True
+        except ValueError:
+            is_ip = False
+        if is_ip:
+            host_url = f"https://api.shodan.io/shodan/host/{domain}"
+            hr = requests.get(host_url, params={'key': api_key}, timeout=10)
+            hr.raise_for_status()
+            results['data'] = hr.json()
+            results['success'] = True
+            return results
+
         # Resolve domain to IP
         resolve_url = "https://api.shodan.io/dns/resolve"
         resolve_params = {
@@ -203,7 +222,7 @@ def collect_shodan_data(target):
         if e.response.status_code == 401:
             results['error'] = "Invalid Shodan API key"
         else:
-            results['error'] = f"Shodan API error: {str(e)}"
+            results['error'] = 'Shodan API error: ' + str(e).split('key=')[0] + '[key hidden]'
     except Exception as e:
         results['error'] = str(e)
     
@@ -236,7 +255,7 @@ def collect_hunter_emails(target):
         )
     }
     
-    api_key = getattr(settings, 'HUNTER_IO_KEY', None)
+    api_key = getattr(settings, 'HUNTER_IO_KEY', None) or getattr(settings, 'HUNTER_API_KEY', None)
     
     if not api_key:
         results['error'] = "Hunter.io API key not configured in settings"
@@ -387,3 +406,124 @@ def search_google_dorks(target, dork_queries):
             'categories': {},
             'error': str(e)
         }
+
+
+def collect_leakcheck(email):
+    """LeakCheck API - breach check for an email. Returns dict."""
+    out = {'success': False, 'breaches': [], 'error': None}
+    key = getattr(settings, 'LEAKCHECK_API_KEY', None)
+    if not key or '@' not in str(email):
+        out['error'] = 'LeakCheck key missing or target is not an email'
+        return out
+    try:
+        r = requests.get("https://leakcheck.io/api/public", params={'key': key, 'check': email}, timeout=15)
+        r.raise_for_status()
+        d = r.json()
+        out['success'] = bool(d.get('success'))
+        out['breaches'] = d.get('result', []) if isinstance(d.get('result'), list) else ([d.get('result')] if d.get('result') else [])
+        out['error'] = None if out['success'] else d.get('error')
+    except Exception as e:
+        out['error'] = str(e)
+    return out
+
+def collect_holehe(email):
+    """Holehe via CLI (holehe.core API changed) - parses [+] lines."""
+    out = {'success': False, 'accounts': [], 'error': None}
+    if '@' not in str(email):
+        out['error'] = 'Target is not an email'
+        return out
+    try:
+        import subprocess, shutil
+        if not shutil.which('holehe'):
+            out['error'] = 'holehe not installed (pip install holehe) - skipping'
+            return out
+        r = subprocess.run(['holehe', '--no-color', '--no-clear', str(email)], capture_output=True, text=True, timeout=90)
+        found = []
+        for line in (r.stdout or '').splitlines():
+            if '[+]' in line:
+                # e.g. "[+] GitHub" or "[+] github.com"
+                name = line.split('[+]', 1)[1].strip()
+                if name: found.append({'site': name, 'domain': name})
+        out['accounts'] = found
+        out['success'] = True
+    except Exception as e:
+        out['error'] = str(e)
+    return out
+    try:
+        from holehe.core import holehe as holehe_run
+        import asyncio
+        found = []
+        async def go():
+            async for r in holehe_run(email):
+                if r.get('exists'):
+                    found.append({'site': r.get('name'), 'domain': r.get('domain')})
+        asyncio.run(go())
+        out['accounts'] = found
+        out['success'] = True
+    except ImportError:
+        out['error'] = 'holehe not installed (pip install holehe) - skipping'
+    except Exception as e:
+        out['error'] = str(e)
+    return out
+
+
+def collect_dns_data(domain):
+    """Real DNS: A / AAAA / MX / NS via socket + dnspython if available."""
+    out = {'success': False, 'records': {}, 'error': None}
+    try:
+        import socket
+        try:
+            _, _, ips = socket.gethostbyname_ex(domain)
+            out['records']['A'] = ips
+        except Exception as e:
+            out['records']['A'] = []
+            out['error'] = str(e)
+        try:
+            import dns.resolver
+            for rtype in ['MX', 'NS', 'TXT']:
+                try:
+                    ans = dns.resolver.resolve(domain, rtype, lifetime=5)
+                    out['records'][rtype] = [str(r) for r in ans]
+                except Exception:
+                    out['records'][rtype] = []
+        except ImportError:
+            pass
+        out['success'] = bool(out['records'].get('A'))
+    except Exception as e:
+        out['error'] = str(e)
+    return out
+
+def collect_cert_data(domain):
+    """Real TLS cert via stdlib ssl - no extra deps."""
+    out = {'success': False, 'cert': {}, 'error': None}
+    try:
+        import socket, ssl
+        ctx = ssl.create_default_context()
+        with socket.create_connection((domain, 443), timeout=8) as sock:
+            with ctx.wrap_socket(sock, server_hostname=domain) as ssock:
+                cert = ssock.getpeercert()
+        out['cert'] = {'subject': cert.get('subject'), 'issuer': cert.get('issuer'), 'notBefore': cert.get('notBefore'), 'notAfter': cert.get('notAfter'), 'san': cert.get('subjectAltName')}
+        out['success'] = True
+    except Exception as e:
+        out['error'] = str(e)
+    return out
+
+def collect_sherlock_data(username):
+    """Lightweight Sherlock: check username on major sites via HTTP status."""
+    out = {'success': False, 'found': [], 'error': None}
+    if not username:
+        out['error'] = 'No username'
+        return out
+    u = username.lstrip('@')
+    sites = {'GitHub': f'https://github.com/{u}', 'X/Twitter': f'https://x.com/{u}', 'Instagram': f'https://www.instagram.com/{u}/', 'Reddit': f'https://www.reddit.com/user/{u}/', 'GitLab': f'https://gitlab.com/{u}', 'Medium': f'https://medium.com/@{u}', 'Pinterest': f'https://www.pinterest.com/{u}/', 'TikTok': f'https://www.tiktok.com/@{u}'}
+    found = []
+    for name, url in sites.items():
+        try:
+            r = requests.head(url, timeout=6, allow_redirects=True, headers={'User-Agent': 'Mozilla/5.0'})
+            if r.status_code == 200:
+                found.append({'site': name, 'url': url})
+        except Exception:
+            pass
+    out['found'] = found
+    out['success'] = True
+    return out
