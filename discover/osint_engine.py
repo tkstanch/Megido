@@ -4,10 +4,10 @@ from django.utils import timezone
 from django.conf import settings
 from .models import DiscoverEntity
 
-# --- KEYS - reads from .env first, fallback to your provided keys for now ---
-SHODAN_KEY = getattr(settings, 'SHODAN_API_KEY', None) or os.getenv('SHODAN_API_KEY') or "REDACTED"
-HUNTER_KEY = getattr(settings, 'HUNTER_API_KEY', None) or os.getenv('HUNTER_API_KEY') or "REDACTED"
-LEAKCHECK_KEY = os.getenv('LEAKCHECK_API_KEY') or "REDACTED"
+# --- KEYS - env only, never hardcode keys here ---
+SHODAN_KEY = getattr(settings, 'SHODAN_API_KEY', None) or os.getenv('SHODAN_API_KEY')
+HUNTER_KEY = getattr(settings, 'HUNTER_API_KEY', None) or os.getenv('HUNTER_API_KEY')
+LEAKCHECK_KEY = os.getenv('LEAKCHECK_API_KEY')
 
 def score(confidence=50, verified=False, sources=1):
     s = confidence + (sources-1)*10 + (20 if verified else 0)

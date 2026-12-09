@@ -3,8 +3,8 @@ from django.utils import timezone
 from django.conf import settings
 from .models import ReconFinding
 
-SHODAN_KEY = getattr(settings, 'SHODAN_API_KEY', None) or os.getenv('SHODAN_API_KEY') or "REDACTED"
-HUNTER_KEY = getattr(settings, 'HUNTER_API_KEY', None) or os.getenv('HUNTER_API_KEY') or "REDACTED"
+SHODAN_KEY = getattr(settings, 'SHODAN_API_KEY', None) or os.getenv('SHODAN_API_KEY')
+HUNTER_KEY = getattr(settings, 'HUNTER_API_KEY', None) or os.getenv('HUNTER_API_KEY')
 
 class ReconEngine:
     def __init__(self, target_obj):
