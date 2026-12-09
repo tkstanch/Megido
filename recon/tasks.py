@@ -391,7 +391,7 @@ def run_bucket_discovery(self, project_id: int, keyword: str):
         for name in bucket_names:
             result = check_s3_bucket(name)
             if result.get('exists'):
-                _, created = BucketFinding.objects.get_or_create(
+                _, created = BucketFinding.objects.update_or_create(
                     project=project,
                     bucket_name=name,
                     provider='aws',
@@ -403,8 +403,7 @@ def run_bucket_discovery(self, project_id: int, keyword: str):
                         'keywords': keyword,
                     },
                 )
-                if created:
-                    saved += 1
+                saved += 1
 
         if task_obj:
             _mark_completed(task_obj, f"Found {saved} buckets for keyword '{keyword}'")
