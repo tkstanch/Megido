@@ -68,11 +68,11 @@
                         </td>
                         <td class="py-2">
                             {% if r.is_listable %}<span class="px-2 py-0.5 rounded text-xs bg-red-900 text-red-300">Listable</span>
-                            {% else %}<span class="text-gray-500 text-xs">—</span>{% endif %}
+                            {% else %}<span class="px-2 py-0.5 rounded text-xs bg-green-900 text-green-300">No</span>{% endif %}
                         </td>
                         <td class="py-2">
                             {% if r.is_writable %}<span class="px-2 py-0.5 rounded text-xs bg-red-900 text-red-300">Writable</span>
-                            {% else %}<span class="text-gray-500 text-xs">—</span>{% endif %}
+                            {% else %}<span class="px-2 py-0.5 rounded text-xs bg-green-900 text-green-300">No</span>{% endif %}
                         </td>
                         <td class="py-2 text-xs text-gray-500">{{ r.discovered_at|date:"M d H:i" }}</td>
                     </tr>
