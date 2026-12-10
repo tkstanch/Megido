@@ -351,6 +351,37 @@ class ScanViewSet(viewsets.ModelViewSet):
             request
         )
         
+        fmt = (request.query_params.get('format') or request.query_params.get('export_format') or 'json').lower()
+        if fmt == 'csv':
+            import csv, io
+            from django.http import HttpResponse
+            dr = json.loads(scan.dork_results or '{}') if scan.dork_results else {}
+            ms = dr.get('module_status', {})
+            md = dr.get('module_data', {})
+            hunter = json.loads(scan.hunter_data or '[]') if scan.hunter_data else []
+            holehe = []
+            for e in hunter:
+                if isinstance(e, dict):
+                    holehe += [a.get('site') if isinstance(a, dict) else str(a) for a in (e.get('holehe_accounts') or [])]
+            rows = [['section','key','value']]
+            rows.append(['scan','target',scan.target])
+            rows.append(['scan','scan_date',str(scan.scan_date)])
+            for k,v in ms.items(): rows.append(['module',k,f"{v.get('status')} - {v.get('detail','')}"])
+            for a in holehe: rows.append(['holehe','account',a])
+            for e in hunter:
+                if isinstance(e, dict):
+                    rows.append(['hunter','email',e.get('email','')])
+                    for b in (e.get('leakcheck_breaches') or []): rows.append(['leakcheck','breach',str(b)])
+            for f in scan.sensitive_findings.all(): rows.append(['finding',f.finding_type,f"{f.severity} | {f.url} | {f.value}"])
+            buf = io.StringIO(); w = csv.writer(buf); w.writerows(rows)
+            r = HttpResponse(buf.getvalue(), content_type='text/csv'); r['Content-Disposition'] = f'attachment; filename="scan_{scan.id}.csv"'; return r
+        if fmt == 'sarif':
+            from django.http import HttpResponse
+            results = []
+            for f in scan.sensitive_findings.all():
+                results.append({'ruleId': f.finding_type, 'level': 'error' if f.severity in ('high','critical') else 'warning', 'message': {'text': f"{f.value} @ {f.url}"}, 'locations': [{'physicalLocation': {'artifactLocation': {'uri': f.url or ''}}}]})
+            sarif = {'version':'2.1.0','$schema':'https://json.schemastore.org/sarif-2.1.0.json','runs':[{'tool':{'driver':{'name':'Megido Discover','version':'1.0'}},'results':results}]}
+            r = HttpResponse(json.dumps(sarif, indent=2), content_type='application/json'); r['Content-Disposition'] = f'attachment; filename="scan_{scan.id}.sarif"'; return r
         return export_scans_to_json_file([scan], filename=f'scan_{scan.id}.json')
 
 
