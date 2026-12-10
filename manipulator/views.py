@@ -505,3 +505,93 @@ def payload_effectiveness(request):
         'top_payloads': top_payloads,
     }
     return render(request, 'manipulator/payload_effectiveness.html', context)
+
+@require_http_methods(["POST"])
+def attack_api(request):
+    """Intruder attack runner: POST /manipulator/api/attack/"""
+    import re, requests as _req
+    try:
+        data = json.loads(request.body or b'{}')
+    except Exception:
+        return JsonResponse({'error': 'Invalid JSON'}, status=400)
+    raw = data.get('raw_request', '')
+    attack_type = data.get('attack_type', 'sniper')
+    payload_lists = data.get('payload_lists') or []
+    grep_match = (data.get('options') or {}).get('grep_match', '').strip()
+    if '§' not in raw:
+        return JsonResponse({'error': 'No § markers in request'}, status=400)
+    # --- Parse raw HTTP request ---
+    parts = raw.replace('\r\n', '\n').split('\n\n', 1)
+    head, body = parts[0], (parts[1] if len(parts) > 1 else '')
+    lines = head.split('\n')
+    try:
+        method, path, _ver = lines[0].split(' ', 2)
+    except ValueError:
+        return JsonResponse({'error': 'Bad request line, expected: METHOD /path HTTP/1.1'}, status=400)
+    headers = {}
+    for ln in lines[1:]:
+        if ':' in ln:
+            k, v = ln.split(':', 1); headers[k.strip()] = v.strip()
+    host = headers.pop('Host', '') or headers.pop('host', '')
+    # --- AUTHORIZATION GUARD: only targets you own / have written permission for ---
+    import urllib.parse as _up
+    _url_host = _up.urlparse(path).netloc.split(':')[0].lower() if path.startswith('http') else ''
+    _eff_host = (_url_host or host.split(':')[0].lower())
+    ALLOWED = {'localhost', '127.0.0.1', '::1', 'host.docker.internal', 'lab'}  # <-- add YOUR lab host here ONLY if you own it / have written permission
+    if _eff_host not in ALLOWED:
+        return JsonResponse({'error': f'Target not authorized: {_eff_host}. Add it to ALLOWED in manipulator/views.py only if you own it / have written permission.'}, status=403)
+    def build_url(p):
+        if p.startswith('http://') or p.startswith('https://'):
+            return p
+        if host:
+            scheme = 'https' if ':443' in host else 'http'
+            return f"{scheme}://{host}{p if p.startswith('/') else '/' + p}"
+        return p
+    markers = re.findall(r'§(.*?)§', raw)
+    def substitute(template, values):
+        # values: list aligned to markers in order
+        out, i = template, 0
+        def repl(m):
+            nonlocal i
+            v = values[i] if i < len(values) else m.group(1); i += 1; return v
+        return re.sub(r'§(.*?)§', repl, out)
+    def send(req_text):
+        p2 = req_text.replace('\r\n', '\n').split('\n\n', 1)
+        h2, b2 = p2[0], (p2[1] if len(p2) > 1 else '')
+        l2 = h2.split('\n')
+        m2, path2 = l2[0].split(' ', 1)[0], l2[0].split(' ', 1)[1].rsplit(' ', 1)[0]
+        hdrs = {}
+        for ln in l2[1:]:
+            if ':' in ln:
+                k, v = ln.split(':', 1)
+                if k.strip().lower() != 'host': hdrs[k.strip()] = v.strip()
+        try:
+            r = _req.request(m2, build_url(path2), headers=hdrs, data=b2.encode() if b2 else None, timeout=10, allow_redirects=False)
+            return r.status_code, r.text
+        except Exception as e:
+            return 0, f'ERROR: {e}'
+    # Baseline: original values, markers stripped
+    baseline_status, baseline_body = send(substitute(raw, markers))
+    baseline_len = len(baseline_body)
+    # Build attack jobs: list of (payload_str, values-for-markers)
+    jobs = []
+    if attack_type == 'battering_ram':
+        for p in (payload_lists[0] if payload_lists else []):
+            jobs.append((p, [p] * len(markers)))
+    else:  # sniper: one marker at a time
+        for mi in range(len(markers)):
+            plist = payload_lists[mi] if mi < len(payload_lists) else (payload_lists[0] if payload_lists else [])
+            for p in plist:
+                vals = list(markers); vals[mi] = p
+                jobs.append((f"[{mi+1}] {p}", vals))
+    jobs = jobs[:100]  # safety cap
+    results = []
+    for label, vals in jobs:
+        st, bdy = send(substitute(raw, vals))
+        diff = len(bdy) - baseline_len
+        reasons = []
+        if st != baseline_status: reasons.append(f'status {baseline_status}->{st}')
+        if abs(diff) > max(50, baseline_len * 0.1): reasons.append(f'len diff {diff:+d}')
+        if grep_match and grep_match in bdy: reasons.append(f'grep "{grep_match}" found')
+        results.append({'payload_str': label, 'status': st, 'length': len(bdy), 'baseline_diff': diff, 'interesting': bool(reasons), 'reason': '; '.join(reasons) or 'same as baseline', 'body_preview': bdy[:2000]})
+    return JsonResponse({'total_requests': len(results) + 1, 'baseline': {'status': baseline_status, 'length': baseline_len}, 'results': results})

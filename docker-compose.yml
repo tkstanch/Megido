@@ -120,6 +120,15 @@ services:
     networks:
       - megido-network
 
+  # Lab target for Manipulator - YOUR OWN test server, same Docker network
+  lab:
+    image: python:3.12-alpine
+    container_name: megido-lab
+    command: python3 -m http.server 8899
+    working_dir: /srv
+    networks:
+      - megido-network
+
 volumes:
   clamav-data:
     driver: local
