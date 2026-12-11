@@ -63,7 +63,7 @@
 <div style="display:flex;flex-direction:column;gap:8px;">
 <button class="btn-secondary" onclick="document.getElementById('file').click()">Upload Extension Package</button>
 <button class="btn-secondary" onclick="window.location.href='/decompiler/packages/'">View All Packages ({{ total_packages|default:0 }})</button>
-<button class="btn-secondary" onclick="window.location.href='/decompiler/jobs/start/'">Start Decompilation Job</button>
+
 <button class="btn-secondary" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;">Audit High-Risk Permissions</button>
 </div>
 </div>
@@ -119,9 +119,16 @@ let btn=document.getElementById('upload-btn');btn.disabled=true;btn.innerText="U
 let form=new FormData();form.append('file',selectedFile);form.append('package',selectedFile);
 try{
 let res=await fetch('/decompiler/packages/upload/',{method:'POST',body:form,headers:{'X-CSRFToken':(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''}});
+if(!res.ok){let d=await res.json().catch(()=>({}));throw new Error(d.error||('Upload failed: '+res.status));}
+let data=await res.json();
+document.getElementById('progress-bar').style.width='70%';
+document.getElementById('progress-text').innerText='Starting decompilation...';
+let csrf=(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||'';
+let jobRes=await fetch('/decompiler/jobs/start/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify({package_id:data.package_id})});
+if(!jobRes.ok){let d=await jobRes.json().catch(()=>({}));throw new Error(d.error||('Start job failed: '+jobRes.status));}
+let jobData=await jobRes.json();
 document.getElementById('progress-bar').style.width='100%';
-if(res.redirected){window.location.href=res.url;return;}
-window.location.href='/decompiler/packages/';
+window.location.href='/decompiler/';
 }catch(e){alert('Failed: '+e.message);}finally{btn.disabled=false;btn.innerText='Upload & Decompile';}
 }
 document.querySelectorAll('.tab').forEach(t=>{t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));this.classList.add('active');document.querySelectorAll('.tab-panel').forEach(c=>c.style.display='none');document.getElementById('panel-'+this.dataset.tab).style.display='block';});});
