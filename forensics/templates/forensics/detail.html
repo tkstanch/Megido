@@ -91,6 +91,20 @@
             </div>
         </div>
 
+        <!-- YARA Matches -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">
+            <div class="px-6 py-4 bg-gray-50 border-b border-gray-200">
+                <h2 class="text-xl font-semibold text-gray-900">YARA Matches</h2>
+            </div>
+            <div class="p-6">
+                {% if file.yara_matches %}
+                <pre class="text-sm font-mono break-all text-gray-900 bg-gray-50 p-3 rounded overflow-x-auto">{{ file.yara_matches }}</pre>
+                {% else %}
+                <p class="text-sm text-gray-500">No YARA matches.</p>
+                {% endif %}
+            </div>
+        </div>
+
         <!-- IOCs -->
         {% if iocs %}
         <div class="bg-white rounded-lg shadow-md overflow-hidden mb-6">

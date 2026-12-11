@@ -2,7 +2,8 @@
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.http import JsonResponse, HttpResponse
+from django.http import JsonResponse, HttpResponse, FileResponse
+from core.uploads import validate_upload_size
 from django.utils import timezone
 from django.db.models import Count, Q
 import json
@@ -13,6 +14,7 @@ from .models import (ForensicCase, EvidenceItem, ChainOfCustodyEntry, ForensicFi
 from .forms import ForensicFileUploadForm, ForensicCaseForm, EvidenceItemForm
 from .utils.parse import analyze_file, extract_device_info
 from .utils.ioc_extraction import extract_iocs
+from .utils.yara_scanner import compile_rule, scan_data
 from .utils.entropy import calculate_entropy, calculate_file_entropy, is_likely_encrypted, is_likely_packed
 from .utils.file_signatures import detect_by_magic_bytes
 from .utils.reporting import generate_html_report, generate_json_report
@@ -44,6 +46,11 @@ def upload_file(request):
         if form.is_valid():
             forensic_file = form.save(commit=False)
             uploaded_file = request.FILES['uploaded_file']
+            try:
+                validate_upload_size(uploaded_file)
+            except ValueError as e:
+                messages.error(request, str(e))
+                return redirect('forensics:upload')
             forensic_file.original_filename = uploaded_file.name
             try:
                 analysis_results = analyze_file(uploaded_file, uploaded_file.name)
@@ -96,6 +103,24 @@ def upload_file(request):
                         IOCIndicator.objects.bulk_create(new_iocs, ignore_conflicts=True)
                 except Exception:
                     pass
+                # YARA scan against active DB rules
+                try:
+                    active_rules = YARARule.objects.filter(is_active=True)
+                    compiled = []
+                    for r in active_rules:
+                        c = compile_rule(r.rule_content)
+                        if c is not None:
+                            compiled.append(c)
+                    if compiled:
+                        uploaded_file.seek(0)
+                        full_data = uploaded_file.read()
+                        uploaded_file.seek(0)
+                        yara_matches = scan_data(full_data, compiled)
+                        if yara_matches:
+                            forensic_file.yara_matches = json.dumps(yara_matches)
+                            forensic_file.save(update_fields=['yara_matches'])
+                except Exception as e:
+                    print(f'YARA upload scan error: {e}')
                 messages.success(request, f'File "{uploaded_file.name}" uploaded and analyzed successfully!')
                 return redirect('forensics:file_detail', pk=forensic_file.pk)
             except Exception as e:
@@ -407,3 +432,16 @@ def analysis_timeline(request, pk):
 def yara_rule_list(request):
     rules = YARARule.objects.filter(is_active=True)
     return render(request, 'forensics/yara_rules.html', {'rules': rules})
+
+
+def download_file(request, pk):
+    """Serve raw evidence ONLY as attachment download. Never inline, never sniffed."""
+    forensic_file = get_object_or_404(ForensicFile, pk=pk)
+    f = forensic_file.uploaded_file
+    if not f:
+        messages.error(request, "No file attached.")
+        return redirect("forensics:file_detail", pk=pk)
+    resp = FileResponse(f.open("rb"), as_attachment=True, filename=forensic_file.original_filename)
+    resp["X-Content-Type-Options"] = "nosniff"
+    resp["Content-Security-Policy"] = "default-src 'none'; sandbox"
+    return resp

@@ -40,4 +40,5 @@ urlpatterns = [
     path('api/files/<int:pk>/', api_views.api_file_detail, name='api_file_detail'),
     path('api/iocs/', api_views.api_iocs, name='api_iocs'),
     path('api/timeline/', api_views.api_timeline, name='api_timeline'),
+    path('files/<int:pk>/download/', views.download_file, name='file_download'),
 ]

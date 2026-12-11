@@ -3,6 +3,7 @@ Models for the Forensics app.
 """
 from django.db import models
 from django.utils import timezone
+from core.uploads import private_storage, safe_upload_path
 from django.contrib.auth.models import User
 import json
 
@@ -94,7 +95,7 @@ class ForensicFile(models.Model):
     """Uploaded forensic files with analysis results."""
     case = models.ForeignKey(ForensicCase, on_delete=models.SET_NULL, null=True, blank=True, related_name='files')
     evidence_item = models.ForeignKey(EvidenceItem, on_delete=models.SET_NULL, null=True, blank=True, related_name='files')
-    uploaded_file = models.FileField(upload_to='forensics/%Y/%m/%d/')
+    uploaded_file = models.FileField(storage=private_storage, upload_to=safe_upload_path)
     original_filename = models.CharField(max_length=255)
     file_size = models.BigIntegerField(help_text="File size in bytes")
     upload_date = models.DateTimeField(default=timezone.now)
