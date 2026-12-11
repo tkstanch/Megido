@@ -43,6 +43,21 @@
 <div class="stat"><div class="label">Avg Analysis</div><div class="value" style="font-size:18px;">1.8s</div><div class="sub">Manifest + static</div></div>
 </div>
 
+<div class="card" style="margin-top:16px;">
+<h3>🔍 How to find your target's browser extension</h3>
+<p style="font-size:13px;color:#64748b;">Follow in order — most extensions are published, not hidden. Only test apps you have written authorization for.</p>
+<ol style="font-size:13px;line-height:1.7;padding-left:20px;">
+<li><b>Official stores (fastest):</b> Search the exact app / company name on <a href="https://chrome.google.com/webstore" target="_blank">Chrome Web Store</a>, <a href="https://microsoftedge.microsoft.com/addons" target="_blank">Edge Add-ons</a>, or <a href="https://addons.mozilla.org" target="_blank">Firefox Add-ons (AMO)</a>. Tip: Google <code>site:chromewebstore.google.com &lt;app name&gt;</code> — store search is bad.</li>
+<li><b>Target's own site:</b> Check Footer / Download / Help Center for "Browser Extension" / "Add to Chrome". That button links straight to the canonical Store listing — copy that URL / ID.</li>
+<li><b>From the web app itself:</b> Log in with Chrome → <code>chrome://extensions/</code> → Details → copy the 32-char <b>ID</b>. Or DevTools → Network → filter <code>chrome-extension://</code> to see which extension talks to the page.</li>
+<li><b>Get the file for Megido:</b> Use CRX Extractor / <code>crx-dl</code> / AMO "Download file" to get <code>.crx</code> / <code>.xpi</code>. Or copy the installed folder: <code>.../Chrome/Default/Extensions/&lt;ID&gt;/</code> → zip it → upload that <code>.zip</code> below.</li>
+<li><b>No official extension?</b> Search GitHub for <code>&lt;app name&gt; chrome extension</code>. It may be a bookmarklet / userscript / desktop app instead.</li>
+</ol>
+<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:10px 12px;font-size:12px;">
+<b>Quick check:</b> Got a Store URL? Paste the ID (the 32-char string in the URL) into your notes, then upload the <code>.crx</code> / <code>.zip</code> using the uploader on this page → it will decompile + analyze it for secrets &amp; endpoints.
+</div>
+</div>
+
 <div style="display:grid;grid-template-columns:380px 1fr;gap:16px;align-items:start;">
 <div style="display:flex;flex-direction:column;gap:16px;">
 
@@ -67,6 +82,7 @@
 <button class="btn-secondary" style="background:#fef2f2;border-color:#fecaca;color:#b91c1c;">Audit High-Risk Permissions</button>
 </div>
 </div>
+
 
 <div class="card">
 <h3>Recent Packages</h3>
