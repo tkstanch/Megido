@@ -1,5 +1,6 @@
 import csv
 
+from core.ssrf import validate_target_url, SSRFBlocked
 from django.shortcuts import render, redirect, get_object_or_404
 from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_http_methods
@@ -284,6 +285,11 @@ def campaign_start(request):
         if not target_url:
             messages.error(request, 'Target URL is required.')
         else:
+            try:
+                target_url = validate_target_url(target_url)
+            except SSRFBlocked as e:
+                messages.error(request, f'Blocked target: {e}')
+                return redirect('manipulator:campaign_list')
             campaign = AttackCampaign.objects.create(
                 name=name,
                 target_url=target_url,

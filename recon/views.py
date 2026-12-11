@@ -13,6 +13,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from datetime import datetime, date
 from django.http import HttpResponse, JsonResponse
+from core.ssrf import validate_target_url, SSRFBlocked
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
@@ -341,6 +342,11 @@ def directory_bruteforce(request, project_id):
     if not target_url:
         messages.error(request, 'Please supply a target URL.')
         return redirect('recon:directory_results', project_id=project.pk)
+    try:
+        target_url = validate_target_url(target_url)
+    except SSRFBlocked as e:
+        messages.error(request, f'Blocked target: {e}')
+        return redirect('recon:directory_results', project_id=project.pk)
 
     return _queue_task(request, project, 'directory_brute', target_url, 'run_directory_bruteforce', 'recon:directory_results')
 
@@ -433,6 +439,11 @@ def fingerprint_scan(request, project_id):
     target_url = request.POST.get('target_url', '').strip()
     if not target_url:
         messages.error(request, 'Please supply a target URL.')
+        return redirect('recon:fingerprint_results', project_id=project.pk)
+    try:
+        target_url = validate_target_url(target_url)
+    except SSRFBlocked as e:
+        messages.error(request, f'Blocked target: {e}')
         return redirect('recon:fingerprint_results', project_id=project.pk)
 
     task = ReconTask.objects.create(
