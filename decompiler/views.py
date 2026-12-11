@@ -621,6 +621,9 @@ def recompile_and_execute(request):
         artifacts = job.artifacts.filter(artifact_type="source")
         for artifact in artifacts:
             if artifact.content:
+                out_path = os.path.realpath(os.path.join(tmp_dir, artifact.file_path))
+                if not out_path.startswith(os.path.realpath(tmp_dir) + os.sep):
+                    continue  # Path traversal: skip malicious artifact path
                 out_path = os.path.join(tmp_dir, artifact.file_path)
                 os.makedirs(os.path.dirname(out_path), exist_ok=True)
                 with open(out_path, "w", encoding="utf-8") as fh:
@@ -685,6 +688,9 @@ def inject_javascript_hook(request):
         except DecompilationArtifact.DoesNotExist:
             return JsonResponse({"error": f"File not found: {target_file}"}, status=404)
 
+        out_path = os.path.realpath(os.path.join(tmp_dir, target_file))
+        if not out_path.startswith(os.path.realpath(tmp_dir) + os.sep):
+            return JsonResponse({"error": "Invalid target file path"}, status=400)
         out_path = os.path.join(tmp_dir, target_file)
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         with open(out_path, "w", encoding="utf-8") as fh:

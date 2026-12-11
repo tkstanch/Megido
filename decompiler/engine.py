@@ -26,7 +26,7 @@ from .config import (
 )
 from .utils.file_utils import (
     detect_type_from_magic, calculate_checksums,
-    safe_extract_zip,
+    safe_extract_zip, _is_safe_path,
 )
 from .utils.crypto_utils import (
     calculate_entropy, find_high_entropy_strings,
@@ -217,6 +217,9 @@ class DecompilationEngine:
             with zipfile.ZipFile(jar_path, "r") as zf:
                 for name in zf.namelist():
                     if name.endswith(".class"):
+                        target = os.path.realpath(os.path.join(output_dir, name))
+                        if not _is_safe_path(target, os.path.realpath(output_dir)):
+                            continue  # Zip Slip: skip malicious member
                         zf.extract(name, output_dir)
                         class_files.append(name)
         except Exception:
@@ -1121,7 +1124,9 @@ class RecompilationEngine:
     def inject_payload(self, source_dir: str, target_file: str,
                        payload_code: str, injection_point: str = "end") -> Dict:
         """Insert custom JavaScript into a file at a specified injection point."""
-        target_path = Path(source_dir) / target_file
+        target_path = (Path(source_dir) / target_file).resolve()
+        if not str(target_path).startswith(str(Path(source_dir).resolve()) + os.sep):
+            return {"success": False, "error": "Invalid target file path"}
         if not target_path.exists():
             return {"success": False, "error": f"Target file not found: {target_file}"}
         try:

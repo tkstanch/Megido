@@ -5,6 +5,7 @@ These models track browser extension packages, decompilation jobs,
 obfuscation techniques, and analysis results.
 """
 from django.db import models
+from core.uploads import private_storage, safe_upload_path
 from django.contrib.auth.models import User
 from django.core.validators import URLValidator
 import uuid
@@ -68,7 +69,7 @@ class ExtensionPackage(models.Model):
     
     # Package data
     bytecode_file = models.FileField(
-        upload_to='decompiler/bytecode/%Y/%m/%d/',
+        storage=private_storage, upload_to=safe_upload_path,
         help_text="Raw bytecode/package file"
     )
     file_size = models.BigIntegerField(help_text="Size in bytes")
@@ -146,7 +147,7 @@ class DecompilationJob(models.Model):
     
     # Results
     decompiled_source = models.FileField(
-        upload_to='decompiler/source/%Y/%m/%d/',
+        storage=private_storage, upload_to=safe_upload_path,
         null=True,
         blank=True,
         help_text="Archive of decompiled source code"
