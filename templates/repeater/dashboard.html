@@ -552,17 +552,19 @@
         </select>
         <input id="url-input" type="text" placeholder="https://example.com/path?query=value" autocomplete="off" spellcheck="false">
         <button class="btn btn-secondary" title="URL encode" onclick="encodeUrlField()" style="padding:4px 8px;font-size:11px;">%</button>
+        <button class="btn btn-secondary" onclick="document.getElementById('headers-area').value='CLICKED at '+new Date().toISOString(); document.getElementById('autobuild-msg').style.display='block'; document.getElementById('autobuild-msg').textContent='Button clicked, running Auto-Build...'; autoBuildHeadersBody();" style="padding:4px 10px;font-size:11px;">Auto-Build Headers + Body</button>
       </div>
+      <div id="autobuild-msg" style="display:none;font-size:11px;padding:6px 8px;border-radius:6px;margin:6px 0;"></div>
 
       <!-- Structured view -->
       <div id="structured-view">
         <div id="headers-section">
           <div class="section-label">Headers <span class="badge">JSON</span></div>
-          <textarea id="headers-area" class="mono" spellcheck="false" placeholder='{"Content-Type": "application/json"}'>{}</textarea>
+          <textarea id="headers-area" style="min-height:110px;" class="mono" spellcheck="false" placeholder='{"Content-Type": "application/json"}'>{}</textarea>
         </div>
         <div id="body-section">
           <div class="section-label">Body</div>
-          <textarea id="body-area" class="mono" spellcheck="false" placeholder="Request body..."></textarea>
+          <textarea id="body-area" style="min-height:140px;" class="mono" spellcheck="false" placeholder="Request body..."></textarea>
         </div>
       </div>
 
@@ -771,7 +773,7 @@
 {% endblock %}
 
 
-{% block extra_js %}
+{% block extra_script %}
 <script>
 // ─────────────────────────────────────────────────────────────────────────────
 // State
@@ -988,6 +990,75 @@ function buildRawFromForm() {
   return buildRawRequest(method, url, headers, body);
 }
 
+function autoBuildHeadersBody(){
+  var methodEl = document.getElementById('method-select');
+  var urlEl = document.getElementById('url-input');
+  var headersEl = document.getElementById('headers-area');
+  var bodyEl = document.getElementById('body-area');
+  var msgEl = document.getElementById('autobuild-msg');
+  function showMsg(text, ok){
+    msgEl.style.display = 'block';
+    msgEl.style.background = ok ? '#052e1b' : '#3b0a0a';
+    msgEl.style.color = ok ? '#86efac' : '#fca5a5';
+    msgEl.style.fontWeight = '900';
+    msgEl.style.fontSize = '13px';
+    msgEl.style.padding = '10px';
+    msgEl.textContent = text;
+    // Flash Headers + Body so you SEE they changed
+    [headersEl, bodyEl].forEach(function(el){
+      el.style.border = ok ? '3px solid #22c55e' : '3px solid #ef4444';
+      el.style.background = ok ? '#052e1b' : '#3b0a0a';
+      setTimeout(function(){ el.style.border = ''; el.style.background = ''; }, 2000);
+    });
+    try{ if(typeof showToast === 'function') showToast(text, ok ? 'success' : 'error'); }catch(e){}
+    msgEl.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+  var method = (methodEl.value || 'GET').toUpperCase();
+  var urlStr = (urlEl.value || '').trim();
+  console.log('AutoBuild input URL:', urlStr);
+  if(urlStr && urlStr.indexOf('://') === -1){
+    if(urlStr.charAt(0) === '/' || urlStr.charAt(0) === '?') urlStr = 'http://127.0.0.1:8000' + urlStr;
+    else if(urlStr.indexOf('=') !== -1 && urlStr.indexOf('/') === -1) urlStr = 'http://127.0.0.1:8000/api/test?' + urlStr;
+    else urlStr = 'http://' + urlStr;
+    urlEl.value = urlStr;
+    console.log('AutoBuild fixed URL to:', urlStr);
+  }
+  if(urlStr && urlStr.indexOf('://') === -1){
+    if(urlStr.charAt(0) === '/' || urlStr.charAt(0) === '?') urlStr = 'http://127.0.0.1:8000' + urlStr;
+    else if(urlStr.indexOf('=') !== -1 && urlStr.indexOf('/') === -1) urlStr = 'http://127.0.0.1:8000/api/test?' + urlStr;
+    else urlStr = 'http://' + urlStr;
+    urlEl.value = urlStr;
+  }
+  if(!urlStr){ showMsg('Auto-Build: enter a URL first', false); return; }
+  var headers = {};
+  try{ headers = JSON.parse(headersEl.value || '{}'); }catch(e){ headers = {}; }
+  var bodyObj = {};
+  var msgs = [];
+  try{
+    var u = new URL(urlStr);
+    headers['Host'] = u.host; // host includes :port
+    headers['User-Agent'] = headers['User-Agent'] || 'Megido-Repeater/1.0';
+    headers['Accept'] = headers['Accept'] || '*/*';
+    var params = new URLSearchParams(u.search);
+    var newSearch = new URLSearchParams();
+    params.forEach(function(v, k){
+      if(['apikey','api_key','token','secret','access_token'].indexOf(k.toLowerCase()) !== -1){
+        headers['X-Api-Key'] = v;
+        msgs.push('Moved ' + k + ' from URL to X-Api-Key header');
+      } else { newSearch.append(k, v); bodyObj[k] = v; }
+    });
+    u.search = newSearch.toString();
+    urlEl.value = u.toString();
+    if(method === 'GET' || method === 'HEAD'){ bodyEl.value = ''; msgs.push('GET: Body intentionally empty - use POST to see Body built'); }
+    else {
+      if(!bodyEl.value.trim() || bodyEl.value.trim() === '{}'){ bodyEl.value = JSON.stringify(bodyObj, null, 2); msgs.push('Body built from URL params'); }
+      headers['Content-Type'] = headers['Content-Type'] || 'application/json';
+    }
+    headersEl.value = JSON.stringify(headers, null, 2);
+    // DO NOT call setReqView here - it re-renders from old state and wipes the built headers/body
+    showMsg('Auto-Built: ' + msgs.join(' | '), true);
+  }catch(e){ showMsg('Auto-Build failed: ' + e.message, false); }
+}
 function buildRawRequest(method, url, headers, body) {
   try {
     const parsed = new URL(url);
@@ -1031,6 +1102,23 @@ function getBypassApplyTo() {
   return applyTo;
 }
 
+function getCurrentRequest(){
+  var h = {};
+  try{ h = JSON.parse(document.getElementById('headers-area').value || '{}'); }catch(e){ h = {}; }
+  return { method: document.getElementById('method-select').value, url: document.getElementById('url-input').value, headers: h, body: document.getElementById('body-area').value || '' };
+}
+function saveCurrentForTools(){
+  var cur = getCurrentRequest();
+  try{ sessionStorage.setItem('megido_current_request', JSON.stringify(cur)); localStorage.setItem('megido_current_request', JSON.stringify(cur)); }catch(e){}
+  return cur;
+}
+function loadCurrentIntoForm(cur){
+  if(!cur) return;
+  if(cur.method) document.getElementById('method-select').value = cur.method;
+  if(cur.url) document.getElementById('url-input').value = cur.url;
+  if(cur.headers) document.getElementById('headers-area').value = typeof cur.headers === 'string' ? cur.headers : JSON.stringify(cur.headers, null, 2);
+  if(cur.body !== undefined) document.getElementById('body-area').value = cur.body;
+}
 async function sendCurrentRequest() {
   const spinner = document.getElementById('send-spinner');
   spinner.classList.add('active');
@@ -1220,6 +1308,7 @@ function navigateHistory(direction) {
   if (direction === 'back') state.historyPos = Math.max(0, state.historyPos - 1);
   if (direction === 'forward') state.historyPos = Math.min(total - 1, state.historyPos + 1);
   renderResponse(state.responseHistory[state.historyPos]);
+  try{ var _e = state.responseHistory[state.historyPos]; if(_e && _e.request) loadCurrentIntoForm(_e.request); }catch(e){}
   updateHistoryInfo();
 }
 
@@ -1235,10 +1324,10 @@ function updateHistoryInfo() {
 // Send to tool
 // ─────────────────────────────────────────────────────────────────────────────
 async function sendToTool(tool) {
-  if (!state.lastResponse) { showToast('Send a request first', 'error'); return; }
+  saveCurrentForTools();
   try {
     const respId = state.lastResponse.id;
-    if (!state.lastReqId) { showToast('No request ID available', 'error'); return; }
+    var _cur = getCurrentRequest();
     const data = await apiFetch(`/repeater/api/requests/${state.lastReqId}/send-to/${tool}/`, { method: 'POST' });
     showToast(data.message || `Sent to ${tool}`);
   } catch(e) { showToast(e.message, 'error'); }
@@ -1331,7 +1420,7 @@ function encodeUrlField() {
 // Inject Payloads panel
 // ─────────────────────────────────────────────────────────────────────────────
 function openInjectPanel() {
-  if (!state.lastReqId) { showToast('Send a request first', 'error'); return; }
+  saveCurrentForTools();
   document.getElementById('inject-panel').style.display = 'block';
   renderInjectPoints();
   document.getElementById('inject-results-section').style.display = 'none';

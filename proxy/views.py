@@ -1,3 +1,7 @@
+import ipaddress, socket, time
+import requests
+from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
 from django.db.models import Q, Count, Avg
@@ -399,6 +403,49 @@ def proxy_stats(request):
         'recent_auth_failures': recent_auth_failures,
     })
 
+
+import os
+ALLOWED_HOSTS = set([h.strip() for h in os.environ.get("MEGIDO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",") if h.strip()])
+SECRET_HEADERS = {"authorization", "x-api-key", "apikey", "api-key", "cookie", "token", "set-cookie"}
+def _validate_target(url):
+    from urllib.parse import urlparse
+    u = urlparse(url)
+    if u.scheme not in ("http", "https"):
+        raise ValueError("Only http/https allowed")
+    if u.hostname not in ALLOWED_HOSTS:
+        raise ValueError("Host not in authorized scope: " + str(u.hostname))
+    if u.username or u.password:
+        raise ValueError("No credentials in URL")
+    ip = ipaddress.ip_address(socket.gethostbyname(u.hostname))
+    if (ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved) and u.hostname not in ("localhost", "127.0.0.1"):
+        raise ValueError("Private IP blocked (SSRF)")
+    return u
+def _mask(s):
+    s = str(s or "")
+    return "***" if len(s) < 8 else s[:4] + "...." + s[-2:]
+@login_required
+@require_POST
+def repeater_send(request):
+    try:
+        data = json.loads(request.body or "{}")
+        method = (data.get("method") or "GET").upper()
+        if method not in ("GET","POST","PUT","PATCH","DELETE","HEAD","OPTIONS"):
+            return JsonResponse({"error": "Bad method"}, status=400)
+        url = (data.get("url") or "").strip()
+        _validate_target(url)
+        headers = {str(k): str(v) for k, v in (data.get("headers") or {}).items() if v}
+        body = data.get("body") or ""
+        if method in ("GET", "HEAD"):
+            body = ""
+        safe = {k: (_mask(v) if k.lower() in SECRET_HEADERS else v) for k, v in headers.items()}
+        print("[Repeater] " + method + " " + url)
+        t0 = time.time()
+        r = requests.request(method, url, headers=headers, data=body if method in ("POST","PUT","PATCH") else None, timeout=10, allow_redirects=False, stream=True)
+        raw = r.content[:1000000]
+        ms = int((time.time()-t0)*1000)
+        return JsonResponse({"status": r.status_code, "time_ms": ms, "length": len(raw), "headers": dict(r.headers), "body": raw.decode("utf-8", errors="replace"), "echo": {"method": method, "url": url, "headers": safe}})
+    except Exception as e:
+        return JsonResponse({"error": str(e)}, status=400)
 
 def proxy_dashboard(request):
     """Dashboard view for the proxy"""

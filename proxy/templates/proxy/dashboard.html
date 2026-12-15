@@ -26,6 +26,81 @@ pre.raw{white-space:pre-wrap; word-break:break-all; font-size:11px; background:#
 <div style="flex:1; border:1px solid #e5e7eb; border-radius:8px; padding:10px; overflow:auto;"><b>Response</b> <button class="btn" style="background:#f59e0b;color:white; float:right;" onclick="sendSelectedToRepeater()">→ Repeater</button><pre class="raw" id="detail-res" style="background:#f8fafc; color:#0f172a;"></pre></div>
 </div>
 </div>
+<!-- REPEATER -->
+<div class="card" id="repeater-card" style="margin-top:16px;">
+  <h3>Repeater</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <select id="rep-method"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option></select>
+    <input id="rep-url" style="flex:1;min-width:280px;" placeholder="https://your-authorized-target.com/api/users">
+    <button class="btn" style="background:#f59e0b;color:white;" onclick="repeaterSend()">Send</button>
+    <button class="btn" onclick="autoBuildHeaders()">Auto-Build Headers</button>
+  </div>
+  <div id="rep-warning" style="display:none;color:#b91c1c;font-size:12px;margin-top:6px;"></div>
+  <label style="font-size:12px;">Headers (JSON)</label>
+  <textarea id="rep-headers" rows="4" style="width:100%;">{"User-Agent": "Megido-Repeater/1.0", "Accept": "*/*"}</textarea>
+  <label style="font-size:12px;">Body (POST/PUT/PATCH only - GET sends no body)</label>
+  <textarea id="rep-body" rows="4" style="width:100%;"></textarea>
+  <div id="rep-status" style="margin-top:10px;font-weight:700;">Status: - | Time: - | Length: -</div>
+  <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+    <button class="btn" onclick="showRepTab('headers')">Headers</button>
+    <button class="btn" onclick="showRepTab('body')">Body</button>
+    <button class="btn" onclick="prettyRepBody()">Pretty JSON</button>
+    <button class="btn" onclick="repPrev()">Prev</button>
+    <button class="btn" onclick="repNext()">Next</button>
+    <span id="rep-history-label">History 0 / 0</span>
+    <button class="btn" onclick="goToTool('/scanner/')">Scanner</button>
+    <button class="btn" onclick="goToTool('/spider/')">Spider</button>
+  </div>
+  <pre id="rep-headers-out" style="display:none;white-space:pre-wrap;"></pre>
+  <pre id="rep-body-out" style="white-space:pre-wrap;max-height:400px;overflow:auto;"></pre>
+</div>
+
+<script>
+let repHistory=[], repIdx=-1;
+function getCookie(n){const m=document.cookie.match(new RegExp('(^| )'+n+'=([^;]+)'));return m?decodeURIComponent(m[2]):'';}
+function parseRawHeaders(raw){let o={};raw.split(/\r?\n/).forEach(function(l){let i=l.indexOf(':');if(i>0){let k=l.slice(0,i).trim(),v=l.slice(i+1).trim();if(k&&v&&!/^(GET|POST|PUT|PATCH|DELETE|HEAD) /i.test(l))o[k]=v;}});return o;}
+function autoBuildHeaders(){
+  let urlEl=document.getElementById('rep-url');let headers={};
+  try{headers=JSON.parse(document.getElementById('rep-headers').value||'{}');}catch(e){}
+  try{
+    let u=new URL(urlEl.value);
+    for(let k of [...u.searchParams.keys()]){
+      if(['apikey','api_key','token','secret'].includes(k.toLowerCase())){
+        headers['X-Api-Key']=u.searchParams.get(k);u.searchParams.delete(k);
+        let w=document.getElementById('rep-warning');w.style.display='block';w.textContent='Moved '+k+' from URL to X-Api-Key header. Never put secrets in URLs.';
+      }
+    }
+    urlEl.value=u.toString();
+  }catch(e){}
+  headers['User-Agent']='Megido-Repeater/1.0';headers['Accept']=headers['Accept']||'*/*';
+  document.getElementById('rep-headers').value=JSON.stringify(headers,null,2);
+  if(['GET','HEAD'].includes(document.getElementById('rep-method').value))document.getElementById('rep-body').value='';
+}
+async function repeaterSend(){
+  autoBuildHeaders();
+  let method=document.getElementById('rep-method').value,url=document.getElementById('rep-url').value.trim(),headers={};
+  try{headers=JSON.parse(document.getElementById('rep-headers').value||'{}');}catch(e){alert('Headers must be valid JSON');return;}
+  let body=document.getElementById('rep-body').value;
+  document.getElementById('rep-status').textContent='Sending...';
+  let res=await fetch('/proxy/repeater/send/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({method,url,headers,body})});
+  let d=await res.json();
+  if(d.error){document.getElementById('rep-status').textContent='Error: '+d.error;return;}
+  document.getElementById('rep-status').textContent='Status: '+d.status+' | Time: '+d.time_ms+'ms | Length: '+d.length;
+  document.getElementById('rep-headers-out').textContent=JSON.stringify(d.headers,null,2);
+  document.getElementById('rep-body-out').textContent=d.body;
+  repHistory.push({method,url,status:d.status,headers:d.echo.headers,body:method==='GET'?'':body,respBody:d.body});
+  repIdx=repHistory.length-1;document.getElementById('rep-history-label').textContent='History '+(repIdx+1)+' / '+repHistory.length;showRepTab('body');
+}
+function showRepTab(t){document.getElementById('rep-headers-out').style.display=t==='headers'?'block':'none';document.getElementById('rep-body-out').style.display=t==='body'?'block':'none';}
+function prettyRepBody(){try{let el=document.getElementById('rep-body-out');el.textContent=JSON.stringify(JSON.parse(el.textContent),null,2);}catch(e){alert('Not valid JSON');}}
+function repLoad(i){let h=repHistory[i];if(!h)return;document.getElementById('rep-method').value=h.method;document.getElementById('rep-url').value=h.url;document.getElementById('rep-headers').value=JSON.stringify(h.headers,null,2);document.getElementById('rep-body').value=h.body;document.getElementById('rep-body-out').textContent=h.respBody;document.getElementById('rep-history-label').textContent='History '+(i+1)+' / '+repHistory.length;repIdx=i;}
+function repPrev(){if(repIdx>0)repLoad(repIdx-1);}
+function repNext(){if(repIdx<repHistory.length-1)repLoad(repIdx+1);}
+function goToTool(path){sessionStorage.setItem('megido_current_request',JSON.stringify({method:document.getElementById('rep-method').value,url:document.getElementById('rep-url').value,headers:document.getElementById('rep-headers').value,body:document.getElementById('rep-body').value}));location.href=path;}
+// old stub removed
+
+</script>
+
 <script>
 let selected=null, interceptOn=false;
 async function load(){

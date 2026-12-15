@@ -223,8 +223,8 @@ document.addEventListener('DOMContentLoaded', function(){
   $('btnAdd').addEventListener('click', function(){ var s=$('rawRequest').selectionStart,e=$('rawRequest').selectionEnd; if(s===e){alert('Select text first');return;} var t=$('rawRequest').value; $('rawRequest').value=t.substring(0,s)+'§'+t.substring(s,e)+'§'+t.substring(e); });
   $('btnClear').addEventListener('click', function(){ $('rawRequest').value=$('rawRequest').value.replace(/§/g,''); });
   $('btnIdor').addEventListener('click', function(){ $('payloadList0').value='1\n2\n3\n4\n5\n10\n100\n101\n1000\nadmin'; updateCount(); });
-  $('btnXss').addEventListener('click', function(){ $('payloadList0').value='img src x onerror alert 1\nsvg onload alert 1'; updateCount(); });
-  $('btnSqli').addEventListener('click', function(){ $('payloadList0').value="'\n' OR '1'='1"; updateCount(); });
+  $('btnXss').addEventListener('click', function(){ $('payloadList0').value='<img src=x onerror=alert(1)>\n<svg onload=alert(1)>\n\"><script>alert(1)</script>'; updateCount(); });
+  $('btnSqli').addEventListener('click', function(){ $('payloadList0').value="'\n' OR '1'='1' -- \n' OR '1'='1' /*"; updateCount(); });
   $('btnLfi').addEventListener('click', function(){ $('payloadList0').value='../../../../etc/passwd\n/etc/passwd'; updateCount(); });
   $('btnClose').addEventListener('click', function(){ $('respModal').style.display='none'; });
   
