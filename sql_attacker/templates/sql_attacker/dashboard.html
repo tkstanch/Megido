@@ -70,7 +70,8 @@
 
     <!-- Quick Action Buttons -->
     <div class="flex flex-wrap gap-3">
-        <a href="{% url 'sql_attacker:task_create' %}" class="btn btn-primary">
+        <button type="button" class="btn btn-primary" onclick="openNewScanModal()">+ New Professional Scan</button>
+<a href="{% url 'sql_attacker:task_create' %}" class="btn btn-primary">
             ➕ Create New Attack
         </a>
         <a href="{% url 'sql_attacker:task_list' %}" class="btn btn-secondary">
@@ -1359,5 +1360,66 @@ function downloadExploitData(resultId) {
     // For now, using hardcoded path - should be replaced with proper URL tag pattern
     window.location.href = `/sql_attacker/result/${resultId}/download/`;
 }
+
+function openNewScanModal(){ document.getElementById('new-scan-modal').style.display='flex'; }
+function closeNewScanModal(){ document.getElementById('new-scan-modal').style.display='none'; }
+async function getOobPayload(){
+  const el = document.getElementById('ns-oob');
+  const err = document.getElementById('ns-error');
+  try{
+    const res = await fetch('/collaborator/api/collaborator/create/');
+    const data = await res.json();
+    const domain = data.dns || data.domain || '';
+    if(!domain) throw new Error('No domain returned');
+    el.value = domain.replace(/^https?:\/\//,'').replace(/\/$/,'');
+    err.style.display='none';
+  }catch(e){
+    err.textContent = 'Could not get OOB payload: ' + e.message;
+    err.style.display='block';
+  }
+}
+async function launchNewScan(){
+  const target=document.getElementById('ns-target').value.trim();
+  const err=document.getElementById('ns-error');
+  if(!target){ err.style.display='block'; err.textContent='Target URL is required.'; return; }
+  err.style.display='none';
+  const csrf=document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+  const payload={target_url:target,http_method:document.getElementById('ns-method').value,level:parseInt(document.getElementById('ns-level').value,10),risk:parseInt(document.getElementById('ns-risk').value,10),enable_oob:!!document.getElementById('ns-oob').value,oob_attacker_host:document.getElementById('ns-oob').value.trim(),authorized:true,confirm_authorized:true,execute_now:true};
+  const r=await fetch('/sql_attacker/api/tasks/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf},body:JSON.stringify(payload)});
+  const data=await r.json();
+  if(!r.ok){ err.style.display='block'; err.textContent=data.error||'Failed to launch scan.'; return; }
+  closeNewScanModal();
+  window.location.href='/sql_attacker/tasks/'+data.id+'/';
+}
+
 </script>
+
+<div id="new-scan-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;align-items:center;justify-content:center;">
+  <div style="background:#fff;width:640px;max-width:92vw;border-radius:16px;padding:28px 28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.4);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <h3 style="font-size:20px;font-weight:800;color:#000;margin:0;">New Professional Scan</h3>
+      <button onclick="closeNewScanModal()" style="width:32px;height:32px;border-radius:50%;background:#000;color:#fff;border:none;font-size:16px;cursor:pointer;line-height:1;">×</button>
+    </div>
+    <hr style="border:none;border-top:2px solid #000;margin:16px -28px 20px;">
+    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:8px;">TARGET URL *</label>
+    <input id="ns-target" type="url" required placeholder="https://target.com/page.php?id=1" style="width:100%;box-sizing:border-box;padding:14px;border:2px solid #000;border-radius:10px;font-size:15px;outline:none;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:18px;">
+      <div><label style="display:block;font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:8px;">METHOD</label><select id="ns-method" style="width:100%;padding:13px;border:2px solid #000;border-radius:10px;font-size:15px;background:#fff;"><option>GET</option><option>POST</option></select></div>
+      <div><label style="display:block;font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:8px;">LEVEL (1-5)</label><input id="ns-level" type="number" min="1" max="5" value="3" style="width:100%;box-sizing:border-box;padding:13px;border:2px solid #000;border-radius:10px;font-size:15px;"></div>
+      <div><label style="display:block;font-size:11px;font-weight:800;letter-spacing:.5px;margin-bottom:8px;">RISK (1-3)</label><input id="ns-risk" type="number" min="1" max="3" value="2" style="width:100%;box-sizing:border-box;padding:13px;border:2px solid #000;border-radius:10px;font-size:15px;"></div>
+    </div>
+    <label style="display:block;font-size:11px;font-weight:800;letter-spacing:.5px;margin-top:18px;margin-bottom:8px;">OOB COLLABORATOR</label>
+    <div style="display:flex;gap:10px;">
+      <input id="ns-oob" placeholder="Auto-generated" style="flex:1;box-sizing:border-box;padding:13px;border:2px solid #000;border-radius:10px;font-size:14px;background:#fef9c3;">
+      <button type="button" onclick="getOobPayload()" style="padding:13px 18px;background:#000;color:#fff;border:2px solid #000;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap;">GET OOB</button>
+    </div>
+    <hr style="border:none;border-top:2px solid #000;margin:22px 0 18px;">
+    <div style="display:flex;gap:12px;">
+      <button onclick="launchNewScan()" style="flex:1;padding:16px;background:#000;color:#fff;border:2px solid #000;border-radius:10px;font-weight:800;font-size:16px;cursor:pointer;">Launch Scan →</button>
+      <button onclick="closeNewScanModal()" style="padding:16px 26px;background:#fff;color:#000;border:2px solid #000;border-radius:10px;font-weight:800;font-size:15px;cursor:pointer;">Cancel</button>
+    </div>
+    <p id="ns-error" style="color:#c00;font-size:13px;display:none;margin-top:12px;"></p>
+  </div>
+</div>
+
 {% endblock %}

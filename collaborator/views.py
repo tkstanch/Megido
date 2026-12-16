@@ -3,6 +3,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from .models import CollaboratorServer, Interaction
 from django.utils import timezone
+import uuid
 import json
 
 
@@ -162,3 +163,55 @@ def poll_interactions(request, server_id):
     } for interaction in interactions]
     
     return Response(data)
+
+
+@api_view(['GET', 'POST'])
+def collaborator_create(request):
+    """Create a fresh OOB payload - used by Collaborator dashboard (GET) and scanner (POST).
+    Returns every key both callers expect."""
+    sub = uuid.uuid4().hex[:8]
+    token = uuid.uuid4().hex  # 32 hex chars, like in your screenshot
+    domain = f"{sub}.{token}.oob.127.0.0.1"
+    server = CollaboratorServer.objects.create(
+        domain=domain, ip_address='127.0.0.1',
+        description=f"OOB payload token={token} scan={request.data.get('scan_id','') if hasattr(request,'data') else ''}",
+        is_active=True,
+    )
+    poll_url = f"/collaborator/api/poll/{server.id}/{token}/"
+    http_url = f"http://{domain}"
+    return Response({
+        'server_id': server.id,
+        'id': server.id,
+        'token': token,
+        'domain': domain,
+        'dns': domain,
+        'http': http_url,
+        'http_url': http_url,
+        'poll_url': poll_url,
+    }, status=201)
+
+@api_view(['GET'])
+def poll_by_token(request, server_id=None, token=None):
+    """Dashboard calls /api/poll/<server_id>/<token>/, scanner calls /api/poll/<token>/.
+    Token is the 32-hex part of the domain, so match server by domain containing it."""
+    try:
+        if server_id is not None:
+            server = get_object_or_404(CollaboratorServer, id=server_id)
+        else:
+            server = CollaboratorServer.objects.filter(domain__contains=token).first()
+            if not server:
+                return Response({'hits': 0, 'interactions': []})
+        data = [{
+            'id': i.id,
+            'interaction_type': i.get_interaction_type_display(),
+            'interaction_type_code': i.interaction_type,
+            'source_ip': str(i.source_ip),
+            'timestamp': i.timestamp.isoformat(),
+            'http_method': i.http_method,
+            'http_path': i.http_path,
+            'dns_query_type': i.dns_query_type,
+            'dns_query_name': i.dns_query_name,
+        } for i in server.interactions.all()[:50]]
+        return Response({'hits': len(data), 'interactions': data, 'server_id': server.id})
+    except Exception as e:
+        return Response({'hits': 0, 'interactions': [], 'error': str(e)})

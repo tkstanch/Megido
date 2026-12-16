@@ -30,6 +30,8 @@ class SQLInjectionTask(models.Model):
                                  help_text="Target URL to test for SQL injection")
     http_method = models.CharField(max_length=10, choices=METHOD_CHOICES, default='GET',
                                    help_text="HTTP method to use")
+    level = models.IntegerField(default=1, help_text='Scan depth: 1-5 (sqlmap-style level)')
+    risk = models.IntegerField(default=1, help_text='Scan aggressiveness: 1-3 (sqlmap-style risk)')
     
     # Parameters
     get_params = models.JSONField(blank=True, null=True, 
