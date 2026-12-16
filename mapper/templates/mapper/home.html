@@ -1,276 +1,58 @@
 {% extends "base.html" %}
-
 {% block title %}Mapper - Megido Security{% endblock %}
-
-{% block breadcrumb %}
-<li class="text-gray-500 dark:text-gray-400">Megido Security</li>
-<li class="text-gray-400 dark:text-gray-500 mx-2">/</li>
-<li class="text-gray-900 dark:text-white font-medium">Mapper</li>
-{% endblock %}
-
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-6">
-    <!-- Hero Section -->
-    <div class="bg-gradient-primary rounded-xl p-8 text-white shadow-lg">
-        <div class="flex items-center gap-4 mb-4">
-            <span class="text-5xl">🗺️</span>
-            <div>
-                <h1 class="text-3xl font-bold mb-2">{{ title }}</h1>
-                <p class="text-white/90 text-lg">{{ description }}</p>
-            </div>
-        </div>
+{% csrf_token %}
+<div style="max-width:1200px;margin:0 auto;padding:20px 16px 40px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;">
+  <!-- Navy header -->
+  <div style="background:#0f2040;border-radius:16px;padding:28px 28px 22px;color:#fff;">
+    <h1 style="font-size:34px;font-weight:800;margin:0;letter-spacing:-.5px;color:#fff;">Attack Surface Mapper</h1>
+    <p style="color:#cbd5e1;font-size:15px;margin:8px 0 0;">- Industry Standard</p>
+    <div style="display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;align-items:center;">
+      <input id="map-url" value="http://example.com" style="flex:1;min-width:280px;padding:15px 18px;border-radius:999px;border:none;background:#fff;color:#111;font-size:15px;outline:none;" placeholder="http://target.com" />
+      <button id="map-btn" onclick="startMap()" style="background:#facc15;color:#111;border:none;border-radius:12px;padding:15px 26px;font-weight:800;font-size:15px;cursor:pointer;white-space:nowrap;">🗺️ MAPPING...</button>
     </div>
-    
-    <!-- Security Features Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <!-- Client-side Validation Card -->
-        <div class="card hover:shadow-card-hover transition-all">
-            <div class="card-body">
-                <div class="flex items-start gap-3 mb-4">
-                    <div class="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-lg">
-                        <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Client-side Validation</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Server-side enforcement prevents bypass attempts</p>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="badge badge-success">✓ Active</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- SQL Injection Prevention Card -->
-        <div class="card hover:shadow-card-hover transition-all">
-            <div class="card-body">
-                <div class="flex items-start gap-3 mb-4">
-                    <div class="p-3 bg-success-light dark:bg-green-900/30 rounded-lg">
-                        <svg class="w-6 h-6 text-success dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-semibold text-gray-900 dark:text-white mb-2">SQL Injection Prevention</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Django ORM with parameterized queries</p>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="badge badge-success">✓ Active</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Secure File Handling Card -->
-        <div class="card hover:shadow-card-hover transition-all">
-            <div class="card-body">
-                <div class="flex items-start gap-3 mb-4">
-                    <div class="p-3 bg-info-light dark:bg-blue-900/30 rounded-lg">
-                        <svg class="w-6 h-6 text-info dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Secure File Handling</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Path traversal prevention & validation</p>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="badge badge-success">✓ Active</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- XSS Prevention Card -->
-        <div class="card hover:shadow-card-hover transition-all">
-            <div class="card-body">
-                <div class="flex items-start gap-3 mb-4">
-                    <div class="p-3 bg-warning-light dark:bg-yellow-900/30 rounded-lg">
-                        <svg class="w-6 h-6 text-warning dark:text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-semibold text-gray-900 dark:text-white mb-2">XSS Prevention</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Sanitization & proper escaping</p>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="badge badge-success">✓ Active</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Secure Redirects Card -->
-        <div class="card hover:shadow-card-hover transition-all">
-            <div class="card-body">
-                <div class="flex items-start gap-3 mb-4">
-                    <div class="p-3 bg-danger-light dark:bg-red-900/30 rounded-lg">
-                        <svg class="w-6 h-6 text-danger dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Secure Redirects</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Whitelist validation prevents open redirects</p>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="badge badge-success">✓ Active</span>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Login Security Card -->
-        <div class="card hover:shadow-card-hover transition-all">
-            <div class="card-body">
-                <div class="flex items-start gap-3 mb-4">
-                    <div class="p-3 bg-primary-100 dark:bg-primary-900/30 rounded-lg">
-                        <svg class="w-6 h-6 text-primary-600 dark:text-primary-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
-                        </svg>
-                    </div>
-                    <div class="flex-1">
-                        <h3 class="font-semibold text-gray-900 dark:text-white mb-2">Login Security</h3>
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Brute force protection & rate limiting</p>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <span class="badge badge-success">✓ Active</span>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Additional Security Measures -->
-    <div class="card">
-        <div class="card-header">
-            <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Additional Security Measures</h2>
-        </div>
-        <div class="card-body">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Session Management</h3>
-                    <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Cryptographically secure token generation</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Proper expiry and activity tracking</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Secure session storage mechanisms</span>
-                        </li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Access Control</h3>
-                    <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Comprehensive logging of access decisions</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Privilege escalation prevention</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Role-based access control (RBAC)</span>
-                        </li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Error Handling</h3>
-                    <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Detailed server-side error logging</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Generic user-facing error messages</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>Information leakage prevention</span>
-                        </li>
-                    </ul>
-                </div>
-                
-                <div>
-                    <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Security Headers</h3>
-                    <ul class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>CSRF protection on state-changing operations</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>X-Content-Type-Options & Content-Disposition</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <svg class="w-5 h-5 text-success mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                            </svg>
-                            <span>IP address and user agent tracking</span>
-                        </li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Quick Actions -->
-    <div class="flex flex-wrap gap-3">
-        <a href="/mapper/login/" class="btn btn-primary">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
-            </svg>
-            Login Demo
-        </a>
-        <a href="/mapper/user-data/" class="btn btn-secondary">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-            </svg>
-            User Data
-        </a>
-        <a href="/admin/" class="btn btn-outline">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-            </svg>
-            Admin Panel
-        </a>
-    </div>
+    <p id="map-status" style="color:#facc15;font-size:14px;margin:14px 0 0;">Ready — enter a URL and click MAPPING...</p>
+  </div>
+
+  <!-- 7 cards -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-top:20px;">
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">🧩 Tech Stack</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Framework, server, CMS</p><div id="card-tech" style="font-size:14px;line-height:1.7;">Not mapped yet</div></div>
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">📊 Application Map</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Endpoints, forms, params</p><div id="card-map" style="font-size:14px;line-height:1.7;">Not mapped yet</div></div>
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">🔍 Sensitive Files</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">.env, .git, backups</p><div id="card-sensitive" style="font-size:14px;line-height:1.7;">Not scanned yet</div></div>
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">⚠️ Outdated (CVE)</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Old libraries / versions</p><div id="card-outdated" style="font-size:14px;line-height:1.7;">Not scanned yet</div></div>
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">⚡ Dangerous Functions</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">eval, innerHTML, sink</p><div id="card-dangerous" style="font-size:14px;line-height:1.7;">Not scanned yet</div></div>
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">🎯 Attack Paths</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Likely entry points</p><div id="card-paths" style="font-size:14px;line-height:1.7;">Not mapped yet</div></div>
+    <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">🔒 Security Misconfig</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Missing headers, exposure</p><div id="card-misconfig" style="font-size:14px;line-height:1.7;">Not scanned yet</div></div>
+  </div>
 </div>
+<script>
+function getCookie(n){ const m=document.cookie.match('(^|;)\\s*'+n+'=([^;]+)'); return m?decodeURIComponent(m[2]):''; }
+function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function renderList(id, arr){
+  const el=document.getElementById(id);
+  if(!arr||!arr.length){ el.innerHTML='<span style="color:#6b7280;">None found</span>'; return; }
+  el.innerHTML = '<ul style="margin:0;padding-left:18px;word-break:break-all;">' + arr.slice(0,12).map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul>';
+}
+async function startMap(){
+  const url=document.getElementById('map-url').value.trim();
+  const btn=document.getElementById('map-btn'); const st=document.getElementById('map-status');
+  if(!url) return alert('Enter a URL');
+  btn.disabled=true; btn.textContent='🗺️ MAPPING...'; st.textContent='Mapping whole target - crawling...';
+  ['card-tech','card-map','card-sensitive','card-outdated','card-dangerous','card-paths','card-misconfig'].forEach(id=>document.getElementById(id).textContent='Scanning…');
+  try{
+    const r=await fetch('/mapper/api/map/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({url})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||'Map failed');
+    st.textContent='✅ Mapped '+esc(d.url)+' — HTTP '+d.status+' · '+d.forms+' form(s) found';
+    renderList('card-tech', d.tech_stack);
+    renderList('card-map', [...(d.endpoints||[]), ...((d.params||[]).map(p=>'Param: '+p))]);
+    renderList('card-sensitive', d.sensitive_files);
+    renderList('card-outdated', d.outdated);
+    renderList('card-dangerous', d.dangerous_functions);
+    renderList('card-paths', d.attack_paths);
+    renderList('card-misconfig', d.misconfigs);
+  }catch(e){ st.textContent='❌ '+e.message; }
+  btn.disabled=false; btn.textContent='🗺️ MAPPING...';
+}
+</script>
 {% endblock %}

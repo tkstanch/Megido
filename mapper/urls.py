@@ -14,5 +14,6 @@ urlpatterns = [
     path('submit-data/', views.submit_user_data, name='submit_data'),
     path('query/', views.secure_query, name='secure_query'),
     path('validate/', views.validate_input, name='validate_input'),
+    path('api/map/', views.api_map, name='api_map'),
     path('api/launch-desktop-browser/', launch_pyqt_browser, name='launch_desktop_browser'),
 ]
