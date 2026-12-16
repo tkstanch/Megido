@@ -440,6 +440,10 @@ def api_tasks(request):
             task = SQLInjectionTask.objects.create(
                 target_url=_t,
                 http_method=request.data.get('http_method', 'GET'),
+                level=int(request.data.get('level', 1) or 1),
+                risk=int(request.data.get('risk', 1) or 1),
+                enable_oob=request.data.get('enable_oob', True),
+                oob_attacker_host=request.data.get('oob_attacker_host', ''),
                 get_params=request.data.get('get_params', {}),
                 post_params=request.data.get('post_params', {}),
                 cookies=request.data.get('cookies', {}),
