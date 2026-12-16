@@ -1,136 +1,106 @@
 {% extends "base.html" %}
 {% block content %}
-{% include 'components/ai_panel.html' %}
+{% csrf_token %}
+<div style="max-width:1100px;margin:0 auto;padding:24px 16px 40px;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#fff;">
+  <!-- Header -->
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <h1 style="font-size:34px;font-weight:800;margin:0;letter-spacing:-.5px;color:#fff;">Collaborator OOB</h1>
+    <span style="background:#22c55e;color:#fff;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;letter-spacing:.5px;">FIXED</span>
+  </div>
+  <p style="color:#555;font-size:15px;margin:8px 0 24px;">OOB payloads now use a real generated domain — works in this lab.</p>
 
-<div class="p-6 max-w-[1400px] mx-auto">
-  <div class="flex justify-between mb-6 items-center">
-    <div>
-      <h1 class="text-2xl font-bold">Collaborator <span class="text-orange-500">OOB</span> <span class="bg-green-100 text-green-700 text-[10px] px-2 py-1 rounded ml-2">FIXED</span></h1>
-      <p class="text-xs text-gray-500 mt-1">Burp Collaborator clone — DNS/HTTP OOB for Blind SQLi, XSS, SSRF</p>
+  <!-- Generate Payload -->
+  <h2 style="font-size:22px;font-weight:800;margin:0 0 10px;color:#fff;">Generate Payload</h2>
+  <div style="background:#0b0b0b;border:2px solid #111;border-radius:12px;padding:18px 18px 16px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+      <span style="color:#a3e635;font-size:13px;font-weight:700;">Generated payload</span>
+      <div style="display:flex;gap:10px;">
+        <button onclick="copyPayload()" style="color:#111827;background:#e5e7eb;border:1px solid #111;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;">Copy</button>
+        <button onclick="newPayload()" style="background:#f97316;color:#fff;border:1px solid #111;border-radius:10px;padding:10px 22px;font-weight:800;cursor:pointer;">New</button>
+      </div>
     </div>
-    <div class="flex gap-2">
-      <button onclick="generatePayload()" class="bg-black text-white px-5 py-2.5 rounded-xl text-sm font-bold">+ Generate Payload</button>
-      <button onclick="loadServers()" class="border px-4 py-2.5 rounded-xl text-sm">Refresh</button>
-    </div>
+    <div id="payload-text" style="color:#22ff66;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;word-break:break-all;margin-top:14px;line-height:1.6;">Click New to generate a payload…</div>
   </div>
 
-  <div class="grid grid-cols-3 gap-6">
-    <div class="col-span-1 space-y-4">
-      <div class="border rounded-xl p-4 bg-white shadow-sm">
-        <h3 class="font-bold text-sm mb-2">GENERATE PAYLOAD</h3>
-        <div id="payloadBox" class="bg-gray-900 text-green-400 p-3 rounded-lg font-mono text-xs break-all mb-3">Click Generate Payload</div>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="navigator.clipboard.writeText(document.getElementById('payloadBox').innerText)" class="border rounded-lg py-2 text-xs font-bold">Copy</button>
-          <button onclick="generatePayload()" class="bg-orange-500 text-white rounded-lg py-2 text-xs font-bold">New</button>
-        </div>
-        <div id="pollInfo" class="mt-3 text-[10px] font-mono text-gray-500 bg-gray-50 p-2 rounded break-all"></div>
-      </div>
-
-      <div class="border rounded-xl p-4 bg-white shadow-sm">
-        <h3 class="font-bold text-sm mb-3">YOUR SERVERS</h3>
-        <div id="serversList" class="space-y-2 text-xs max-h-[300px] overflow-y-auto">Loading...</div>
-      </div>
-    </div>
-
-    <div class="col-span-2 border rounded-xl p-4 bg-white shadow-sm">
-      <div class="flex justify-between items-center mb-3">
-        <h3 id="interactions-title" class="font-bold text-sm">Interactions (0)</h3>
-        <button onclick="clearCurrent()" class="text-xs border px-3 py-1.5 rounded-lg">Clear</button>
-      </div>
-      <div id="interactions-container" class="space-y-2 max-h-[600px] overflow-y-auto text-xs">
-        <p class="text-gray-400 text-center py-20">No interactions yet.<br>Generate payload → use in SQL Attacker → wait for hit.</p>
-      </div>
-      <div id="hitsBox" class="mt-4"></div>
-    </div>
+  <!-- ID / Poll / DNS / HTTP -->
+  <div style="background:#f3f4f6;color:#111827;border-radius:12px;padding:18px 18px 14px;margin-top:18px;font-size:14px;line-height:1.9;">
+    <div><b>ID:</b> <span id="info-id" style="font-family:monospace;">—</span></div>
+    <div><b>Poll:</b> <span id="info-poll" style="font-family:monospace;word-break:break-all;">—</span></div>
+    <div><b>DNS:</b> <span id="info-dns" style="font-family:monospace;word-break:break-all;">—</span></div>
+    <div><b>HTTP:</b> <span id="info-http" style="font-family:monospace;word-break:break-all;">—</span></div>
+    <div id="poll-status" style="color:#374151;font-size:13px;">Not polling yet.</div>
   </div>
+
+  <!-- Interactions -->
+  <div style="display:flex;justify-content:space-between;align-items:center;margin:26px 0 12px;flex-wrap:wrap;gap:10px;">
+    <h2 style="font-size:22px;font-weight:800;margin:0;color:#fff;">Interactions (<span id="interaction-count">0</span>)</h2>
+    <button onclick="clearInteractions()" style="background:#fff;color:#111827;border:1.5px solid #111;border-radius:10px;padding:9px 18px;font-weight:700;cursor:pointer;">Clear</button>
+  </div>
+  <div id="interaction-list" style="display:flex;flex-direction:column;gap:10px;">
+    <p style="color:#9ca3af;font-size:14px;">No interactions yet — trigger the payload, then wait for polling.</p>
+  </div>
+
+  <!-- Your Servers -->
+  <h2 style="font-size:22px;font-weight:800;margin:28px 0 12px;color:#fff;">Your Servers</h2>
+  <div id="server-list" style="display:flex;flex-direction:column;gap:10px;"><p style="color:#9ca3af;font-size:14px;">Loading servers…</p></div>
 </div>
 
 <script>
-let currentServerId = null;
-let currentToken = null;
-let lastPollTime = new Date().toISOString();
-let pollingInterval = null;
-
-async function generatePayload(){
-  const box = document.getElementById('payloadBox');
-  box.innerText = 'Generating...';
-  const res = await fetch('/collaborator/api/collaborator/create/');
-  const data = await res.json();
-  currentServerId = data.server_id || data.id;
-  currentToken = data.token;
-  box.innerText = data.payload || data.domain;
-  document.getElementById('pollInfo').innerHTML = `ID: ${data.server_id}<br>Poll: ${data.poll_url || '/collaborator/api/poll/'+data.server_id+'/'+data.token+'/'}<br>DNS: ${data.dns || data.domain}<br>HTTP: ${data.http || 'http://'+data.domain}`;
-  lastPollTime = new Date().toISOString();
+function getCookie(n){ const m = document.cookie.match('(^|;)\\s*'+n+'=([^;]+)'); return m ? decodeURIComponent(m[2]) : ''; }
+let cur = null; // {id, token, domain, poll_url, http}
+let pollTimer = null;
+async function newPayload(){
+  const r = await fetch('/collaborator/api/collaborator/create/', {method:'POST', headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')}, body: JSON.stringify({})});
+  const d = await r.json();
+  cur = d;
+  document.getElementById('payload-text').textContent = d.domain || d.dns || JSON.stringify(d);
+  document.getElementById('info-id').textContent = d.id || d.server_id || '—';
+  document.getElementById('info-poll').textContent = d.poll_url || '—';
+  document.getElementById('info-dns').textContent = d.domain || d.dns || '—';
+  document.getElementById('info-http').textContent = d.http || d.http_url || '—';
+  document.getElementById('interaction-count').textContent = '0';
+  document.getElementById('interaction-list').innerHTML = '<p style="color:#9ca3af;font-size:14px;">No interactions yet — trigger the payload, then wait for polling.</p>';
+  if(pollTimer) clearInterval(pollTimer);
+  document.getElementById('poll-status').textContent = 'Polling every 5s…';
+  pollTimer = setInterval(poll, 5000);
+  poll();
   loadServers();
-  startPolling();
-  // Old API polling
-  loadInteractions();
 }
-
+async function poll(){
+  if(!cur || !cur.poll_url) return;
+  try{
+    const r = await fetch(cur.poll_url);
+    const d = await r.json();
+    const list = d.interactions || [];
+    document.getElementById('interaction-count').textContent = d.hits ?? list.length;
+    document.getElementById('poll-status').textContent = 'Last poll: ' + new Date().toLocaleTimeString() + ' — ' + (d.hits ?? list.length) + ' hit(s)';
+    if(!list.length) return;
+    document.getElementById('interaction-list').innerHTML = list.map(i => {
+      const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      return '<div style="background:#fff;color:#111827;border:1.5px solid #111;border-radius:12px;padding:14px;"><b>' + esc(i.interaction_type || i.interaction_type_code || 'hit') + '</b> &nbsp; <span style="color:#374151;">' + esc(i.source_ip || '') + ' · ' + esc(i.timestamp || '') + '</span><div style="font-family:monospace;font-size:13px;word-break:break-all;margin-top:6px;">' + esc(i.dns_query_name || i.http_path || '') + '</div></div>';
+    }).join('');
+  }catch(e){ document.getElementById('poll-status').textContent = 'Poll error: ' + e; }
+}
+function copyPayload(){
+  const t = document.getElementById('payload-text').textContent;
+  if(!t || t.includes('Click New')) return alert('Click New first');
+  navigator.clipboard.writeText(t).then(()=>alert('Copied!'));
+}
+async function clearInteractions(){
+  if(!cur) return alert('Generate a payload first');
+  await fetch('/collaborator/api/servers/' + cur.id + '/interactions/clear/', {method:'DELETE', headers:{'X-CSRFToken':getCookie('csrftoken')}});
+  document.getElementById('interaction-count').textContent = '0';
+  document.getElementById('interaction-list').innerHTML = '<p style="color:#9ca3af;font-size:14px;">Cleared.</p>';
+}
 async function loadServers(){
   try{
-    const res = await fetch('/collaborator/api/servers/');
-    const servers = await res.json();
-    const list = document.getElementById('serversList');
-    if(servers.length===0){ list.innerHTML = '<p class="text-gray-400">No servers yet</p>'; return; }
-    list.innerHTML = servers.reverse().map(s=>`
-      <div onclick="selectServer('${s.id || s.server_id}')" class="server-item border rounded-lg p-2.5 cursor-pointer hover:border-orange-400 ${ (s.id||s.server_id)===currentServerId?'border-green-500 bg-green-50':''}">
-        <div class="font-bold font-mono text-[11px] break-all">${s.payload || s.domain}</div>
-        <div class="text-[10px] text-gray-500">ID: ${s.id || s.server_id} | Hits: ${s.hits || 0}</div>
-      </div>
-    `).join('');
-  }catch(e){ console.error(e); }
+    const r = await fetch('/collaborator/api/servers/');
+    const list = await r.json();
+    const el = document.getElementById('server-list');
+    if(!list.length){ el.innerHTML = '<p style="color:#9ca3af;font-size:14px;">No servers yet.</p>'; return; }
+    el.innerHTML = list.slice(0,10).map(s => '<div style="background:#fff;color:#111827;border:1.5px solid #111;border-radius:12px;padding:14px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;"><span style="font-family:monospace;word-break:break-all;">' + s.domain + '</span><span style="color:#374151;">' + (s.interaction_count||0) + ' interactions · ' + (s.is_active?'Active':'Inactive') + '</span></div>').join('');
+  }catch(e){}
 }
-
-function selectServer(id){
-  currentServerId = id;
-  loadInteractions();
-  loadServers();
-}
-
-async function loadInteractions(){
-  if(!currentServerId) return;
-  try{
-    const res = await fetch(`/collaborator/api/servers/${currentServerId}/interactions/`);
-    const interactions = await res.json();
-    document.getElementById('interactions-title').textContent = `Interactions (${interactions.length})`;
-    const container = document.getElementById('interactions-container');
-    if(interactions.length===0){ container.innerHTML = '<p class="text-gray-400 text-center py-10">No hits for this server yet</p>'; return; }
-    container.innerHTML = interactions.map(i=>`
-      <div class="interaction border rounded-lg p-3 bg-gray-50">
-        <div class="flex justify-between"><strong>${i.interaction_type || i.method} ${i.http_path || i.path || ''}</strong><span class="text-[10px] text-gray-500">${new Date(i.timestamp || i.time).toLocaleString()}</span></div>
-        <div class="text-[10px] text-gray-600 mt-1">Host: ${i.host || ''} | IP: ${i.source_ip || i.ip || ''} | Method: ${i.http_method || i.method || ''}</div>
-        ${i.http_path ? `<div class="mt-1 font-mono text-[11px]">Path: ${i.http_path}</div>`:''}
-      </div>
-    `).join('');
-  }catch(e){ console.error(e); }
-}
-
-function startPolling(){
-  if(pollingInterval) clearInterval(pollingInterval);
-  pollingInterval = setInterval(()=>{
-    if(currentServerId){ loadInteractions(); }
-    // Also poll new API
-    if(currentServerId && currentToken){
-      fetch(`/collaborator/api/poll/${currentServerId}/${currentToken}/`).then(r=>r.json()).then(d=>{
-        if(d.count>0){
-          document.getElementById('hitsBox').innerHTML = d.hits.map(h=>`<div class="text-[11px] font-mono border p-2 rounded bg-green-50 mt-1">${h.method} ${h.path} from ${h.ip} at ${h.time}</div>`).join('');
-        }
-      });
-    }
-  }, 3000);
-}
-
-async function clearCurrent(){
-  if(!currentServerId) return;
-  if(!confirm('Clear interactions?')) return;
-  await fetch(`/collaborator/api/servers/${currentServerId}/interactions/clear/`, {method:'DELETE'});
-  loadInteractions();
-}
-
-window.addEventListener('load', ()=>{
-  generatePayload();
-  loadServers();
-});
+document.addEventListener('DOMContentLoaded', loadServers);
 </script>
 {% endblock %}
