@@ -11,6 +11,11 @@
       <input id="map-url" value="http://example.com" style="flex:1;min-width:280px;padding:15px 18px;border-radius:999px;border:none;background:#fff;color:#111;font-size:15px;outline:none;" placeholder="http://target.com" />
       <button id="map-btn" onclick="startMap()" style="background:#facc15;color:#111;border:none;border-radius:12px;padding:15px 26px;font-weight:800;font-size:15px;cursor:pointer;white-space:nowrap;">🗺️ MAPPING...</button>
     </div>
+    <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+      <button onclick="downloadJSON()" style="background:#fff;color:#0f2040;border:none;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;">⬇ Download JSON</button>
+      <button onclick="downloadTXT()" style="background:#1e3a5f;color:#fff;border:1px solid #334155;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;">📄 Download TXT Report</button>
+      <button onclick="toggleFull()" id="full-btn" style="background:#1e3a5f;color:#fff;border:1px solid #334155;border-radius:8px;padding:10px 16px;font-weight:700;font-size:13px;cursor:pointer;">🔍 View Full Results</button>
+    </div>
     <p id="map-status" style="color:#facc15;font-size:14px;margin:14px 0 0;">Ready — enter a URL and click MAPPING...</p>
   </div>
 
@@ -25,14 +30,21 @@
     <div style="background:#fff;color:#111;border-radius:14px;padding:20px;"><h3 style="margin:0 0 4px;font-size:18px;font-weight:800;">🔒 Security Misconfig</h3><p style="color:#6b7280;font-size:13px;margin:0 0 12px;">Missing headers, exposure</p><div id="card-misconfig" style="font-size:14px;line-height:1.7;">Not scanned yet</div></div>
   </div>
 </div>
+<div id="full-panel" style="display:none;background:#fff;color:#111;border-radius:14px;padding:20px;margin-top:20px;">
+      <h3 style="margin:0 0 12px;font-size:18px;font-weight:800;">📋 Full Results — all pages, all endpoints</h3>
+      <input id="full-search" oninput="filterFull()" placeholder="Filter endpoints / params / paths..." style="width:100%;padding:12px 14px;border:1px solid #e5e7eb;border-radius:10px;font-size:14px;margin-bottom:14px;outline:none;" />
+      <div id="full-content" style="font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-all;max-height:600px;overflow:auto;"></div>
+    </div>
+  </div>
 <script>
 function getCookie(n){ const m=document.cookie.match('(^|;)\\s*'+n+'=([^;]+)'); return m?decodeURIComponent(m[2]):''; }
 function esc(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 function renderList(id, arr){
   const el=document.getElementById(id);
   if(!arr||!arr.length){ el.innerHTML='<span style="color:#6b7280;">None found</span>'; return; }
-  el.innerHTML = '<ul style="margin:0;padding-left:18px;word-break:break-all;">' + arr.slice(0,12).map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul>';
+  el.innerHTML = '<div style="max-height:220px;overflow:auto;"><ul style="margin:0;padding-left:18px;word-break:break-all;">' + arr.map(x=>'<li>'+esc(x)+'</li>').join('') + '</ul><div style="color:#6b7280;font-size:12px;margin-top:6px;">'+arr.length+' total</div></div>';
 }
+let lastResult=null;
 async function startMap(){
   const url=document.getElementById('map-url').value.trim();
   const btn=document.getElementById('map-btn'); const st=document.getElementById('map-status');
@@ -43,7 +55,7 @@ async function startMap(){
     const r=await fetch('/mapper/api/map/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':getCookie('csrftoken')},body:JSON.stringify({url})});
     const d=await r.json();
     if(!r.ok) throw new Error(d.error||'Map failed');
-    st.textContent='✅ Mapped '+esc(d.url)+' — HTTP '+d.status+' · '+d.forms+' form(s) found';
+    lastResult=d; st.textContent='✅ Mapped '+esc(d.url)+' — HTTP '+d.status+' · '+(d.pages_crawled||1)+' page(s) crawled · '+d.forms+' form(s) found · '+(d.endpoints?d.endpoints.length:0)+' endpoints';
     renderList('card-tech', d.tech_stack);
     renderList('card-map', [...(d.endpoints||[]), ...((d.params||[]).map(p=>'Param: '+p))]);
     renderList('card-sensitive', d.sensitive_files);
@@ -54,5 +66,47 @@ async function startMap(){
   }catch(e){ st.textContent='❌ '+e.message; }
   btn.disabled=false; btn.textContent='🗺️ MAPPING...';
 }
+
+function downloadJSON(){
+  if(!lastResult) return alert('Map a site first');
+  const blob=new Blob([JSON.stringify(lastResult,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='megido-map-'+(lastResult.url||'result').replace(/[^a-z0-9]+/gi,'-')+'.json'; a.click();
+}
+function downloadTXT(){
+  if(!lastResult) return alert('Map a site first');
+  const d=lastResult;
+  const txt=['MEGIDO ATTACK SURFACE MAP','URL: '+d.url,'Status: '+d.status,'Pages crawled: '+(d.pages_crawled||1),'Forms: '+d.forms,'',
+  '== TECH STACK ==',(d.tech_stack||[]).join('\n'),
+  '','== ENDPOINTS ('+(d.endpoints||[]).length+') ==',(d.endpoints||[]).join('\n'),
+  '','== PARAMS ==',(d.params||[]).join(', '),
+  '','== SENSITIVE FILES ==',(d.sensitive_files||[]).join('\n'),
+  '','== OUTDATED ==',(d.outdated||[]).join('\n'),
+  '','== DANGEROUS FUNCTIONS ==',(d.dangerous_functions||[]).join('\n'),
+  '','== ATTACK PATHS ==',(d.attack_paths||[]).join('\n'),
+  '','== MISCONFIGS ==',(d.misconfigs||[]).join('\n'),
+  '','== ALL PAGES ==',(d.pages||[]).join('\n')].join('\n');
+  const blob=new Blob([txt],{type:'text/plain'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='megido-map-'+(d.url||'result').replace(/[^a-z0-9]+/gi,'-')+'.txt'; a.click();
+}
+function toggleFull(){
+  if(!lastResult) return alert('Map a site first');
+  const p=document.getElementById('full-panel');
+  const open=p.style.display==='none';
+  p.style.display=open?'block':'none';
+  document.getElementById('full-btn').textContent=open?'✖ Hide Full Results':'🔍 View Full Results';
+  if(open) renderFull('');
+}
+function renderFull(q){
+  const d=lastResult; if(!d) return;
+  q=(q||'').toLowerCase();
+  const filt=a=>(a||[]).filter(x=>String(x).toLowerCase().includes(q));
+  const sec=(title,arr)=>'\n== '+title+' ('+arr.length+') ==\n'+arr.join('\n');
+  document.getElementById('full-content').textContent=
+    'URL: '+d.url+' | HTTP '+d.status+' | Pages: '+(d.pages_crawled||1)+' | Forms: '+d.forms+
+    sec('ENDPOINTS',filt(d.endpoints))+sec('ALL PAGES',filt(d.pages))+sec('PARAMS',filt(d.params))+sec('ATTACK PATHS',filt(d.attack_paths))+sec('TECH STACK',filt(d.tech_stack))+sec('SENSITIVE FILES',filt(d.sensitive_files))+sec('DANGEROUS FUNCTIONS',filt(d.dangerous_functions))+sec('MISCONFIGS',filt(d.misconfigs));
+}
+function filterFull(){ renderFull(document.getElementById('full-search').value); }
 </script>
 {% endblock %}
