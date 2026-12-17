@@ -244,10 +244,25 @@ def spider_targets(request):
                 'created': True
             }, status=201)
         else:
+            target.name = request.data.get('name', target.name)
+            target.scan_profile = scan_profile
+            target.max_depth = _get('max_depth', target.max_depth)
+            target.max_crawl_urls = _get('max_crawl_urls', target.max_crawl_urls)
+            target.use_dirbuster = _get('use_dirbuster', target.use_dirbuster)
+            target.use_nikto = _get('use_nikto', target.use_nikto)
+            target.use_wikto = _get('use_wikto', target.use_wikto)
+            target.enable_brute_force = _get('enable_brute_force', target.enable_brute_force)
+            target.enable_inference = _get('enable_inference', target.enable_inference)
+            target.enable_parameter_discovery = _get('enable_parameter_discovery', target.enable_parameter_discovery)
+            target.enable_stealth_mode = _get('enable_stealth_mode', target.enable_stealth_mode)
+            target.request_timeout = _get('request_timeout', target.request_timeout)
+            target.max_retries = _get('max_retries', target.max_retries)
+            target.save()
             return Response({
                 'id': target.id,
-                'message': 'Target with this URL already exists',
-                'created': False
+                'message': 'Target updated with new scan settings',
+                'created': False,
+                'updated': True
             }, status=200)
 
 
@@ -421,7 +436,9 @@ def run_spider_session(session, target):
         # Phase 1: Web Crawling (must run first — discovers URLs used by later phases)
         logger.info(f"Phase 1: Starting web crawling for session {session.id}")
         _set_phase('crawling')
-        crawl_website(session, target, stealth_session)
+        crawl_result = crawl_website(session, target, stealth_session) or {}
+        if crawl_result.get('discovered', 0) == 0 and crawl_result.get('failed', 0) > 0:
+            raise RuntimeError(f"Target unreachable: {target.url} - all {crawl_result['failed']} crawl request(s) failed, 0 URLs discovered. Check URL, DNS, and connectivity.")
 
         if _deadline_exceeded():
             logger.warning(
@@ -526,6 +543,13 @@ def crawl_website(session, target, stealth_session):
         
         visited.add(current_url)
         urls_processed += 1
+        if urls_processed % 10 == 0:
+            try:
+                session.urls_crawled = len(visited)
+                session.urls_discovered = session.discovered_urls.count()
+                session.save(update_fields=['urls_crawled', 'urls_discovered'])
+            except Exception:
+                pass
         
         try:
             response = make_request_with_retry(
@@ -590,10 +614,11 @@ def crawl_website(session, target, stealth_session):
             continue
     
     session.urls_crawled = len(visited)
-    session.save()
-    
+    session.urls_discovered = session.discovered_urls.count()
+    session.save(update_fields=['urls_crawled', 'urls_discovered'])
     logger.info(f"Crawl complete for session {session.id}: "
                f"{urls_processed} URLs processed, {urls_failed} failed, {len(visited)} visited")
+    return {'processed': urls_processed, 'failed': urls_failed, 'visited': len(visited), 'discovered': session.urls_discovered}
 
 
 def normalize_crawl_url(candidate_url):
@@ -1231,6 +1256,8 @@ def spider_results(request, session_id):
                 'inference_results': session.inference_results,
                 'parameters_discovered': session.parameters_discovered,
             },
+            'error_message': getattr(session, 'error_message', '') or '',
+            'discovered_urls_total': session.discovered_urls.count(),
             'started_at': session.started_at.isoformat(),
             'completed_at': session.completed_at.isoformat() if session.completed_at else None,
             
@@ -1240,7 +1267,7 @@ def spider_results(request, session_id):
                 'status_code': url.status_code,
                 'is_hidden': url.is_hidden,
                 'is_interesting': url.is_interesting,
-            } for url in session.discovered_urls.all()[:100]],
+            } for url in session.discovered_urls.all()[:1000]],
             
             'hidden_content': [{
                 'url': content.url,
