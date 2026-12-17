@@ -149,7 +149,7 @@
 {% block content %}
 <div class="max-w-7xl mx-auto space-y-6">
     <!-- Scan Overview -->
-    <div class="relative overflow-hidden rounded-3xl mb-8 shadow-ultra-deep mesh-gradient-cinema grain">
+    <div class="relative overflow-hidden rounded-3xl mb-4 shadow-ultra-deep mesh-gradient-cinema grain">
         <!-- Aurora Background -->
         <div class="absolute inset-0 bg-aurora opacity-95"></div>
         
@@ -161,21 +161,21 @@
         <div class="absolute inset-0 vignette"></div>
         
         <!-- Content -->
-        <div class="relative glass-ethereal p-8 lg:p-12 text-center backdrop-blur-sm">
+        <div class="relative glass-ethereal p-5 lg:p-6 text-center backdrop-blur-sm">
             <!-- Hyper-Glow Icon -->
-            <div class="inline-flex items-center justify-center w-24 h-24 mb-6 rounded-2xl glass-multi-glow icon-hyper-glow diamond-sparkle float-element breathe">
-                <svg class="w-14 h-14 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <div class="inline-flex items-center justify-center w-12 h-12 mb-3 rounded-2xl glass-multi-glow icon-hyper-glow diamond-sparkle float-element breathe">
+                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"></path>
                 </svg>
             </div>
             
             <!-- Title -->
-            <h2 class="text-4xl lg:text-6xl font-bold text-white text-3d mb-4">
+            <h2 class="text-2xl lg:text-3xl font-bold text-white text-3d mb-2">
                 <span class="text-shimmer text-reveal">🕷️ Web Spider</span>
             </h2>
             
             <!-- Subtitle -->
-            <p class="text-lg lg:text-xl text-white/90 font-light mb-6 underline-burst">
+            <p class="text-sm lg:text-base text-white/90 font-light mb-3 underline-burst">
                 Automated web spidering with DirBuster, Nikto, Wikto integration, brute force, and content inference
             </p>
             
@@ -195,7 +195,7 @@
     </div>
 
     <!-- Analytics Stats Section -->
-    <div class="card-kinetic border-living scroll-reveal">
+    <div class="card-kinetic border-living">
         <div class="card-header glass-split-depth">
             <h3 class="text-xl font-bold flex items-center gap-3">
                 <div class="p-2 rounded-lg icon-holographic-shift">
@@ -223,7 +223,7 @@
     </div>
 
     <!-- Spider Configuration Card -->
-    <div class="card-kinetic border-living scroll-reveal">
+    <div class="card-kinetic border-living">
         <div class="card-header glass-split-depth">
             <h3 class="text-xl font-bold flex items-center gap-3">
                 <div class="p-2 rounded-lg icon-holographic-shift">
@@ -246,7 +246,7 @@
                 </label>
                 <select id="scan-profile" class="form-input glass-refract focus:border-living" onchange="applyScanProfile(this.value)">
                     <option value="custom">🛠️ Custom — Manual configuration</option>
-                    <option value="quick">⚡ Quick — Crawl only, 2–5 min</option>
+                    <option value="quick" selected>⚡ Quick — Crawl only, 2–5 min</option>
                     <option value="standard">🔍 Standard — All phases + stealth (~30–60 min)</option>
                     <option value="aggressive">🚀 Aggressive — All phases, no stealth (5–15 min)</option>
                 </select>
@@ -259,7 +259,7 @@
                     </svg>
                     Target URL:
                 </label>
-                <input type="text" id="target-url" class="form-input glass-refract focus:border-living" placeholder="https://example.com" value="https://example.com">
+                <input type="text" id="target-url" class="form-input glass-refract focus:border-living" placeholder="https://target.example">
             </div>
             <div class="form-group">
                 <label class="form-label flex items-center gap-2">
@@ -463,6 +463,16 @@ function applyScanProfile(profile) {
         if (parent) parent.style.opacity = preset.locked ? '0.6' : '1';
     });
 }
+
+// Apply selected profile on page load so form matches profile
+(function initScanProfile(){
+    const run = () => {
+        const sel = document.getElementById('scan-profile');
+        if (sel) applyScanProfile(sel.value);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+    else run();
+})();
 
 // Extract CSRF token from browser cookies for API requests
 function getCsrfTokenFromCookies(tokenName) {
@@ -912,7 +922,7 @@ async function pollForResults(sessionId, attempt = 0) {
             document.getElementById('spider-status').innerHTML = `
                 <div class="info">
                     <strong>⏳ Spider running...</strong>${phaseLabel}<br>
-                    Checking progress (attempt ${attempt + 1})...
+                    Discovered: <strong>${statusCheck.data.statistics ? statusCheck.data.statistics.urls_discovered : 0}</strong> &middot; Crawled: <strong>${statusCheck.data.statistics ? statusCheck.data.statistics.urls_crawled : 0}</strong> &middot; Hidden: <strong>${statusCheck.data.statistics ? statusCheck.data.statistics.hidden_content_found : 0}</strong> &middot; Params: <strong>${statusCheck.data.statistics ? statusCheck.data.statistics.parameters_discovered : 0}</strong><br>Checking progress (attempt ${attempt + 1})...
                 </div>
             `;
             
@@ -940,6 +950,28 @@ async function pollForResults(sessionId, attempt = 0) {
     }
 }
 
+window.lastSpiderResult = null;
+function downloadSpiderJSON(){
+    if(!window.lastSpiderResult) return alert('Run Spider first');
+    const d = window.lastSpiderResult;
+    const blob = new Blob([JSON.stringify(d, null, 2)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'megido-spider-session-' + d.session_id + '.json'; a.click();
+}
+function downloadSpiderTXT(){
+    if(!window.lastSpiderResult) return alert('Run Spider first');
+    const d = window.lastSpiderResult;
+    const lines = ['MEGIDO WEB SPIDER REPORT','Session: '+d.session_id,'Target: '+(d.target?d.target.url:''),'Status: '+d.status,'Phase: '+d.current_phase,'',
+      '== STATISTICS ==', JSON.stringify(d.statistics, null, 2), '',
+      '== DISCOVERED URLS ('+(d.discovered_urls||[]).length+') ==', ...(d.discovered_urls||[]).map(u => (u.status_code||'N/A')+' ['+u.method+'] '+u.url), '',
+      '== HIDDEN CONTENT ('+(d.hidden_content||[]).length+') ==', ...(d.hidden_content||[]).map(u => (u.status_code||'N/A')+' ['+u.type+'/'+u.risk_level+'] '+u.url), '',
+      '== TOOL RESULTS ==', ...(d.tool_results||[]).map(u => u.tool+': '+u.status+' ('+u.findings_count+' findings)'), '',
+      '== INFERRED CONTENT ==', ...(d.inferred_content||[]).map(u => u.url+' ['+u.type+', confidence '+u.confidence+']'), '',
+      '== DISCOVERED PARAMETERS ==', ...(d.discovered_parameters||[]).map(u => u.http_method+' '+u.parameter_name+'='+u.parameter_value+' @ '+u.target_url+' ['+u.risk_level+']')];
+    const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'megido-spider-session-' + d.session_id + '.txt'; a.click();
+}
 async function loadResults(sessionId) {
     try {
         const response = await fetchWithRetry(`/spider/api/sessions/${sessionId}/results/`, {}, {
@@ -954,7 +986,7 @@ async function loadResults(sessionId) {
         }
         
         const data = await response.json();
-        
+        window.lastSpiderResult = data;
         const startBtn = document.getElementById('start-btn');
         startBtn.disabled = false;
         startBtn.innerHTML = '🕷️ Start Spider';
@@ -989,6 +1021,10 @@ async function loadResults(sessionId) {
         const resultsDiv = document.getElementById('spider-results');
         resultsDiv.innerHTML = `
             <h3>Spider Results</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0;">
+              <button onclick="downloadSpiderJSON()" style="padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;">Download JSON</button>
+              <button onclick="downloadSpiderTXT()" style="padding:10px 16px;border-radius:8px;font-weight:700;cursor:pointer;">Download TXT Report</button>
+            </div>
             
             <div class="tabs">
                 <div class="tab active" onclick="showTab('discovered')">Discovered URLs</div>
