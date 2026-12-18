@@ -998,6 +998,36 @@ def inject_payloads(request, request_id):
 # Scanner captures
 # ---------------------------------------------------------------------------
 
+
+def _validate_import(request):
+    """Validate url/headers/tab for scanner/interceptor imports.
+    Returns (url, headers_str, tab, error_response)."""
+    url = (request.data.get('url') or '').strip()
+    if not url:
+        return None, None, None, Response({'error': 'url is required'}, status=400)
+    if '://' not in url:
+        url = 'https://' + url
+    parsed = urlparse(url)
+    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+        return None, None, None, Response({'error': f'Invalid URL: {url}'}, status=400)
+    raw_headers = request.data.get('headers', {})
+    if isinstance(raw_headers, dict):
+        headers_str = json.dumps(raw_headers)
+    elif isinstance(raw_headers, str):
+        headers_str = raw_headers or '{}'
+    else:
+        return None, None, None, Response({'error': 'Headers must be a JSON object'}, status=400)
+    try:
+        if not isinstance(json.loads(headers_str), dict):
+            raise ValueError
+    except (json.JSONDecodeError, TypeError, ValueError):
+        return None, None, None, Response({'error': 'Headers must be a JSON object'}, status=400)
+    tab = None
+    tab_id = request.data.get('tab_id')
+    if tab_id:
+        tab = RepeaterTab.objects.filter(id=tab_id).first()
+    return url, headers_str, tab, None
+
 @api_view(['GET'])
 def scan_requests(request, scan_id):
     """Return all Repeater requests captured for a specific scan."""
@@ -1032,9 +1062,9 @@ def from_scanner(request):
         url            – Repeater dashboard URL with pre-selected request
         message        – Confirmation string
     """
-    url = request.data.get('url', '')
-    if not url:
-        return Response({'error': 'url is required'}, status=400)
+    url, headers_str, tab, error = _validate_import(request)
+    if error:
+        return error
 
     method = (request.data.get('method') or 'GET').upper()
     body = request.data.get('body', '') or ''
@@ -1043,14 +1073,6 @@ def from_scanner(request):
     parameter = request.data.get('parameter', '')
     payload = request.data.get('payload', '')
     vuln_type = request.data.get('vulnerability_type', '')
-
-    raw_headers = request.data.get('headers', {})
-    if isinstance(raw_headers, dict):
-        headers_str = json.dumps(raw_headers)
-    elif isinstance(raw_headers, str):
-        headers_str = raw_headers
-    else:
-        headers_str = '{}'
 
     name = request.data.get('name', '')
     if not name:
@@ -1065,14 +1087,6 @@ def from_scanner(request):
         except Exception:
             pass
 
-    tab = None
-    tab_id = request.data.get('tab_id')
-    if tab_id:
-        try:
-            tab = RepeaterTab.objects.get(id=tab_id)
-        except RepeaterTab.DoesNotExist:
-            pass
-
     if not body and parameter and payload:
         body = f'{parameter}={payload}'
 
@@ -1085,6 +1099,7 @@ def from_scanner(request):
         source='scanner',
         scan=scan,
         tab=tab,
+        tab_history_index=RepeaterRequest.objects.filter(tab=tab).count() if tab else 0,
     )
 
     repeater_url = f'/repeater/?request_id={repeater_req.id}'
@@ -1095,6 +1110,8 @@ def from_scanner(request):
         'id': repeater_req.id,
         'vuln_id': vuln_id,
         'scan_id': scan_id,
+        'scan_linked': scan is not None,
+        'tab_linked': tab is not None,
         'url': repeater_url,
         'message': f'Scanner finding imported into Repeater as "{name}"',
     }, status=201)
@@ -1129,9 +1146,9 @@ def from_interceptor(request):
         url            – Repeater dashboard URL with pre-selected request
         message        – Confirmation string
     """
-    url = request.data.get('url', '')
-    if not url:
-        return Response({'error': 'url is required'}, status=400)
+    url, headers_str, tab, error = _validate_import(request)
+    if error:
+        return error
 
     method = (request.data.get('method') or 'GET').upper()
     body = request.data.get('body', '') or ''
@@ -1139,25 +1156,9 @@ def from_interceptor(request):
     mode = (request.data.get('mode') or 'manual').lower()
     payloads = request.data.get('payloads', [])
 
-    raw_headers = request.data.get('headers', {})
-    if isinstance(raw_headers, dict):
-        headers_str = json.dumps(raw_headers)
-    elif isinstance(raw_headers, str):
-        headers_str = raw_headers
-    else:
-        headers_str = '{}'
-
     name = request.data.get('name', '')
     if not name:
         name = f'[Interceptor] {url}'[:255]
-
-    tab = None
-    tab_id = request.data.get('tab_id')
-    if tab_id:
-        try:
-            tab = RepeaterTab.objects.get(id=tab_id)
-        except RepeaterTab.DoesNotExist:
-            pass
 
     repeater_req = RepeaterRequest.objects.create(
         url=url,
@@ -1167,6 +1168,7 @@ def from_interceptor(request):
         name=name,
         source='interceptor',
         tab=tab,
+        tab_history_index=RepeaterRequest.objects.filter(tab=tab).count() if tab else 0,
     )
 
     repeater_url = f'/repeater/?request_id={repeater_req.id}'
@@ -1178,6 +1180,7 @@ def from_interceptor(request):
     return Response({
         'id': repeater_req.id,
         'interceptor_request_id': request_id,
+        'tab_linked': tab is not None,
         'url': repeater_url,
         'mode': mode,
         'payload_count': payload_count,
