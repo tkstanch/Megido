@@ -908,7 +908,7 @@ def inject_payloads(request, request_id):
     try:
         from manipulator.auto_injector import AutoInjector
         injector = AutoInjector(concurrency=5, timeout=15)
-        summary = injector.run_campaign(injection_points, payload_texts)
+        summary = injector.run_campaign(injection_points, payload_texts, return_all=True)
     except Exception as e:
         campaign.status = 'failed'
         campaign.save(update_fields=['status'])

@@ -276,7 +276,7 @@ class AutoInjector:
             }
 
     def test_injection_point(self, injection_point: Dict,
-                             payloads: List[str]) -> List[Dict]:
+                             payloads: List[str], return_all: bool = False) -> List[Dict]:
         """
         Test all payloads against a single injection point.
         Returns list of result dicts for successful exploits.
@@ -296,6 +296,11 @@ class AutoInjector:
 
             result = self._inject_payload(injection_point, payload, baseline)
 
+            if return_all:
+                result.setdefault('payload_text', payload)
+                result['injection_point'] = injection_point
+                results.append(result)
+
             if result.get('rate_limited'):
                 rate_limited = True
                 time.sleep(3)
@@ -311,7 +316,8 @@ class AutoInjector:
 
             if result.get('is_successful'):
                 result['injection_point'] = injection_point
-                results.append(result)
+                if not return_all:
+                    results.append(result)
 
                 if self.on_result_callback:
                     try:
@@ -322,7 +328,7 @@ class AutoInjector:
         return results
 
     def run_campaign(self, injection_points: List[Dict],
-                     payloads: List[str]) -> Dict:
+                     payloads: List[str], return_all: bool = False) -> Dict:
         """
         Run an injection campaign against all injection points with all payloads.
         Returns summary dict with results.
@@ -335,7 +341,7 @@ class AutoInjector:
 
         with ThreadPoolExecutor(max_workers=self.concurrency) as executor:
             futures = {
-                executor.submit(self.test_injection_point, ip, payloads): ip
+                executor.submit(self.test_injection_point, ip, payloads, return_all): ip
                 for ip in injection_points
             }
 
