@@ -124,7 +124,7 @@ def repeater_requests(request):
             try:
                 tab = RepeaterTab.objects.get(id=tab_id)
             except RepeaterTab.DoesNotExist:
-                pass
+                return Response({'error': 'Tab not found'}, status=400)
 
         url = (request.data.get('url') or '').strip()
         if not url:
@@ -149,6 +149,7 @@ def repeater_requests(request):
             body=request.data.get('body', ''),
             name=request.data.get('name', ''),
             tab=tab,
+            tab_history_index=RepeaterRequest.objects.filter(tab=tab).count() if tab else 0,
         )
         return Response({'id': req.id, 'message': 'Request created'}, status=201)
 
@@ -226,7 +227,8 @@ def send_request(request, request_id):
                 body = apply_bypass_techniques(body, techniques)['transformed']
 
             bypass_info = {
-                'techniques_applied': techniques,
+                'techniques_applied': [t for t in techniques if t in TechniqueParser.TRANSFORMATIONS],
+                'techniques_ignored': [t for t in techniques if t not in TechniqueParser.TRANSFORMATIONS],
                 'apply_to': apply_to,
             }
 
