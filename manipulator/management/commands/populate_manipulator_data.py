@@ -59,29 +59,34 @@ class Command(BaseCommand):
         # Create payloads
         self.stdout.write('\nCreating payloads...')
         payload_count = 0
+        existing = set(Payload.objects.values_list('vulnerability_id', 'name'))
+        to_create = []
         for vuln_name, payloads_list in PAYLOADS.items():
-            if vuln_name in vuln_map:
-                vuln = vuln_map[vuln_name]
-                seen_texts = set()
-                for payload_data in payloads_list:
-                    if payload_data['payload_text'] in seen_texts:
-                        continue
-                    seen_texts.add(payload_data['payload_text'])
-                    payload, created = Payload.objects.get_or_create(
-                        vulnerability=vuln,
-                        name=self.sanitize_text(payload_data['name']),
-                        defaults={
-                            'payload_text': self.sanitize_text(payload_data['payload_text']),
-                            'description': self.sanitize_text(payload_data['description']),
-                            'bypass_technique': self.sanitize_text(payload_data.get('bypass_technique', '')),
-                            'platform': self.sanitize_text(payload_data.get('platform', '')),
-                            'is_custom': False,
-                        }
-                    )
-                    if created:
-                        payload_count += 1
-                        self.stdout.write(f'  ✓ Created {payload.name} for {vuln_name}')
-        
+            if vuln_name not in vuln_map:
+                continue
+            vuln = vuln_map[vuln_name]
+            seen_texts = set()
+            for payload_data in payloads_list:
+                if payload_data['payload_text'] in seen_texts:
+                    continue
+                seen_texts.add(payload_data['payload_text'])
+                name = self.sanitize_text(payload_data['name'])
+                if (vuln.id, name) in existing:
+                    continue
+                existing.add((vuln.id, name))
+                to_create.append(Payload(
+                    vulnerability=vuln,
+                    name=name,
+                    payload_text=self.sanitize_text(payload_data['payload_text']),
+                    description=self.sanitize_text(payload_data['description']),
+                    bypass_technique=self.sanitize_text(payload_data.get('bypass_technique', '')),
+                    platform=self.sanitize_text(payload_data.get('platform', '')),
+                    is_custom=False,
+                ))
+        if to_create:
+            Payload.objects.bulk_create(to_create, batch_size=1000)
+            payload_count = len(to_create)
+
         self.stdout.write(self.style.SUCCESS(f'Created {payload_count} payloads'))
         
         # Create manipulation tricks
