@@ -441,13 +441,27 @@ def target_info(request, request_id):
             ctx.check_hostname = False
             ctx.verify_mode = ssl.CERT_NONE
             with ctx.wrap_socket(socket.create_connection((host, port), timeout=5), server_hostname=host) as ssock:
-                cert = ssock.getpeercert()
+                # CERT_NONE makes getpeercert() return {}; decode DER instead
+                from cryptography import x509
+                from cryptography.hazmat.backends import default_backend
+                der = ssock.getpeercert(binary_form=True)
+                cert = x509.load_der_x509_certificate(der, default_backend())
+                def _name_dict(name):
+                    return {attr.oid._name: attr.value for attr in name}
+                try:
+                    not_before = cert.not_valid_before_utc
+                    not_after = cert.not_valid_after_utc
+                except AttributeError:
+                    not_before = cert.not_valid_before
+                    not_after = cert.not_valid_after
                 info['tls_certificate'] = {
-                    'subject': dict(k for x in cert.get('subject', []) for k in x),
-                    'issuer': dict(k for x in cert.get('issuer', []) for k in x),
-                    'notBefore': cert.get('notBefore'),
-                    'notAfter': cert.get('notAfter'),
-                    'serialNumber': cert.get('serialNumber'),
+                    'subject': _name_dict(cert.subject),
+                    'issuer': _name_dict(cert.issuer),
+                    'notBefore': not_before.isoformat(),
+                    'notAfter': not_after.isoformat(),
+                    'serialNumber': format(cert.serial_number, 'X'),
+                    'tls_version': ssock.version(),
+                    'cipher': ssock.cipher()[0] if ssock.cipher() else None,
                 }
         except Exception as e:
             info['tls_certificate'] = {'error': str(e)}
