@@ -163,11 +163,18 @@ class ResponseAnalyzer:
         }
 
         body_lower = response_body.lower() if response_body else ''
+        baseline_lower = baseline_body.lower() if baseline_body else ''
+
+        def _new(pattern, text, baseline_text):
+            m = pattern.search(text or '')
+            if m and not pattern.search(baseline_text or ''):
+                return m
+            return None
 
         # Check for SQL injection errors
         for db, patterns in self._compiled_sql.items():
             for pattern in patterns:
-                m = pattern.search(body_lower)
+                m = _new(pattern, body_lower, baseline_lower)
                 if m:
                     result.update({
                         'is_successful': True,
@@ -181,7 +188,7 @@ class ResponseAnalyzer:
 
         # Check for LFI
         for pattern in self._compiled_lfi:
-            m = pattern.search(response_body or '')
+            m = _new(pattern, response_body or '', baseline_body or '')
             if m:
                 result.update({
                     'is_successful': True,
@@ -195,7 +202,7 @@ class ResponseAnalyzer:
 
         # Check for XSS reflection
         for marker in XSS_MARKERS:
-            if marker in payload and marker in (response_body or ''):
+            if marker in payload and marker in (response_body or '') and marker not in (baseline_body or ''):
                 result.update({
                     'is_successful': True,
                     'vulnerability_type': 'XSS',
@@ -222,7 +229,7 @@ class ResponseAnalyzer:
 
         # Check for command injection output
         for pattern in self._compiled_cmd:
-            m = pattern.search(response_body or '')
+            m = _new(pattern, response_body or '', baseline_body or '')
             if m:
                 result.update({
                     'is_successful': True,
@@ -235,14 +242,14 @@ class ResponseAnalyzer:
                 return result
 
         # Time-based detection
-        if baseline_time_ms > 0:
+        if baseline_time_ms > 0 and re.search(r'(sleep\s*\(|pg_sleep|waitfor\s+delay|benchmark\s*\(|dbms_pipe\.receive_message)', payload or '', re.I):
             time_diff = response_time_ms - baseline_time_ms
             if time_diff >= TIME_BASED_DELAY_THRESHOLD_MS:
                 result.update({
                     'is_successful': True,
                     'vulnerability_type': 'SQLi (Time-based)',
                     'detection_method': 'time-based',
-                    'confidence': 0.75,
+                    'confidence': 0.6,
                     'evidence': f'Response delayed by {time_diff}ms (baseline: {baseline_time_ms}ms)',
                     'severity': 'critical',
                 })
@@ -251,7 +258,7 @@ class ResponseAnalyzer:
         # Check for XXE
         if '<!ENTITY' in (payload or '').upper():
             for pattern in self._compiled_xxe:
-                m = pattern.search(response_body or '')
+                m = _new(pattern, response_body or '', baseline_body or '')
                 if m:
                     result.update({
                         'is_successful': True,
@@ -267,15 +274,14 @@ class ResponseAnalyzer:
 
     def check_waf_block(self, response_status: int, response_body: str) -> bool:
         """Detect if WAF blocked the request."""
-        if response_status in (403, 406, 501):
-            return True
         waf_patterns = [
-            'access denied', 'blocked', 'security violation',
-            'web application firewall', 'waf', 'request blocked',
-            'attack detected',
+            'access denied', 'security violation',
+            'web application firewall', 'request blocked',
+            'attack detected', 'your request has been blocked',
         ]
         body_lower = (response_body or '').lower()
-        return any(p in body_lower for p in waf_patterns)
+        has_phrase = any(p in body_lower for p in waf_patterns)
+        return has_phrase and response_status in (403, 406, 501)
 
     def check_rate_limit(self, response_status: int, response_body: str) -> bool:
         """Detect if we're being rate limited."""

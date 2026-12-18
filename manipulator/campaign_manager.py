@@ -9,6 +9,9 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
+_ACTIVE = {}
+_ACTIVE_LOCK = threading.Lock()
+
 
 class CampaignManager:
     """
@@ -135,6 +138,7 @@ class CampaignManager:
                 custom_headers=campaign.custom_headers,
                 auth_cookies=campaign.authentication,
                 follow_redirects=campaign.follow_redirects,
+                stop_event=self._stop_event,
             )
 
             total_requests = 0
@@ -169,6 +173,12 @@ class CampaignManager:
         except Exception as e:
             logger.error(f"Campaign {self.campaign_id} failed: {e}", exc_info=True)
             self._update_status('failed')
+        finally:
+            with _ACTIVE_LOCK:
+                if _ACTIVE.get(self.campaign_id) is self:
+                    del _ACTIVE[self.campaign_id]
+            from django.db import connections
+            connections.close_all()
 
     def _save_result(self, result: Dict, campaign, ip_obj) -> None:
         """Persist a single injection result to the database."""
@@ -203,9 +213,28 @@ class CampaignManager:
 
     def start(self):
         """Start the campaign in a background thread."""
+        with _ACTIVE_LOCK:
+            existing = _ACTIVE.get(self.campaign_id)
+            if existing is not None and existing.is_running():
+                raise RuntimeError('Campaign already running')
+            _ACTIVE[self.campaign_id] = self
         self._stop_event.clear()
         self._thread = threading.Thread(target=self._run_campaign, daemon=True)
         self._thread.start()
+
+    @classmethod
+    def get_active(cls, campaign_id):
+        with _ACTIVE_LOCK:
+            mgr = _ACTIVE.get(campaign_id)
+        return mgr if mgr is not None and mgr.is_running() else None
+
+    @classmethod
+    def pause_active(cls, campaign_id):
+        mgr = cls.get_active(campaign_id)
+        if mgr is None:
+            return False
+        mgr.pause()
+        return True
 
     def pause(self):
         """Signal the campaign to pause."""

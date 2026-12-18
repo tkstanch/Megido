@@ -4,6 +4,7 @@ Multi-threaded engine that tests payloads against discovered injection points.
 """
 import json
 import logging
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Callable, Dict, List, Optional
@@ -36,13 +37,15 @@ class AutoInjector:
                  custom_headers: Optional[Dict] = None,
                  auth_cookies: Optional[Dict] = None,
                  follow_redirects: bool = True,
-                 on_result_callback: Optional[Callable] = None):
+                 on_result_callback: Optional[Callable] = None,
+                 stop_event=None):
         self.concurrency = min(concurrency, 20)
         self.timeout = timeout
         self.custom_headers = custom_headers or {}
         self.auth_cookies = auth_cookies or {}
         self.follow_redirects = follow_redirects
         self.on_result_callback = on_result_callback
+        self.stop_event = stop_event
 
         self.analyzer = ResponseAnalyzer()
         self.poc_gen = PoCGenerator()
@@ -127,6 +130,7 @@ class AutoInjector:
 
         try:
             start = time.time()
+            self._request_count += 1
 
             if param_type == 'GET':
                 parsed = urlparse(url)
@@ -173,7 +177,6 @@ class AutoInjector:
                                     allow_redirects=self.follow_redirects)
 
             elapsed_ms = int((time.time() - start) * 1000)
-            self._request_count += 1
 
             response_body = resp.text[:self.RESPONSE_BODY_LIMIT * 2]
 
@@ -238,7 +241,8 @@ class AutoInjector:
 
         except Timeout:
             elapsed_ms = int(self.timeout * 1000)
-            if baseline and elapsed_ms - baseline.get('time_ms', 0) >= TIME_BASED_DELAY_THRESHOLD_MS:
+            _time_payload = re.search(r'(sleep\s*\(|pg_sleep|waitfor\s+delay|benchmark\s*\(|dbms_pipe\.receive_message)', payload, re.I)
+            if _time_payload and baseline and elapsed_ms - baseline.get('time_ms', 0) >= TIME_BASED_DELAY_THRESHOLD_MS:
                 return {
                     'payload_text': payload,
                     'request_method': method,
@@ -252,8 +256,8 @@ class AutoInjector:
                     'is_successful': True,
                     'vulnerability_type': 'SQLi (Time-based Blind)',
                     'detection_method': 'time-based',
-                    'confidence': 0.7,
-                    'evidence': f'Request timed out after {elapsed_ms}ms',
+                    'confidence': 0.5,
+                    'evidence': f'Time-delay payload timed out after {elapsed_ms}ms (unconfirmed, verify manually)',
                     'severity': 'critical',
                     'blocked': False,
                     'rate_limited': False,
@@ -288,7 +292,7 @@ class AutoInjector:
         consecutive_blocks = 0
 
         for payload in payloads:
-            if self._stop_flag:
+            if self._stop_flag or (self.stop_event is not None and self.stop_event.is_set()):
                 break
             if rate_limited:
                 time.sleep(2)

@@ -273,8 +273,16 @@ def campaign_start(request):
         target_url = request.POST.get('target_url', '').strip()
         mode = request.POST.get('mode', 'auto')
         manipulation_level = request.POST.get('manipulation_level', 'moderate')
-        concurrency = int(request.POST.get('concurrency', 10))
-        max_depth = int(request.POST.get('max_depth', 5))
+        try:
+            concurrency = int(request.POST.get('concurrency', 10))
+            max_depth = int(request.POST.get('max_depth', 5))
+        except (TypeError, ValueError):
+            messages.error(request, 'Concurrency and max depth must be numbers.')
+            return redirect('manipulator:campaign_start')
+        if mode not in ('auto', 'semi', 'manual'):
+            mode = 'auto'
+        if manipulation_level not in ('minimal', 'moderate', 'aggressive', 'maximum'):
+            manipulation_level = 'moderate'
         vuln_types = request.POST.getlist('vuln_types')
         custom_payload_text = request.POST.get('custom_payload_text', '')
         use_builtin = request.POST.get('use_builtin_payloads') == 'on'
@@ -310,10 +318,7 @@ def campaign_start(request):
                 try:
                     from .campaign_manager import CampaignManager
                     manager = CampaignManager(campaign.id)
-                    manager.start()
-                    campaign.status = 'crawling'
-                    campaign.started_at = timezone.now()
-                    campaign.save(update_fields=['status', 'started_at'])
+                    manager.start()  # manager owns status transitions
                 except Exception as e:
                     messages.warning(request, f'Campaign created but could not start automatically: {e}')
 
@@ -359,13 +364,20 @@ def campaign_status(request, campaign_id):
 
 
 @require_http_methods(["POST"])
+@require_http_methods(["POST"])
 def campaign_pause(request, campaign_id):
     """Pause a running campaign."""
     campaign = get_object_or_404(AttackCampaign, id=campaign_id)
     if campaign.status in ('crawling', 'injecting'):
-        campaign.status = 'paused'
-        campaign.save(update_fields=['status'])
-        return JsonResponse({'status': 'paused'})
+        from .campaign_manager import CampaignManager
+        signalled = CampaignManager.pause_active(campaign.id)
+        # Thread checks stop event between phases/points and sets 'paused'
+        # itself; if no live thread (e.g. after restart) set it here.
+        if not signalled:
+            campaign.status = 'paused'
+            campaign.save(update_fields=['status'])
+        return JsonResponse({'status': 'pausing' if signalled else 'paused',
+                             'thread_signalled': signalled})
     return JsonResponse({'error': 'Campaign not running'}, status=400)
 
 
@@ -376,11 +388,11 @@ def campaign_resume(request, campaign_id):
     if campaign.status == 'paused':
         try:
             from .campaign_manager import CampaignManager
+            if CampaignManager.get_active(campaign.id) is not None:
+                return JsonResponse({'error': 'Campaign already running'}, status=409)
             manager = CampaignManager(campaign.id)
-            manager.start()
-            campaign.status = 'injecting'
-            campaign.save(update_fields=['status'])
-            return JsonResponse({'status': 'resumed'})
+            manager.start()  # NOTE: restarts from discovery, does not continue mid-run
+            return JsonResponse({'status': 'resumed', 'restarted_from_discovery': True})
         except Exception as e:
             return JsonResponse({'error': str(e)}, status=500)
     return JsonResponse({'error': 'Campaign not paused'}, status=400)
@@ -524,6 +536,14 @@ def attack_api(request):
     attack_type = data.get('attack_type', 'sniper')
     payload_lists = data.get('payload_lists') or []
     grep_match = (data.get('options') or {}).get('grep_match', '').strip()
+    if attack_type not in ('sniper', 'battering_ram'):
+        return JsonResponse({'error': f'Unknown attack_type: {attack_type}'}, status=400)
+    if not isinstance(payload_lists, list) or not all(
+            isinstance(pl, list) and all(isinstance(x, str) for x in pl)
+            for pl in payload_lists):
+        return JsonResponse({'error': 'payload_lists must be a list of lists of strings'}, status=400)
+    if any('\r' in x or '\n' in x for pl in payload_lists for x in pl):
+        return JsonResponse({'error': 'Payloads must not contain CR/LF'}, status=400)
     if '§' not in raw:
         return JsonResponse({'error': 'No § markers in request'}, status=400)
     # --- Parse raw HTTP request ---
@@ -539,13 +559,9 @@ def attack_api(request):
         if ':' in ln:
             k, v = ln.split(':', 1); headers[k.strip()] = v.strip()
     host = headers.pop('Host', '') or headers.pop('host', '')
-    # --- AUTHORIZATION GUARD: only targets you own / have written permission for ---
-    import urllib.parse as _up
-    _url_host = _up.urlparse(path).netloc.split(':')[0].lower() if path.startswith('http') else ''
-    _eff_host = (_url_host or host.split(':')[0].lower())
-    ALLOWED = {'localhost', '127.0.0.1', '::1', 'host.docker.internal', 'lab'}  # <-- add YOUR lab host here ONLY if you own it / have written permission
-    if _eff_host not in ALLOWED:
-        return JsonResponse({'error': f'Target not authorized: {_eff_host}. Add it to ALLOWED in manipulator/views.py only if you own it / have written permission.'}, status=403)
+    # Target validated per-request in send() via core.ssrf (same guard as
+    # campaigns): public + MEGIDO_LAB_HOSTS allowed, private blocked.
+    # Per-request because a § marker in Host/absolute-URL could change target.
     def build_url(p):
         if p.startswith('http://') or p.startswith('https://'):
             return p
@@ -570,14 +586,20 @@ def attack_api(request):
         for ln in l2[1:]:
             if ':' in ln:
                 k, v = ln.split(':', 1)
-                if k.strip().lower() != 'host': hdrs[k.strip()] = v.strip()
+                if k.strip().lower() not in ('host', 'content-length'): hdrs[k.strip()] = v.strip()
         try:
-            r = _req.request(m2, build_url(path2), headers=hdrs, data=b2.encode() if b2 else None, timeout=10, allow_redirects=False)
+            url2 = validate_target_url(build_url(path2))
+        except SSRFBlocked as e:
+            return 0, f'BLOCKED: {e}'
+        try:
+            r = _req.request(m2, url2, headers=hdrs, data=b2.encode() if b2 else None, timeout=10, allow_redirects=False)
             return r.status_code, r.text
         except Exception as e:
             return 0, f'ERROR: {e}'
     # Baseline: original values, markers stripped
     baseline_status, baseline_body = send(substitute(raw, markers))
+    if baseline_status == 0:
+        return JsonResponse({'error': f'Baseline request failed: {baseline_body[:300]}'}, status=502)
     baseline_len = len(baseline_body)
     # Build attack jobs: list of (payload_str, values-for-markers)
     jobs = []
@@ -590,14 +612,16 @@ def attack_api(request):
             for p in plist:
                 vals = list(markers); vals[mi] = p
                 jobs.append((f"[{mi+1}] {p}", vals))
+    total_jobs = len(jobs)
     jobs = jobs[:100]  # safety cap
     results = []
     for label, vals in jobs:
         st, bdy = send(substitute(raw, vals))
         diff = len(bdy) - baseline_len
         reasons = []
-        if st != baseline_status: reasons.append(f'status {baseline_status}->{st}')
-        if abs(diff) > max(50, baseline_len * 0.1): reasons.append(f'len diff {diff:+d}')
+        if st == 0: reasons.append(f'error: {bdy[:120]}')
+        elif st != baseline_status: reasons.append(f'status {baseline_status}->{st}')
+        if st != 0 and abs(diff) > max(50, baseline_len * 0.1): reasons.append(f'len diff {diff:+d}')
         if grep_match and grep_match in bdy: reasons.append(f'grep "{grep_match}" found')
-        results.append({'payload_str': label, 'status': st, 'length': len(bdy), 'baseline_diff': diff, 'interesting': bool(reasons), 'reason': '; '.join(reasons) or 'same as baseline', 'body_preview': bdy[:2000]})
-    return JsonResponse({'total_requests': len(results) + 1, 'baseline': {'status': baseline_status, 'length': baseline_len}, 'results': results})
+        results.append({'payload_str': label, 'status': st, 'length': len(bdy), 'baseline_diff': diff, 'interesting': bool(reasons) and st != 0, 'reason': '; '.join(reasons) or 'same as baseline', 'body_preview': bdy[:2000]})
+    return JsonResponse({'total_requests': len(results) + 1, 'total_jobs': total_jobs, 'truncated': total_jobs > len(jobs), 'baseline': {'status': baseline_status, 'length': baseline_len}, 'results': results})
