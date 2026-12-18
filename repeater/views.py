@@ -126,10 +126,26 @@ def repeater_requests(request):
             except RepeaterTab.DoesNotExist:
                 pass
 
+        url = (request.data.get('url') or '').strip()
+        if not url:
+            return Response({'error': 'URL is required'}, status=400)
+        if '://' not in url:
+            url = 'https://' + url
+        parsed = urlparse(url)
+        if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+            return Response({'error': f'Invalid URL: {url}'}, status=400)
+        headers_in = request.data.get('headers', '{}')
+        if isinstance(headers_in, dict):
+            headers_in = json.dumps(headers_in)
+        try:
+            if not isinstance(json.loads(headers_in or '{}'), dict):
+                raise ValueError
+        except (json.JSONDecodeError, TypeError, ValueError):
+            return Response({'error': 'Headers must be a JSON object'}, status=400)
         req = RepeaterRequest.objects.create(
-            url=request.data.get('url'),
-            method=request.data.get('method', 'GET'),
-            headers=request.data.get('headers', '{}'),
+            url=url,
+            method=(request.data.get('method') or 'GET').upper(),
+            headers=headers_in,
             body=request.data.get('body', ''),
             name=request.data.get('name', ''),
             tab=tab,
@@ -214,6 +230,7 @@ def send_request(request, request_id):
                 'apply_to': apply_to,
             }
 
+    headers = {k: val for k, val in headers.items() if k.lower() != 'host'}
     if auto_content_length and body:
         headers = update_content_length(headers, body)
 
@@ -244,17 +261,29 @@ def send_request(request, request_id):
         result = {
             'id': resp.id,
             'status_code': resp.status_code,
+            'reason': response.reason,
             'headers': resp.headers,
             'body': resp.body,
             'response_time': resp.response_time,
+            'final_url': response.url,
+            'size': len(response.content),
+            'redirects': [
+                {'status_code': h.status_code, 'url': h.url,
+                 'location': h.headers.get('Location', '')}
+                for h in response.history
+            ],
         }
         if bypass_info:
             result['bypass_info'] = bypass_info
         return Response(result)
-    except requests.TooManyRedirects as e:
-        return Response({'error': f'Too many redirects: {e}'}, status=502)
-    except Exception as e:
-        return Response({'error': str(e)}, status=500)
+    except requests.TooManyRedirects:
+        return Response({'error': f'Too many redirects (max {max_redirects})'}, status=502)
+    except requests.Timeout:
+        return Response({'error': f'Request timed out after {timeout}s'}, status=504)
+    except requests.ConnectionError as e:
+        return Response({'error': f'Connection failed: {e}'}, status=502)
+    except requests.RequestException as e:
+        return Response({'error': str(e)}, status=502)
 
 
 @api_view(['GET'])

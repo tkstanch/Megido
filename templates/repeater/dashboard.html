@@ -594,6 +594,7 @@
         <div class="status-item" id="bypass-badge-display" style="display:none;"></div>
         <div class="status-item" id="resp-id-display" style="margin-left:auto;color:#8b9bc1;font-size:11px;"></div>
       </div>
+      <div id="final-url-bar" style="display:none;font-size:11px;padding:4px 8px;color:#ffcb6b;word-break:break-all;"></div>
 
       <!-- Response view tabs -->
       <div id="resp-view-tabs">
@@ -1125,7 +1126,8 @@ async function sendCurrentRequest() {
   try {
     if (state.currentReqView === 'raw') { await parseRawToForm(); }
     const method     = document.getElementById('method-select').value;
-    const url        = document.getElementById('url-input').value;
+    let url          = document.getElementById('url-input').value.trim();
+    if (url && !url.includes('://')) { url = 'https://' + url; document.getElementById('url-input').value = url; }
     let headersStr   = document.getElementById('headers-area').value;
     const body       = document.getElementById('body-area').value;
 
@@ -1133,7 +1135,9 @@ async function sendCurrentRequest() {
 
     const autoCL = document.getElementById('cfg-auto-cl').checked;
     let headersObj = {};
-    try { headersObj = JSON.parse(headersStr || '{}'); } catch(e) {}
+    try { headersObj = JSON.parse(headersStr || '{}'); }
+    catch(e) { showToast('Headers are not valid JSON: ' + e.message, 'error'); return; }
+    if (typeof headersObj !== 'object' || Array.isArray(headersObj)) { showToast('Headers must be a JSON object', 'error'); return; }
     if (autoCL && body) {
       headersObj['Content-Length'] = new TextEncoder().encode(body).length.toString();
       document.getElementById('headers-area').value = JSON.stringify(headersObj, null, 2);
@@ -1183,7 +1187,12 @@ function renderResponse(resp) {
   statusEl.className = 'status-item ' + statusClass(resp.status_code);
   statusEl.innerHTML = `Status: <span>${resp.status_code}</span>`;
   document.getElementById('resp-time').textContent = Math.round(resp.response_time);
-  document.getElementById('resp-length').textContent = resp.body ? resp.body.length : 0;
+  document.getElementById('resp-length').textContent = (resp.size != null ? resp.size : (resp.body ? new TextEncoder().encode(resp.body).length : 0)) + ' B';
+  const fuBar = document.getElementById('final-url-bar');
+  if (resp.redirects && resp.redirects.length) {
+    fuBar.style.display = 'block';
+    fuBar.textContent = resp.redirects.length + ' redirect(s) → ' + resp.final_url;
+  } else { fuBar.style.display = 'none'; }
   document.getElementById('resp-id-display').textContent = resp.id ? `Response #${resp.id}` : '';
 
   const bypassBadge = document.getElementById('bypass-badge-display');
