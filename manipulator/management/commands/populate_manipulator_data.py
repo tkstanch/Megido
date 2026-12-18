@@ -6,8 +6,9 @@ from manipulator.models import (
     VulnerabilityType, Payload, EncodingTechnique, PayloadManipulation
 )
 from manipulator.initial_data import (
-    VULNERABILITY_TYPES, PAYLOADS, MANIPULATION_TRICKS, ENCODING_TECHNIQUES
+    VULNERABILITY_TYPES, MANIPULATION_TRICKS, ENCODING_TECHNIQUES
 )
+from manipulator.payloads import PAYLOADS
 
 
 class Command(BaseCommand):
@@ -61,7 +62,11 @@ class Command(BaseCommand):
         for vuln_name, payloads_list in PAYLOADS.items():
             if vuln_name in vuln_map:
                 vuln = vuln_map[vuln_name]
+                seen_texts = set()
                 for payload_data in payloads_list:
+                    if payload_data['payload_text'] in seen_texts:
+                        continue
+                    seen_texts.add(payload_data['payload_text'])
                     payload, created = Payload.objects.get_or_create(
                         vulnerability=vuln,
                         name=self.sanitize_text(payload_data['name']),
