@@ -585,16 +585,52 @@ def send_to_tool(request, request_id, tool):
             payload['message'] = f'Request sent to scanner. Target ID: {target.id}'
             payload['redirect_url'] = '/scanner/?target_id=' + str(target.id)
         except Exception as e:
-            payload['message'] = f'Queued for scanner (could not create target: {e})'
-            payload['redirect_url'] = '/scanner/'
+            return Response({'error': f'Could not send to scanner: {e}'}, status=500)
 
     elif tool == 'interceptor':
-        payload['message'] = 'Request queued for interceptor'
-        payload['redirect_url'] = '/interceptor/'
+        try:
+            from interceptor.models import InterceptedRequest
+            try:
+                hdrs = json.loads(repeater_req.headers or '{}')
+                if not isinstance(hdrs, dict):
+                    hdrs = {}
+            except (json.JSONDecodeError, TypeError):
+                hdrs = {}
+            intercepted = InterceptedRequest.objects.create(
+                status='pending',
+                original_url=repeater_req.url,
+                original_method=(repeater_req.method or 'GET').upper(),
+                original_headers=hdrs,
+                original_body=repeater_req.body or '',
+                source_app='repeater',
+            )
+            payload['intercepted_request_id'] = intercepted.id
+            payload['message'] = f'Request #{intercepted.id} added to Interceptor (pending)'
+            payload['redirect_url'] = '/interceptor/'
+        except Exception as e:
+            return Response({'error': f'Could not send to interceptor: {e}'}, status=500)
 
     elif tool == 'spider':
-        payload['message'] = 'URL added as spider starting point'
-        payload['redirect_url'] = '/spider/'
+        try:
+            from spider.models import SpiderTarget
+            target, created = SpiderTarget.objects.get_or_create(
+                url=repeater_req.url,
+                defaults={
+                    'name': f'From Repeater #{repeater_req.id}',
+                    'description': f'Imported from Repeater request #{repeater_req.id}',
+                    'scan_profile': 'quick',
+                },
+            )
+            payload['spider_target_id'] = target.id
+            payload['created'] = created
+            payload['message'] = (
+                f'Spider target #{target.id} created (Quick profile). Open Spider to run it.'
+                if created else
+                f'URL already a Spider target #{target.id}. Open Spider to run it.'
+            )
+            payload['redirect_url'] = '/spider/'
+        except Exception as e:
+            return Response({'error': f'Could not send to spider: {e}'}, status=500)
 
     elif tool == 'manipulator':
         try:
@@ -626,8 +662,7 @@ def send_to_tool(request, request_id, tool):
             )
             payload['redirect_url'] = f'/manipulator/?campaign_id={campaign.id}'
         except Exception as e:
-            payload['message'] = f'Could not create manipulator campaign: {e}'
-            payload['redirect_url'] = '/manipulator/'
+            return Response({'error': f'Could not create manipulator campaign: {e}'}, status=500)
 
     elif tool == 'bypasser':
         try:
@@ -650,8 +685,7 @@ def send_to_tool(request, request_id, tool):
             payload['message'] = f'URL queued in Bypasser as target "{target.name}"'
             payload['redirect_url'] = f'/bypasser/?target_id={target.id}'
         except Exception as e:
-            payload['message'] = f'Could not create bypasser target: {e}'
-            payload['redirect_url'] = '/bypasser/'
+            return Response({'error': f'Could not create bypasser target: {e}'}, status=500)
 
     return Response(payload)
 
