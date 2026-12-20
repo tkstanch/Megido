@@ -267,6 +267,11 @@ class InjectionPointDiscovery:
             logger.error("requests library not available")
             return []
 
+        # Reset per-run state so reusing this instance re-crawls cleanly.
+        self._visited.clear()
+        self._injection_points.clear()
+        self._seen_points.clear()
+
         queue = [(self.target_url, 0)]  # (url, depth)
 
         while queue and len(self._visited) < self.max_pages:
