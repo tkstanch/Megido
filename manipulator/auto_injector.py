@@ -83,6 +83,8 @@ class AutoInjector:
             if param_type == 'GET':
                 parsed = urlparse(url)
                 params = parse_qs(parsed.query)
+                for k, v in injection_point.get('form_fields', {}).items():
+                    params.setdefault(k, [v])
                 params[param_name] = [original_value]
                 new_query = urlencode({k: v[0] for k, v in params.items()})
                 new_url = parsed._replace(query=new_query).geturl()
@@ -90,7 +92,9 @@ class AutoInjector:
                                     cookies=self.auth_cookies, timeout=self.timeout,
                                     allow_redirects=self.follow_redirects)
             elif param_type == 'POST':
-                resp = requests.post(url, data={param_name: original_value},
+                _data = dict(injection_point.get('form_fields', {}))
+                _data[param_name] = original_value
+                resp = requests.post(url, data=_data,
                                      headers=self._build_headers(),
                                      cookies=self.auth_cookies, timeout=self.timeout,
                                      allow_redirects=self.follow_redirects)
@@ -135,6 +139,8 @@ class AutoInjector:
             if param_type == 'GET':
                 parsed = urlparse(url)
                 params = parse_qs(parsed.query)
+                for k, v in injection_point.get('form_fields', {}).items():
+                    params.setdefault(k, [v])
                 params[param_name] = [payload]
                 new_query = urlencode({k: v[0] for k, v in params.items()})
                 request_url = parsed._replace(query=new_query).geturl()
@@ -143,8 +149,10 @@ class AutoInjector:
                                     allow_redirects=self.follow_redirects)
 
             elif param_type == 'POST':
-                request_body = urlencode({param_name: payload})
-                resp = requests.post(url, data={param_name: payload},
+                _data = dict(injection_point.get('form_fields', {}))
+                _data[param_name] = payload
+                request_body = urlencode(_data)
+                resp = requests.post(url, data=_data,
                                      headers=request_headers,
                                      cookies=self.auth_cookies, timeout=self.timeout,
                                      allow_redirects=self.follow_redirects)

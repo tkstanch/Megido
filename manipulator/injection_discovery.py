@@ -174,11 +174,20 @@ class InjectionPointDiscovery:
         if not self._is_in_scope(action_url):
             return points  # never inject into off-scope form targets
 
+        # All non-submit fields, including CSRF/token fields: they are
+        # submitted with their original value, never fuzzed.
+        form_fields = {}
+        for field in form.get('fields', []):
+            if field.get('type') in ('submit', 'button', 'image', 'reset'):
+                continue
+            if field.get('name'):
+                form_fields[field['name']] = field.get('value', '')
+
         for field in form.get('fields', []):
             if field.get('type') in ('submit', 'button', 'image', 'reset'):
                 continue
             if 'csrf' in field.get('name', '').lower() or 'token' in field.get('name', '').lower():
-                continue  # injecting into CSRF tokens only breaks the form
+                continue  # never fuzz CSRF/token fields, but still submit them via form_fields
 
             param_type = 'file' if field.get('type') == 'file' else method
 
@@ -190,6 +199,7 @@ class InjectionPointDiscovery:
                 'original_value': field.get('value', ''),
                 'form_action': action_url,
                 'form_method': method,
+                'form_fields': dict(form_fields),
             })
         return points
 
