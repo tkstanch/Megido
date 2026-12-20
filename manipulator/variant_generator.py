@@ -41,10 +41,10 @@ class PayloadVariantGenerator:
         """
         self.level = level
         self._limits = {
-            'minimal': 10,
-            'moderate': 50,
-            'aggressive': 200,
-            'maximum': 1000,
+            'minimal': 5,
+            'moderate': 15,
+            'aggressive': 30,
+            'maximum': 50,
         }
         self.limit = self._limits.get(level, 50)
 
@@ -53,8 +53,7 @@ class PayloadVariantGenerator:
         Generate all variants of the payload up to the configured limit.
         Returns list of unique variant strings.
         """
-        variants = set()
-        variants.add(base_payload)
+        variants = {base_payload: None}  # dict = ordered set
 
         generators = [
             self._encoding_variants,
@@ -79,7 +78,7 @@ class PayloadVariantGenerator:
                     if len(variants) >= self.limit:
                         break
                     if v and v != base_payload:
-                        variants.add(v)
+                        variants[v] = None
             except Exception:
                 continue
 

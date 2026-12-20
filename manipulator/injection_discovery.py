@@ -117,6 +117,7 @@ class InjectionPointDiscovery:
 
         self._visited: Set[str] = set()
         self._injection_points: List[Dict] = []
+        self._seen_points: Set[Tuple] = set()
 
     def _is_in_scope(self, url: str) -> bool:
         """Check if URL is in scope (same domain)."""
@@ -170,10 +171,14 @@ class InjectionPointDiscovery:
         method = form.get('method', 'GET').upper()
 
         action_url = urljoin(page_url, action) if action else page_url
+        if not self._is_in_scope(action_url):
+            return points  # never inject into off-scope form targets
 
         for field in form.get('fields', []):
             if field.get('type') in ('submit', 'button', 'image', 'reset'):
                 continue
+            if 'csrf' in field.get('name', '').lower() or 'token' in field.get('name', '').lower():
+                continue  # injecting into CSRF tokens only breaks the form
 
             param_type = 'file' if field.get('type') == 'file' else method
 
@@ -270,6 +275,11 @@ class InjectionPointDiscovery:
             response = self._make_request(url)
             if response is None:
                 continue
+            if not self._is_in_scope(getattr(response, 'url', url)):
+                continue  # redirected off-scope, do not parse/inject
+            ctype = response.headers.get('Content-Type', '')
+            if ctype and 'html' not in ctype and 'xml' not in ctype:
+                continue
 
             try:
                 html_content = response.text
@@ -287,13 +297,16 @@ class InjectionPointDiscovery:
 
             for point in points:
                 key = (point['url'], point['parameter_name'], point['parameter_type'])
-                if not any(
-                    (p['url'], p['parameter_name'], p['parameter_type']) == key
-                    for p in self._injection_points
-                ):
+                if key not in self._seen_points:
+                    self._seen_points.add(key)
                     self._injection_points.append(point)
 
             for link in links:
+                low = link.lower()
+                if any(x in low for x in ('logout', 'signout', 'sign-out', '/delete', 'remove_account')):
+                    continue  # do not crawl destructive GETs with auth cookies
+                if low.split('?')[0].endswith(('.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.woff', '.woff2', '.pdf', '.zip')):
+                    continue
                 if link not in self._visited:
                     queue.append((link, depth + 1))
 

@@ -4,6 +4,7 @@ Ties together discovery -> variant generation -> injection -> analysis -> PoC.
 """
 import logging
 import threading
+from itertools import zip_longest
 from typing import Callable, Dict, List, Optional
 from django.utils import timezone
 
@@ -11,6 +12,9 @@ logger = logging.getLogger(__name__)
 
 _ACTIVE = {}
 _ACTIVE_LOCK = threading.Lock()
+
+# Hard ceiling per campaign, regardless of points x payloads x variants.
+MAX_TOTAL_REQUESTS = 5000
 
 
 class CampaignManager:
@@ -108,9 +112,9 @@ class CampaignManager:
             if campaign.use_builtin_payloads:
                 vuln_filter = campaign.vuln_types_to_test
                 if vuln_filter:
-                    qs = Payload.objects.filter(vulnerability__name__in=vuln_filter)
+                    qs = Payload.objects.filter(vulnerability__name__in=vuln_filter).order_by('vulnerability__name', 'id')
                 else:
-                    qs = Payload.objects.all()
+                    qs = Payload.objects.all().order_by('vulnerability__name', 'id')
                 base_payloads.extend(list(qs.values_list('payload_text', flat=True)[:200]))
 
             if campaign.use_custom_payloads and campaign.custom_payload_text:
@@ -121,16 +125,33 @@ class CampaignManager:
 
             all_payloads = []
             seen = set()
-            for base in base_payloads[:50]:
-                variants = variant_gen.generate_all(base)
+            per_base = [variant_gen.generate_all(base) for base in base_payloads[:50]]
+            # Round-robin: 1st variant of every base, then 2nd, ...
+            # so trimming to per_point_budget keeps coverage across ALL bases.
+            for variants in zip_longest(*per_base):
                 for v in variants:
-                    if v not in seen:
+                    if v is not None and v not in seen:
                         seen.add(v)
                         all_payloads.append(v)
 
             if not all_payloads:
                 self._update_status('completed', completed_at=timezone.now())
                 return
+
+            per_point_budget = MAX_TOTAL_REQUESTS // max(len(saved_points), 1)
+            if per_point_budget < 1:
+                logger.warning(
+                    'Campaign %s: %s injection points exceeds request budget %s, aborting',
+                    self.campaign_id, len(saved_points), MAX_TOTAL_REQUESTS)
+                self._update_status('failed')
+                return
+            if len(all_payloads) > per_point_budget:
+                logger.warning(
+                    'Campaign %s: trimming payloads %s -> %s per point '
+                    '(%s points, budget %s total)',
+                    self.campaign_id, len(all_payloads), per_point_budget,
+                    len(saved_points), MAX_TOTAL_REQUESTS)
+                all_payloads = all_payloads[:per_point_budget]
 
             # Phase 3: Run injections
             injector = AutoInjector(
@@ -149,6 +170,10 @@ class CampaignManager:
                 if self._stop_event.is_set():
                     self._update_status('paused')
                     return
+                if total_requests >= MAX_TOTAL_REQUESTS:
+                    logger.warning('Campaign %s: request budget reached, stopping',
+                                   self.campaign_id)
+                    break
 
                 results = injector.test_injection_point(ip_data, all_payloads)
                 total_requests += injector._request_count
