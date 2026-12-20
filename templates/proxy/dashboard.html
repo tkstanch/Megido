@@ -68,9 +68,10 @@ async function loadRequests() {
                 document.getElementById('proxy-status').textContent = `Retrying (${attempt}/${maxAttempts})...`;
             }
         });
-        const requests = await response.json();
+        const data = await response.json();
+        const requests = Array.isArray(data) ? data : (data.requests || []);
         
-        document.getElementById('total-requests').textContent = requests.length;
+        document.getElementById('total-requests').textContent = data.total ?? requests.length;
         document.getElementById('proxy-status').textContent = 'Active';
         
         const listDiv = document.getElementById('request-list');
