@@ -5,15 +5,23 @@
 {% block extra_css %}
 <style>
   /* ── Layout ───────────────────────────────────────────────── */
+  /* FIX: flex children must be allowed to shrink, or the long tab-bar
+     stretches the whole page to ~7000px and pushes RESPONSE off-screen */
+  .page-content, main { min-width: 0; overflow-x: hidden; }
   #repeater-root {
     display: flex;
     flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
     height: calc(100vh - 64px);
     font-family: 'Inter', sans-serif;
   }
 
   /* ── Tab bar ──────────────────────────────────────────────── */
   #tab-bar {
+    min-width: 0;
     display: flex;
     align-items: center;
     background: #1e2130;
@@ -28,6 +36,8 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    max-width: 220px;
+    flex-shrink: 0;
     padding: 8px 16px;
     cursor: pointer;
     border-right: 1px solid #2d3250;
@@ -40,6 +50,11 @@
   }
   .repeater-tab:hover { background: #252840; color: #c8d3f5; }
   .repeater-tab.active { background: #252840; color: #82aaff; border-bottom: 2px solid #82aaff; }
+  .repeater-tab .tab-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   .repeater-tab .tab-close {
     opacity: 0;
     transition: opacity 0.15s;
@@ -104,6 +119,7 @@
   #split-pane {
     display: flex;
     flex: 1;
+    min-width: 0;
     overflow: hidden;
   }
 
@@ -111,6 +127,7 @@
   #request-panel {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     width: 50%;
     border-right: 2px solid #2d3250;
     background: #1a1d2e;
@@ -229,6 +246,7 @@
   #response-panel {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     flex: 1;
     background: #1a1d2e;
     overflow: hidden;
@@ -863,6 +881,11 @@ async function closeTab(tabId, event) {
 function activateTab(tabId) {
   state.activeTabId = tabId;
   renderTabs();
+  // Auto-scroll tab bar so the active tab (and the next one) is visible
+  requestAnimationFrame(() => {
+    const el = document.querySelector(`.repeater-tab[data-tab-id="${tabId}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  });
   loadTabConfig(tabId);
   loadHistory(tabId);
   clearResponsePanel();
@@ -1305,6 +1328,14 @@ async function fetchTargetInfo(reqId) {
 async function loadHistory(tabId) {
   try {
     const data = await apiFetch(`/repeater/api/tabs/${tabId}/history/`);
+    // FIX: switching tabs must load that tab's request into the form,
+    // otherwise every tab keeps showing the previously-loaded request.
+    if (data.history && data.history.length) {
+      const latest = data.history[data.history.length - 1];
+      loadCurrentIntoForm(latest);
+      if (latest.last_response) renderResponse(latest.last_response);
+      state.lastReqId = latest.id;
+    }
     state.responseHistory = data.history.map(h => h.last_response).filter(Boolean);
     state.historyPos = state.responseHistory.length - 1;
     updateHistoryInfo();
@@ -1662,13 +1693,24 @@ async function loadCapturIntoTab(requestId) {
   try {
     const req = await apiFetch(`/repeater/api/requests/${requestId}/`);
 
-    const tab = await apiFetch('/repeater/api/tabs/', {
-      method: 'POST',
-      body: JSON.stringify({ name: (req.name || `Scan req #${requestId}`).slice(0, 40) }),
-    });
-    state.tabs.push(tab);
-    renderTabs();
-    activateTab(tab.id);
+    // Reuse backend tab if it already exists — avoids 1 click = 2 tabs
+    // Refresh tab list first: loadTabs() may not have finished yet (race)
+    try {
+      const freshTabs = await apiFetch('/repeater/api/tabs/');
+      if (Array.isArray(freshTabs)) state.tabs = freshTabs;
+    } catch(e) {}
+    let tab = state.tabs.find(x => String(x.id) === String(req.tab_id));
+    if (tab) {
+      activateTab(tab.id);
+    } else {
+      tab = await apiFetch('/repeater/api/tabs/', {
+        method: 'POST',
+        body: JSON.stringify({ name: (req.name || `Scan req #${requestId}`).slice(0, 40) }),
+      });
+      state.tabs.push(tab);
+      renderTabs();
+      activateTab(tab.id);
+    }
 
     document.getElementById('method-select').value = req.method || 'GET';
     document.getElementById('url-input').value = req.url || '';
@@ -1725,6 +1767,15 @@ document.addEventListener('DOMContentLoaded', () => {
         capturesPanel.style.display = 'block';
       }
       loadScanCaptures();
+    }
+  }
+
+  // NEW: handle ?request_id= from Interceptor / Scanner "Send to Repeater"
+  const requestIdParam = urlParams.get('request_id');
+  if (requestIdParam) {
+    const parsedReqId = parseInt(requestIdParam, 10);
+    if (!isNaN(parsedReqId) && parsedReqId > 0) {
+      setTimeout(() => loadCapturIntoTab(parsedReqId), 300);
     }
   }
 });

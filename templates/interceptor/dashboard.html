@@ -373,7 +373,9 @@ async function dropRequest(id) {
 }
 
 function editRequest(id) {
-    alert('Edit functionality — coming soon!');
+    // Edit = open in Repeater via the Send-to-Repeater modal (Manual mode)
+    // Reuses the same flow that already loads method / URL / headers correctly.
+    openRepeaterModal(id);
 }
 
 // -------------------------------------------------------------------------

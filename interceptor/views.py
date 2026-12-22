@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from .models import InterceptedRequest, InterceptorSettings
 from proxy.models import ProxyRequest
 import json
+import time
+import urllib.parse
 
 
 # ---------------------------------------------------------------------------
@@ -318,8 +320,90 @@ def vulnerability_list(request):
     })
 
 
+# ---------------------------------------------------------------------------
+# Automatic mode: actually fire payloads (Fix A)
+# ---------------------------------------------------------------------------
+def _mutate_for_payload(method, url, headers_str, body, location, payload):
+    """Return (url, headers_str, body) with payload injected at location."""
+    try:
+        headers = json.loads(headers_str) if isinstance(headers_str, str) else dict(headers_str or {})
+    except Exception:
+        headers = {}
+    if not isinstance(headers, dict):
+        headers = {}
+    new_url, new_body = url, body or ""
+
+    if location == "url_params":
+        parsed = urllib.parse.urlparse(url)
+        qs = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+        if qs:
+            # inject into FIRST query param (your repeater_test case)
+            # + also keep other params intact
+            qs = [(k, payload if i == 0 else v) for i, (k, v) in enumerate(qs)]
+        else:
+            qs = [("q", payload)]
+        new_url = urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(qs)))
+    elif location == "body":
+        if isinstance(new_body, str) and new_body.strip():
+            # if body looks like key=value, replace first value, else append
+            if "=" in new_body and "&" in new_body or "=" in new_body:
+                parts = new_body.split("&")
+                kv = parts[0].split("=", 1)
+                parts[0] = f"{kv[0]}={urllib.parse.quote_plus(payload)}" if len(kv) > 1 else payload
+                new_body = "&".join(parts)
+            else:
+                new_body = payload
+        else:
+            new_body = payload
+    elif location == "headers":
+        # inject into first non-essential header, or add X-Test
+        if headers:
+            k = next(iter(headers))
+            headers[k] = payload
+        else:
+            headers["X-Test-Payload"] = payload
+    elif location == "cookies":
+        headers["Cookie"] = (headers.get("Cookie", "") + f"; test={payload}").strip("; ")
+    return new_url, json.dumps(headers), new_body
+
+def _fire_automatic_payloads(method, url, headers_str, body, generated_payloads):
+    """Fire each payload, return list of result dicts. Never raises."""
+    try:
+        import requests
+    except ImportError:
+        return [{**gp, "status": None, "length": 0, "time_ms": 0, "reflected": False, "error": "requests not installed"} for gp in generated_payloads]
+
+    results = []
+    for gp in generated_payloads:
+        payload, loc = gp["payload"], gp["location"]
+        m_url, m_headers_str, m_body = _mutate_for_payload(method, url, headers_str, body, loc, payload)
+        try:
+            m_headers = json.loads(m_headers_str) if isinstance(m_headers_str, str) else {}
+        except Exception:
+            m_headers = {}
+        # strip hop-by-hop / length headers that would break the replay
+        for h in ("Host", "Content-Length", "Connection"):
+            m_headers.pop(h, None)
+            m_headers.pop(h.lower(), None)
+        start = time.time()
+        try:
+            r = requests.request(method, m_url, headers=m_headers, data=m_body if method not in ("GET", "HEAD") else None, timeout=10, allow_redirects=False)
+            elapsed = int((time.time() - start) * 1000)
+            text = r.text or ""
+            results.append({**gp, "mutated_url": m_url, "mutated_body": m_body,
+                            "status": r.status_code, "length": len(text),
+                            "time_ms": elapsed, "reflected": payload[:40] in text if len(payload) >= 4 else False,
+                            "error": None, "snippet": text[:300]})
+        except Exception as e:
+            elapsed = int((time.time() - start) * 1000)
+            results.append({**gp, "mutated_url": m_url, "mutated_body": m_body,
+                            "status": None, "length": 0, "time_ms": elapsed,
+                            "reflected": False, "error": str(e)[:200], "snippet": ""})
+    return results
+
 @api_view(['POST'])
 def send_to_repeater(request):
+
     """Send an intercepted request to the Repeater, optionally with auto-generated payloads.
 
     POST /interceptor/api/send-to-repeater/
@@ -393,10 +477,29 @@ def send_to_repeater(request):
         tab=tab,
     )
 
-    # Generate payloads for automatic mode
+    # Generate + FIRE payloads for automatic mode (Fix A)
     generated_payloads = []
+    results = []
     if mode == 'automatic' and vuln_ids:
         generated_payloads = _get_payloads_for_vuln_ids(vuln_ids, locations)
+        results = _fire_automatic_payloads(method, url, headers_str, body, generated_payloads)
+        # Save each fired variant as its OWN tab (Repeater UI shows 1 request/tab)
+        for res in results:
+            try:
+                auto_tab = RepeaterTab.objects.create(
+                    name=f'[AUTO {res["vuln_id"]}/{res["location"]}] {res["payload"][:60]}'[:255]
+                )
+                RepeaterRequest.objects.create(
+                    url=res.get("mutated_url") or url,
+                    method=method,
+                    headers=headers_str,
+                    body=res.get("mutated_body") or body or '',
+                    name=f'[AUTO {res["vuln_id"]}/{res["location"]}] {res["payload"][:60]} -> {res.get("status")}'[:255],
+                    source='interceptor-auto',
+                    tab=auto_tab,
+                )
+            except Exception:
+                pass
 
     repeater_url = f'/repeater/?request_id={repeater_req.id}'
 
@@ -407,9 +510,10 @@ def send_to_repeater(request):
         'mode': mode,
         'locations': locations,
         'payloads': generated_payloads,
+        'results': results,
         'message': (
             f'Request sent to Repeater (tab "{tab.name}"). '
-            f'{len(generated_payloads)} test payload(s) generated.'
+            f'{len(results)} test payload(s) fired.'
             if mode == 'automatic'
             else f'Request sent to Repeater (tab "{tab.name}") for manual editing.'
         ),
