@@ -95,16 +95,32 @@
                         <tr>
                             <th>OS Name</th>
                             <th>OS Family</th>
-                            <th>Accuracy</th>
+                            <th>Raw Score</th>
+                            <th>Confidence</th>
                             <th>Method</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for os in os_fingerprints %}
                         <tr>
-                            <td class="font-semibold">{{ os.os_name }}</td>
+                            <td class="font-semibold">
+                                {% if os.confidence == 'low' %}
+                                    Inconclusive <span class="text-gray-500 font-normal">(best guess: {{ os.os_name }})</span>
+                                {% else %}
+                                    {{ os.os_name }}
+                                {% endif %}
+                            </td>
                             <td>{{ os.os_family }}</td>
-                            <td>{{ os.accuracy }}%</td>
+                            <td>{{ os.accuracy }}</td>
+                            <td>
+                                {% if os.confidence == 'high' %}
+                                    <span class="badge bg-green-100 text-green-800">HIGH</span>
+                                {% elif os.confidence == 'medium' %}
+                                    <span class="badge bg-yellow-100 text-yellow-800">MEDIUM</span>
+                                {% else %}
+                                    <span class="badge bg-red-100 text-red-800">LOW - do not trust</span>
+                                {% endif %}
+                            </td>
                             <td>{{ os.fingerprint_method }}</td>
                         </tr>
                         {% endfor %}

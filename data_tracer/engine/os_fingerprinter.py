@@ -295,11 +295,18 @@ class OSFingerprinter:
                          key=lambda x: x['accuracy'], 
                          reverse=True)
         
-        # Normalize accuracy
-        if combined:
-            max_accuracy = combined[0]['accuracy']
-            for item in combined:
-                item['accuracy'] = min(int((item['accuracy'] / max_accuracy) * 100), 100)
+        # Do NOT normalize to 100 - top match is not 100% certain.
+        # Confidence = gap between #1 and #2. Small gap = coin flip.
+        # Single candidate = NO corroboration, so LOW no matter its raw score.
+        if len(combined) >= 2:
+            gap = combined[0]['accuracy'] - combined[1]['accuracy']
+        else:
+            gap = 0
+        for item in combined:
+            item['confidence'] = 'high' if gap >= 10 else 'medium' if gap >= 5 else 'low'
+            # Keep raw score, cap at 100 for display, do NOT rescale
+            item['accuracy'] = min(int(item['accuracy']), 100)
+            item['method'] = ', '.join(sorted(set(item.get('methods', ['unknown']))))
         
         return combined
     
