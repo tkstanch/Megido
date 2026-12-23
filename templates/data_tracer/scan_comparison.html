@@ -27,7 +27,7 @@ table{width:100%;border-collapse:collapse;margin-top:10px} th,td{border:3px soli
 </div>
 <div style="margin-top:12px;display:flex;gap:8px;">
 <button style="background:#dc2626;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="location.href='/data-tracer/vulnerabilities/'">View Vuln Dashboard</button>
-<button style="background:#7c3aed;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="location.href='/manipulator/?from=tracer&vuln_param=category&vuln_type=IDOR&evidence=Length+2450+vs+3200'">Send to Manipulator</button>
+<button style="background:#7c3aed;color:white;padding:8px 14px;border-radius:999px;font-weight:900;border:3px solid black;" onclick="'/manipulator/?from=tracer&vuln_param=category&vuln_type=IDOR&target=' + encodeURIComponent((document.querySelector('input[name="target"]')||{}).value || window.location.search)">Send to Manipulator</button>
 </div>
 </div>
 </body></html>

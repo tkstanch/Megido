@@ -32,6 +32,17 @@ input,select{width:100%;padding:10px;border:3px solid black;border-radius:10px;f
 </form>
 <br><div class="box"><b>What happens when you press it:</b><br>1. Creates a NEW ScanTarget for THIS URL<br>2. Runs execute_scan (host discovery + ports + services)<br>3. Redirects to result_detail for THIS scan only<br>Old scans are in Scans list, not here.</div><br>
 <a href="{% url 'data_tracer:scan_list' %}" style="font-size:12px">View old scans &rarr;</a><br><br>
-<button class="btn btn-purple" onclick="location.href='/manipulator/?from=tracer&vuln_param=category&vuln_type=IDOR'">Send category to Manipulator to Test IDOR 1,2,3</button></div>
+<button class="btn btn-purple" type="button" id="btnToManip">Send category to Manipulator to Test IDOR 1,2,3</button>
+<script>
+document.getElementById('btnToManip').addEventListener('click', function(){
+  var url = document.querySelector('input[name="target"]').value.trim();
+  var u; try { u = new URL(url); } catch(e){ alert('Bad URL: '+url); return; }
+  var val = u.searchParams.get('category') || 'teste';
+  var q = '/manipulator/?from=tracer&vuln_param=category&vuln_type=IDOR'
+    + '&target=' + encodeURIComponent(url)
+    + '&value=' + encodeURIComponent(val);
+  location.href = q;
+});
+</script></div>
 <div class="graph"><h2 style="text-align:center;font-size:13px;color:#fde68a">Data Flow Graph - Source - Transform - Sink</h2><div class="flow"><div class="node src"><b>SOURCE category=teste</b><br>HTTP GET Param<br>Tainted: YES - Untrusted<br>OWASP A01 Broken Access</div><div class="arrow">-&gt;</div><div class="node trn"><b>TRANSFORM Query Builder</b><br>SELECT * WHERE cat=*<br>Sanitized: NO<br>Whitelist: Missing</div><div class="arrow">-&gt;</div><div class="node snk"><b>SINK DB + Response</b><br>SQL Execution<br>Risk: IDOR + PII Leak<br>CWE-639 + CWE-89</div></div>
 <div class="logs"><div class="log"><b style="color:#facc15">Trace Log - Ready, waiting for START TRACE</b><br>Press START TRACE to create + run a NEW scan for the URL in the box.<br>Do NOT go to Vulnerabilities first - that page shows ALL old findings.</div><div class="pii"><b>Data Lineage + PII</b><br>1. User: category=teste<br>2. HTTP: GET /?category=teste<br>3. Backend: SELECT WHERE cat=teste<br>4. DB returns products<br>5. Response: JSON products<br>6. If category=1 Length != teste Length = <b style="color:#dc2626">IDOR</b><br><br><b>PII Trace:</b><br>documentNumber=123456 Type: CPF - PII<br>Risk: HIGH - IDOR leaks other users CPF<br>Compliance: LGPD Art. 46 + GDPR</div></div></div></div></div></body></html>

@@ -2,6 +2,11 @@
 <html><head><meta charset="utf-8"><title>Manipulator - With Tricks</title>
 <style>body{font-family:monospace;background:#f8fafc;padding:12px} button{cursor:pointer;border:3px solid black;font-weight:900} textarea{border:3px solid black} .tabBtnActive{background:#fde68a!important} .trickCard{background:white;border:2px solid black;border-radius:10px;padding:10px;margin-top:8px}</style>
 </head><body>
+{% if from_tracer %}
+<div style="background:#dcfce7;border:3px solid #16a34a;border-radius:12px;padding:12px;margin-bottom:12px;font-size:12px;">
+<b>✅ From Data Flow Tracer:</b> Testing param <b>{{ prefill_param }}</b> for <b>{{ prefill_type }}</b> — IDOR payloads auto-loaded below. Just press START ATTACK.
+</div>
+{% endif %}
 
 <div style="background:#fde68a;border:3px solid black;border-radius:12px;padding:12px;margin-bottom:12px;">
 <b>HOW TO USE THIS SCREEN:</b> <span style="font-size:11px">1. Left: Request with §teste§ = what you manipulate | 2. Right: Payload list replaces it | 3. START ATTACK | 4. Check Length diff | Use TRICKS tab for encoding</span>
@@ -32,12 +37,18 @@ User-Agent: Mozilla/5.0
 <select id="attackType" style="padding:8px;border:3px solid black;font-weight:900;">
 <option value="sniper">Sniper - 1 at a time (IDOR)</option>
 <option value="battering_ram">Battering Ram - Same in all §</option>
+
+<option value="pitchfork">Pitchfork - parallel lists</option>
+<option value="cluster_bomb">Cluster Bomb - every combo</option>
 </select>
 <button id="attackBtn" style="background:#dc2626;color:white;padding:12px 24px;border-radius:999px;font-size:14px;margin-left:10px;">START ATTACK</button>
 <div id="status" style="margin-top:8px;font-size:11px;font-weight:900;color:green;">Ready</div>
 </div>
 <div style="background:white;border:3px solid black;border-radius:12px;padding:12px;margin-top:12px;">
 <b>Results - <span id="resultCount">0 reqs</span> | Baseline: <span id="baselineInfo">-</span></b>
+<label style="margin-left:12px;font-size:11px;"><input type="checkbox" id="chkInterestingOnly"> Interesting only</label>
+<label style="margin-left:8px;font-size:11px;">Sort: <select id="selSort" style="padding:2px;border:2px solid black;"><option value="diff">Biggest length diff</option><option value="status">Status change first</option><option value="order">Original order</option></select></label>
+<div id="topHits" style="margin-top:10px;"></div>
 <div style="max-height:400px;overflow:auto;border:2px solid black;border-radius:8px;margin-top:8px;">
 <table style="width:100%;font-size:11px;border-collapse:collapse;"><thead style="background:black;color:white;"><tr><th>#</th><th>Payload</th><th>Status</th><th>Length</th><th>Reason</th><th>View</th></tr></thead><tbody id="resultsTable"><tr><td colspan="6" style="padding:20px;text-align:center;">Click START ATTACK</td></tr></tbody></table>
 </div>
@@ -270,10 +281,94 @@ document.addEventListener('DOMContentLoaded', function(){
     var payloads=[p0]; if(p1.length>0) payloads.push(p1);
     var btn=this; btn.textContent='ATTACKING...'; btn.disabled=true; $('status').textContent='Attacking...';
     var xhr=new XMLHttpRequest(); xhr.open('POST','/manipulator/api/attack/',true); xhr.setRequestHeader('Content-Type','application/json'); var csrf=(document.cookie.match(/csrftoken=([^;]+)/)||[])[1]||''; xhr.setRequestHeader('X-CSRFToken',csrf);
-    xhr.onreadystatechange=function(){ if(xhr.readyState===4){ btn.textContent='START ATTACK'; btn.disabled=false; if(xhr.status===200){ try{ var data=JSON.parse(xhr.responseText); $('resultCount').textContent=data.total_requests+' reqs'; $('baselineInfo').textContent=data.baseline.status+' / '+data.baseline.length+' bytes'; $('status').textContent='Done! '+data.results.length+' results'; var tbody=$('resultsTable'); var html=''; for(var i=0;i<data.results.length;i++){ var r=data.results[i]; var bg=r.interesting?'#fef3c7':'white'; var diff=r.baseline_diff>0?'(+'+r.baseline_diff+')':r.baseline_diff<0?'('+r.baseline_diff+')':''; html+='<tr style="background:'+bg+';border-bottom:1px solid #eee;"><td style="padding:6px;">'+(i+1)+'</td><td style="padding:6px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+r.payload_str+'">'+r.payload_str+'</td><td style="padding:6px;text-align:center;">'+r.status+'</td><td style="padding:6px;text-align:center;"><b>'+r.length+'</b> '+diff+'</td><td style="padding:6px;font-size:10px;">'+(r.reason||'')+'</td><td style="padding:6px;"><button class="viewBtn" data-idx="'+i+'" style="background:black;color:white;padding:4px 8px;border-radius:6px;">View</button></td></tr>'; } tbody.innerHTML=html; window._results=data.results; var vbtns=tbody.querySelectorAll('.viewBtn'); for(var j=0;j<vbtns.length;j++){ vbtns[j].addEventListener('click', function(){ var idx=parseInt(this.getAttribute('data-idx')); var r=window._results[idx]; $('modalTitle').textContent=r.payload_str+' - '+r.status; $('modalBody').textContent=r.body_preview; $('respModal').style.display='block'; }); } }catch(e){ alert('Parse error '+e.message); } }else{ alert('Failed '+xhr.status); } } }; xhr.send(JSON.stringify({raw_request:raw,attack_type:$('attackType').value,payload_lists:payloads,options:{grep_match:$('optGrep').value}}));
+    xhr.onreadystatechange=function(){ if(xhr.readyState===4){ btn.textContent='START ATTACK'; btn.disabled=false; if(xhr.status===200){ try{ var data=JSON.parse(xhr.responseText); $('resultCount').textContent=data.total_requests+' reqs'; $('baselineInfo').textContent=data.baseline.status+' / '+data.baseline.length+' bytes'; $('status').textContent='Done! '+data.results.length+' results'; var tbody=$('resultsTable'); var html=''; for(var i=0;i<data.results.length;i++){ var r=data.results[i]; var bg=r.interesting?'#fef3c7':'white'; var diff=r.baseline_diff>0?'(+'+r.baseline_diff+')':r.baseline_diff<0?'('+r.baseline_diff+')':''; html+='<tr style="background:'+bg+';border-bottom:1px solid #eee;"><td style="padding:6px;">'+(i+1)+'</td><td style="padding:6px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+r.payload_str+'">'+r.payload_str+'</td><td style="padding:6px;text-align:center;">'+r.status+'</td><td style="padding:6px;text-align:center;"><b>'+r.length+'</b> '+diff+'</td><td style="padding:6px;font-size:10px;">'+(r.reason||'')+'</td><td style="padding:6px;"><button class="viewBtn" data-idx="'+i+'" style="background:black;color:white;padding:4px 8px;border-radius:6px;">View</button></td></tr>'; } tbody.innerHTML=html; window._results=data.results;
+  // --- Top Hits: best / most different results, nicest view ---
+  (function(){
+    var hits = data.results.slice().sort(function(a,b){
+      var ai = a.interesting ? 1 : 0, bi = b.interesting ? 1 : 0;
+      if (bi !== ai) return bi - ai;
+      return Math.abs(b.baseline_diff) - Math.abs(a.baseline_diff);
+    }).slice(0,5);
+    var el = $('topHits');
+    if (!hits.length || !hits[0].interesting) {
+      el.innerHTML = '<div style="background:#f1f5f9;border:2px dashed #94a3b8;border-radius:10px;padding:10px;font-size:11px;">No interesting hits yet — all responses match baseline. Try different payloads or grep for a keyword.</div>';
+      return;
+    }
+    var h = '<b>⭐ Top Hits — most likely real findings:</b><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin-top:6px;">';
+    for (var k=0;k<hits.length;k++){
+      var r = hits[k];
+      var diff = r.baseline_diff>0 ? '(+'+r.baseline_diff+')' : '('+r.baseline_diff+')';
+      var bg = r.status!==data.baseline.status ? '#dcfce7' : '#fef3c7';
+      h += '<div style="background:'+bg+';border:3px solid black;border-radius:10px;padding:10px;font-size:11px;">'
+        + '<div style="font-size:16px;font-weight:900;">#'+(data.results.indexOf(r)+1)+' &nbsp; '+r.status+' &nbsp; '+r.length+' bytes '+diff+'</div>'
+        + '<div style="margin:6px 0;word-break:break-all;"><b>Payload:</b> '+r.payload_str+'</div>'
+        + '<div style="color:#475569;">'+(r.reason||'')+'</div>'
+        + '<button class="topViewBtn" data-idx="'+data.results.indexOf(r)+'" style="background:black;color:white;padding:6px 12px;border-radius:8px;margin-top:8px;width:100%;">View Response</button>'
+        + '</div>';
+    }
+    h += '</div>';
+    el.innerHTML = h;
+    var tv = el.querySelectorAll('.topViewBtn');
+    for (var j2=0;j2<tv.length;j2++){ tv[j2].addEventListener('click', function(){
+      var idx = parseInt(this.getAttribute('data-idx')); var r2 = window._results[idx];
+      $('modalTitle').textContent = r2.payload_str+' - '+r2.status; $('modalBody').textContent = r2.body_preview; $('respModal').style.display='block';
+    }); }
+  })(); var vbtns=tbody.querySelectorAll('.viewBtn'); for(var j=0;j<vbtns.length;j++){ vbtns[j].addEventListener('click', function(){ var idx=parseInt(this.getAttribute('data-idx')); var r=window._results[idx]; $('modalTitle').textContent=r.payload_str+' - '+r.status; $('modalBody').textContent=r.body_preview; $('respModal').style.display='block'; }); } }catch(e){ alert('Parse error '+e.message); } }else{ alert('Failed '+xhr.status); } } }; xhr.send(JSON.stringify({raw_request:raw,attack_type:$('attackType').value,payload_lists:payloads,options:{grep_match:$('optGrep').value}}));
   });
   
+  function renderResultsFiltered(){
+    if (!window._results) return;
+    var rows = window._results.slice();
+    var only = $('chkInterestingOnly') && $('chkInterestingOnly').checked;
+    if (only) rows = rows.filter(function(r){ return r.interesting; });
+    var sort = $('selSort') ? $('selSort').value : 'diff';
+    if (sort === 'diff') rows.sort(function(a,b){ return Math.abs(b.baseline_diff) - Math.abs(a.baseline_diff); });
+    if (sort === 'status') rows.sort(function(a,b){ return (b.interesting?1:0) - (a.interesting?1:0) || Math.abs(b.baseline_diff) - Math.abs(a.baseline_diff); });
+    var tbody = $('resultsTable'); var html = '';
+    if (!rows.length) html = '<tr><td colspan="6" style="padding:20px;text-align:center;">No interesting results — uncheck "Interesting only" to see all.</td></tr>';
+    for (var i=0;i<rows.length;i++){
+      var r = rows[i]; var bg = r.interesting ? '#fef3c7' : 'white';
+      var diff = r.baseline_diff>0 ? '(+'+r.baseline_diff+')' : r.baseline_diff<0 ? '('+r.baseline_diff+')' : '';
+      var origIdx = window._results.indexOf(r);
+      html += '<tr style="background:'+bg+';border-bottom:1px solid #eee;"><td style="padding:6px;">'+(origIdx+1)+'</td><td style="padding:6px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="'+r.payload_str+'">'+r.payload_str+'</td><td style="padding:6px;text-align:center;">'+r.status+'</td><td style="padding:6px;text-align:center;"><b>'+r.length+'</b> '+diff+'</td><td style="padding:6px;font-size:10px;">'+(r.reason||'')+'</td><td style="padding:6px;"><button class="viewBtn" data-idx="'+origIdx+'" style="background:black;color:white;padding:4px 8px;border-radius:6px;">View</button></td></tr>';
+    }
+    tbody.innerHTML = html;
+    var vbtns = tbody.querySelectorAll('.viewBtn');
+    for (var j=0;j<vbtns.length;j++){ vbtns[j].addEventListener('click', function(){ var idx=parseInt(this.getAttribute('data-idx')); var r=window._results[idx]; $('modalTitle').textContent=r.payload_str+' - '+r.status; $('modalBody').textContent=r.body_preview; $('respModal').style.display='block'; }); }
+  }
+  if ($('chkInterestingOnly')) $('chkInterestingOnly').addEventListener('change', renderResultsFiltered);
+  if ($('selSort')) $('selSort').addEventListener('change', renderResultsFiltered);
   $('payloadList0').addEventListener('input', updateCount);
+  // --- Pre-fill from Tracer: build request from REAL target, not hardcoded xpi ---
+  var prefillTarget = "{{ prefill_target|default:''|escapejs }}";
+  var prefillValue = "{{ prefill_value|default:''|escapejs }}";
+  if (prefillTarget) {
+    try {
+      var u = new URL(prefillTarget);
+      var path = u.pathname + u.search;
+      // Mark the vuln param value with section markers
+      var preP = "{{ prefill_param|default:''|escapejs }}";
+      if (preP) {
+        var rx = new RegExp('(' + preP + '=)([^&]+)');
+        path = path.replace(rx, '$1\u00a7$2\u00a7');
+      }
+      $('rawRequest').value = 'GET ' + path + ' HTTP/1.1\nHost: ' + u.host + '\nUser-Agent: Mozilla/5.0';
+    } catch(e){ console.log('bad prefill target', e); }
+  }
+  // --- Pre-fill from Tracer (?from=tracer&vuln_param=category&vuln_type=IDOR) ---
+  var prefillType = "{{ prefill_type|default:'' }}".toUpperCase();
+  var prefillParam = "{{ prefill_param|default:'' }}";
+  if (prefillType === 'IDOR') {
+    $('btnIdor').click();
+    $('status').textContent = 'Loaded from Tracer: testing ' + prefillParam + ' for IDOR - press START ATTACK';
+    // Make sure the § markers are on the tracer param, not something else
+    var raw = $('rawRequest').value;
+    if (prefillParam && raw.indexOf('§' + prefillParam) === -1 && raw.indexOf(prefillParam + '=§') === -1) {
+      // Param exists but not marked - mark its value
+      var re = new RegExp('(' + prefillParam + '=)([^&\\s]+)');
+      $('rawRequest').value = raw.replace(re, '$1§$2§');
+    }
+  }
   updateCount();
 });
 </script>

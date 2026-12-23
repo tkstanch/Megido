@@ -191,10 +191,11 @@ def execute_scan(request, scan_id):
             for os_result in os_results[:3]:  # Top 3 matches
                 OSFingerprint.objects.create(
                     scan_result=scan_result,
-                    os_name=os_result['os_name'],
+                    os_name=os_result.get('os_name', 'Unknown'),
                     os_family=os_result.get('os_family', ''),
-                    accuracy=os_result['accuracy'],
-                    fingerprint_method=os_result['method']
+                    accuracy=os_result.get('accuracy', 0),
+                    confidence=os_result.get('confidence', 'low'),
+                    fingerprint_method=os_result.get('method') or ', '.join(os_result.get('methods', ['unknown']))
                 )
             scan_result.raw_output = json.dumps({
                 'requested_target': scan_target.target,
@@ -342,7 +343,10 @@ def generate_scan_summary(scan_result):
     os_matches = scan_result.os_fingerprints.count()
     if os_matches > 0:
         top_os = scan_result.os_fingerprints.first()
-        summary_parts.append(f"OS detected: {top_os.os_name} ({top_os.accuracy}% confidence)")
+        if getattr(top_os, 'confidence', 'low') == 'low':
+            summary_parts.append(f"OS: Inconclusive - best guess {top_os.os_name} (raw {top_os.accuracy}, LOW - coin flip, do not trust)")
+        else:
+            summary_parts.append(f"OS detected: {top_os.os_name} (raw {top_os.accuracy}, {top_os.confidence.upper()} confidence)")
     
     return ". ".join(summary_parts)
 

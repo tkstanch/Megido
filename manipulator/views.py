@@ -24,6 +24,11 @@ def manipulator_home(request):
     context = {
         'title': 'Payload Manipulator',
         'vulnerabilities': vulnerabilities,
+        'prefill_param': request.GET.get('vuln_param', ''),
+        'prefill_type': request.GET.get('vuln_type', ''),
+        'from_tracer': request.GET.get('from', ''),
+        'prefill_target': request.GET.get('target', ''),
+        'prefill_value': request.GET.get('value', ''),
     }
     return render(request, 'manipulator/dashboard.html', context)
 
@@ -536,7 +541,7 @@ def attack_api(request):
     attack_type = data.get('attack_type', 'sniper')
     payload_lists = data.get('payload_lists') or []
     grep_match = (data.get('options') or {}).get('grep_match', '').strip()
-    if attack_type not in ('sniper', 'battering_ram'):
+    if attack_type not in ('sniper', 'battering_ram', 'pitchfork', 'cluster_bomb'):
         return JsonResponse({'error': f'Unknown attack_type: {attack_type}'}, status=400)
     if not isinstance(payload_lists, list) or not all(
             isinstance(pl, list) and all(isinstance(x, str) for x in pl)
@@ -606,6 +611,24 @@ def attack_api(request):
     if attack_type == 'battering_ram':
         for p in (payload_lists[0] if payload_lists else []):
             jobs.append((p, [p] * len(markers)))
+    elif attack_type == 'pitchfork':
+        # Parallel: payload_list[i] goes into marker[i] at the same step
+        # e.g. category=[1,2] + documentNumber=[100,200] -> (1,100), (2,200)
+        import itertools as _it
+        lists = []
+        for mi in range(len(markers)):
+            lists.append(payload_lists[mi] if mi < len(payload_lists) else (payload_lists[0] if payload_lists else []))
+        for step_vals in _it.zip_longest(*lists, fillvalue=None):
+            vals = [step_vals[mi] if step_vals[mi] is not None else markers[mi] for mi in range(len(markers))]
+            jobs.append((' + '.join(str(v) for v in vals), vals))
+    elif attack_type == 'cluster_bomb':
+        # Every combination: payload_list[0] x payload_list[1] x ...
+        import itertools as _it
+        lists = []
+        for mi in range(len(markers)):
+            lists.append(payload_lists[mi] if mi < len(payload_lists) else (payload_lists[0] if payload_lists else []))
+        for combo in _it.product(*lists) if lists else []:
+            jobs.append((' + '.join(str(v) for v in combo), list(combo)))
     else:  # sniper: one marker at a time
         for mi in range(len(markers)):
             plist = payload_lists[mi] if mi < len(payload_lists) else (payload_lists[0] if payload_lists else [])
