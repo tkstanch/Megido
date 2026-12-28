@@ -121,7 +121,7 @@ admin
 <b style="font-size:11px;color:white;">Output - Encoded (copy to Intruder)</b><br>
 <pre id="encOutput" style="font-size:11px;white-space:pre-wrap;min-height:100px;margin-top:6px;background:#1e293b;padding:8px;border-radius:6px;"></pre><br>
 <button id="btnCopyEnc" style="background:#fde68a;color:black;padding:8px 14px;border-radius:8px;width:100%;">Copy Output to Payload Set 1 and Go to Intruder</button>
-<div style="font-size:10px;color:#94a3b8;margin-top:8px;">Example: test becomes %74%65%73%74 in URL encode - useful when WAF blocks raw payload</div>
+<div style="font-size:10px;color:#94a3b8;margin-top:8px;">Example: test becomes %74%65%73%74 in Hex - URL Encode leaves letters alone - useful when WAF blocks raw payload</div>
 </div>
 </div>
 
@@ -129,7 +129,7 @@ admin
 <b>How to use Encoding on THIS screen:</b><br>
 <span style="font-size:11px;line-height:1.6;">
 1. Type your payload in left Input box: e.g. <b>admin</b> or <b>alert(1)</b><br>
-2. Click <b>URL Encode</b> - it becomes <b>%61%64%6D%69%6E</b><br>
+2. Click <b>Hex</b> - it becomes <b>%61%64%6D%69%6E</b> (URL Encode leaves plain letters like admin unchanged)<br>
 3. Click Copy to Intruder - it goes to right side payload list<br>
 4. START ATTACK - tests if server decodes it and accepts it<br>
 5. If blocked, try Double URL or Base64 - sometimes filter misses encoded version
@@ -234,8 +234,8 @@ document.addEventListener('DOMContentLoaded', function(){
   $('btnAdd').addEventListener('click', function(){ var s=$('rawRequest').selectionStart,e=$('rawRequest').selectionEnd; if(s===e){alert('Select text first');return;} var t=$('rawRequest').value; $('rawRequest').value=t.substring(0,s)+'§'+t.substring(s,e)+'§'+t.substring(e); });
   $('btnClear').addEventListener('click', function(){ $('rawRequest').value=$('rawRequest').value.replace(/§/g,''); });
   $('btnIdor').addEventListener('click', function(){ $('payloadList0').value='1\n2\n3\n4\n5\n10\n100\n101\n1000\nadmin'; updateCount(); });
-  $('btnXss').addEventListener('click', function(){ $('payloadList0').value='img src x onerror alert 1\nsvg onload alert 1'; updateCount(); });
-  $('btnSqli').addEventListener('click', function(){ $('payloadList0').value="'\n' OR '1'='1"; updateCount(); });
+  $('btnXss').addEventListener('click', function(){ $('payloadList0').value='<img src=x onerror=alert(1)>\n<svg onload=alert(1)>\n\"><script>alert(1)</script>'; updateCount(); });
+  $('btnSqli').addEventListener('click', function(){ $('payloadList0').value="'\n' OR '1'='1' -- \n' OR '1'='1' /*"; updateCount(); });
   $('btnLfi').addEventListener('click', function(){ $('payloadList0').value='../../../../etc/passwd\n/etc/passwd'; updateCount(); });
   $('btnClose').addEventListener('click', function(){ $('respModal').style.display='none'; });
   

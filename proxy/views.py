@@ -450,3 +450,11 @@ def repeater_send(request):
 def proxy_dashboard(request):
     """Dashboard view for the proxy"""
     return render(request, 'proxy/dashboard.html')
+
+
+@login_required
+@require_POST
+def clear_requests(request):
+    """Delete captured proxy history (dashboard Clear button)."""
+    deleted, _ = ProxyRequest.objects.all().delete()
+    return JsonResponse({'deleted': deleted})

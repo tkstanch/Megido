@@ -10,6 +10,7 @@ urlpatterns = [
     
     # Request endpoints
     path('api/requests/', views.list_requests, name='list_requests'),
+    path('api/clear/', views.clear_requests, name='clear_requests'),
     path('api/requests/<int:request_id>/', views.get_request_detail, name='request_detail'),
     path('api/requests/<int:request_id>/replay/', views.replay_request, name='replay_request'),
     path('repeater/send/', views.repeater_send, name='repeater_send'),
