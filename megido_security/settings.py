@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'forensics',
     'recon',
     'ai_engine',
+    'notes',
 ]
 
 MIDDLEWARE = [

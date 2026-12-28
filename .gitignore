@@ -49,3 +49,6 @@ VAULT_MEGIDO_FIRST_PIPELINE.md
 VAULT_MEGIDO_FIRST_PIPELINE.pdf
 node_modules/
 .venv/
+
+data/
+*.sqlite3

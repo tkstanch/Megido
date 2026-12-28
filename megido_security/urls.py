@@ -41,6 +41,7 @@ urlpatterns = [
     path('forensics/', include('forensics.urls')),
     path('recon/', include('recon.urls')),
     path('ai_engine/', include('ai_engine.urls')),
+    path('notes/', include('notes.urls')),
 ]
 
 if settings.DEBUG:
