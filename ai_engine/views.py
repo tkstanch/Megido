@@ -219,7 +219,7 @@ def _api_ask_impl(request):
         agent = MegidoAgent()
         target = agent.extract_target(q)
         if not target:
-            return JsonResponse({"answer": "🎯 MEGIDO Agent ready. I will think across all your books + videos, then give you the next exact command. Paste: pentest <target>"})
+            return JsonResponse({"answer": "MEGIDO Agent ready. Paste: pentest <target> (tools run only with RoE, HTB, or private lab target)"})
         # Use existing RoE engine first
         try:
             from .roe_engine import roe
@@ -246,11 +246,12 @@ def _api_ask_impl(request):
             allow = "exploit" in low and "authorized" in low
             ans = full_pentest(target, allow_exploit=allow)
             return JsonResponse({"answer": ans, "mode": "full_pentest"})
-        ans = agent.run(target, q)
+        from .agent_loop import run_agent
+        ans = run_agent(request.user, q, target=target)
         return JsonResponse({"answer": ans, "mode": "agent"})
     # Q&A MODE - use services.py (books), NOT ai_core
     from .services import megido_ai
-    ans = megido_ai.ask(data.get('app','scanner'), q, data.get('vuln_type','general'))
+    ans = megido_ai.ask(data.get('app','scanner'), q, data.get('vuln_type','general'), user=request.user)
     return JsonResponse({"answer": ans, "mode": "qa"})
 
 

@@ -33,7 +33,7 @@ class MegidoAI:
         m = re.search(r'(https?://[^\s]+|(?:[a-z0-9-]+\.)+[a-z]{2,})', text, re.I)
         return m.group(1) if m else None
 
-    def ask(self, app, question, vuln_type="general"):
+    def ask(self, app, question, vuln_type="general", user=None):
         target = self._extract_target(question)
         q_lower = question.lower()
         context_books = self._get_context_from_books(question, 3)
@@ -83,12 +83,22 @@ Just paste your target!"""
 
 Model: {self.model}"""
 
-        # OTHER INTENTS
+        # OTHER INTENTS: real LLM (owner=local megido-ai, others=own provider)
+        from .provider import ask_llm
+        from .agent_loop import retrieve
+        _ctx = "\n".join(retrieve(question)) or context_text
+        _prompt = f"App: {app}\nVuln type: {vuln_type}\nRetrieved from books/video notes (may be irrelevant, cite source tag if used, say if they do not answer):\n{_ctx}\n\nQuestion: {question}\nAnswer what to do next, step by step."
+        _ans, _err = ask_llm(user, _prompt)
+        if _ans:
+            return _ans
+        if _err and ('Login required' in _err or 'No AI provider' in _err or 'owner-only' in _err or 'AI settings' in _err):
+            return _err
+        # provider unreachable: fall through to canned, labelled below
         if "xss" in q_lower:
-            return f"[{self.model} - XSS Expert]\n📚 {context_text}\n\n💉 XSS PoC:\n1. `<svg/onload=alert(document.domain)>`\n2. Bypass: `<img src=x onerror=alert`1`>`\n3. WAF bypass: `<svg%0Aonload%3Dalert%2F1%2F>\nFor {target or 'your target'} test param `q`, `search`, `id`. Generate GIF at /bypasser/"
+            return f"[offline canned answer, AI unreachable: {_err}]\n[XSS Expert]\n📚 {context_text}\n\n💉 XSS PoC:\n1. `<svg/onload=alert(document.domain)>`\n2. Bypass: `<img src=x onerror=alert`1`>`\n3. WAF bypass: `<svg%0Aonload%3Dalert%2F1%2F>\nFor {target or 'your target'} test param `q`, `search`, `id`. Generate GIF at /bypasser/"
 
         if "sqli" in q_lower or "sql injection" in q_lower:
-            return f"[{self.model} - SQLi Expert]\n📚 {context_text}\n\n💉 SQLi:\n- `' OR 1=1--`\n- `UNION SELECT 1,2,3,@@version`\n- WAF bypass: `/*comment*/`, `/*!50000SELECT*/`\nTest at {target or 'target'} with sql_attacker app."
+            return f"[offline canned answer, AI unreachable: {_err}]\n[SQLi Expert]\n📚 {context_text}\n\n💉 SQLi:\n- `' OR 1=1--`\n- `UNION SELECT 1,2,3,@@version`\n- WAF bypass: `/*comment*/`, `/*!50000SELECT*/`\nTest at {target or 'target'} with sql_attacker app."
 
         if target:
             return f"[{self.model}] Target detected: {target}\n📚 {context_text}\n\nSay `pentest {target}` and I'll build full workflow."

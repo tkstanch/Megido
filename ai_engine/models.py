@@ -35,3 +35,16 @@ class TrainingAudit(models.Model):
 
     def content_short(self):
         return self.content[:80]
+
+class UserAISettings(models.Model):
+    """Per-user AI provider. Owner (superuser) defaults to local megido-ai;
+    other users bring their own provider/key. Key is never returned by API."""
+    PROVIDERS = [('local','Local Megido (Ollama on this PC)'),
+                 ('ollama','My Ollama endpoint'),
+                 ('openai_compat','OpenAI-compatible API (own key)')]
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='ai_settings')
+    provider = models.CharField(max_length=20, choices=PROVIDERS, default='openai_compat')
+    model = models.CharField(max_length=120, blank=True)
+    base_url = models.URLField(blank=True)
+    api_key = models.CharField(max_length=300, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
