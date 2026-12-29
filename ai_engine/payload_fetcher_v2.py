@@ -106,5 +106,5 @@ import django
 django.setup()
 from ai_engine.ai_core import ai_engine
 for vuln, payloads in master.items():
-    ai_engine.learn(f"PAYLOAD LIBRARY V2 {vuln.upper()} VERIFIED SOURCES: {', '.join(VERIFIED_WORKING[vuln][:2])}. Safe payloads count {len(payloads)}: {', '.join(payloads[:5])}. All safe, no destruction, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling Akamai Imperva whitelist REDACTED_WHITELIST_EMAIL. Built from 7178 books + SecLists + PayloadsAllTheThings")
+    ai_engine.learn(f"PAYLOAD LIBRARY V2 {vuln.upper()} SOURCE LINKS: {', '.join(VERIFIED_WORKING[vuln][:2])}. Safe payloads count {len(payloads)}: {', '.join(payloads[:5])}. All safe, no destruction, RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID handling Akamai Imperva whitelist REDACTED_WHITELIST_EMAIL. Built from local book files + SecLists + PayloadsAllTheThings")
 print("MEGIDO V2 payload library trained")

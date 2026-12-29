@@ -8,7 +8,7 @@ class MEGIDOAI:
         self.custom_file = self.knowledge_dir / "custom_trainings.txt"
         self.memory_file = self.knowledge_dir / "radicalglitch_memory.json"
         self.version = "v3.1-fixed"
-        self.books = 7178
+        self.books = sum(1 for f in self.knowledge_dir.rglob("*") if f.suffix.lower() in {".pdf",".epub"})
         self.load_memory()
     
     def load_memory(self):
@@ -253,7 +253,7 @@ class MEGIDOAI:
                         break
                 _ctx = "\n\n---\n\n".join(_diverse)
                 _prompt = "You are MEGIDO PENTEST AGENT. Not a chatbot. You DO pentesting.\n"
-                _prompt += "You were trained on all books + video transcripts below. Use them silently. NEVER mention books, PDFs, page numbers, video names, or Top context.\n"
+                _prompt += "Retrieved excerpts are below; they may be incomplete or irrelevant. Cite the source file when you rely on one, and say when excerpts do not answer the question.\n"
                 _prompt += "Think step-by-step: 1) What do 3-5 sources say? 2) Where agree/disagree? 3) What is NEXT SINGLE tool/command? 4) What if it fails?\n"
                 _prompt += "KNOWLEDGE (use silently):\n" + _ctx[:8000] + "\n\nUSER: " + question + "\n\nAnswer clean, with exact commands. If user said hey, just greet briefly. No book list."
                 from .llm_client import chat as _llm_chat
@@ -293,12 +293,12 @@ class MEGIDOAI:
                             payloads = payload_data.get(vuln_type, [])
                             if payloads:
                                 verified = f"https://raw.githubusercontent.com/swisskyrepo/PayloadsAllTheThings/master/{vuln_type.upper()}"
-                                return f"✅ {vuln_type.upper()} Payloads from verified links (PayloadsAllTheThings + 7178 books, safe PoC only):\n" + "\n".join([f"- {p}" for p in payloads[:10]]) + f"\n\nVerified: {verified}\nSafe: alert(document.domain) only, @@version only, hostname only, example.com, 2 test accounts\nRoE: X-HackerOne-Research: radicalglitch, IP REDACTED, rate limit 1 req/sec, Reference ID handling, whitelist REDACTED_WHITELIST_EMAIL"
+                                return f"{vuln_type.upper()} payloads from local master_payloads.json (not independently verified; review before use):\n" + "\n".join([f"- {p}" for p in payloads[:10]]) + f"\n\nUpstream reference (check it resolves and matches): {verified}"
                     # If payload word but no specific vuln, return all summary
                     summary = ""
                     for vt, pl in payload_data.items():
                         summary += f"\n{vt.upper()} ({len(pl)}): {', '.join(pl[:2])}\n"
-                    return f"✅ Master Payload Library (verified PayloadsAllTheThings + books):\n{summary[:1500]}"
+                    return f"Local Master Payload Library (not independently verified):\n{summary[:1500]}"
                 except Exception as e:
                     pass
 
@@ -355,6 +355,6 @@ class MEGIDOAI:
                     if mw in line.lower():
                         return f"From custom_trainings.txt:\n{line[:1500]}"
 
-        return f"Hi, I'm megido-ai:{self.version}. I have {self.books} books + {len(self.memory)} memories. Payloads loaded from ai_engine/payloads/master_payloads.json. Ask 'What XSS payloads from verified links?' or 'show memory'"
+        return f"Hi, I'm megido-ai:{self.version}. I found {self.books} book files (PDF/EPUB) locally + {len(self.memory)} memories. Payloads loaded from ai_engine/payloads/master_payloads.json. Ask 'What XSS payloads?' or 'show memory'"
 
 ai_engine = MEGIDOAI()

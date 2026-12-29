@@ -138,7 +138,7 @@ def fetch_verified():
     (BASE / "master_payloads.json").write_text(json.dumps(safe_library, indent=2))
     
     # Vault
-    vault_md = "# MEGIDO Payload Library - Verified Links (PayloadsAllTheThings) + 7178 Books\n**All Safe PoC Only - RoE Compliant - X-HackerOne-Research: radicalglitch - IP REDACTED - WAF Akamai Imperva Reference ID handling**\n\n"
+    vault_md = "# MEGIDO Payload Library - Local Payload Library\n**Local copies, not independently verified. Check RoE before use.**\n\n"
     for vuln, payloads in safe_library.items():
         vault_md += f"\n## {vuln.upper()} ({len(payloads)} payloads)\n**Verified:** {VERIFIED.get(vuln, 'books')}\n\n"
         for p in payloads[:15]:
@@ -153,7 +153,7 @@ def fetch_verified():
     django.setup()
     from ai_engine.ai_core import ai_engine
     for vuln, payloads in safe_library.items():
-        ai_engine.learn(f"PAYLOAD LIBRARY FINAL {vuln.upper()} VERIFIED LINK {VERIFIED.get(vuln, 'books')} Safe payloads {len(payloads)}: {', '.join(payloads[:3])} All safe PoC no destruction alert(document.domain) @@version hostname example.com 2 test accounts RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID Akamai Imperva whitelist REDACTED_WHITELIST_EMAIL Built from 7178 books + PayloadsAllTheThings verified")
+        ai_engine.learn(f"PAYLOAD LIBRARY FINAL {vuln.upper()} SOURCE LINK {VERIFIED.get(vuln, 'books')} Safe payloads {len(payloads)}: {', '.join(payloads[:3])} All safe PoC no destruction alert(document.domain) @@version hostname example.com 2 test accounts RoE X-HackerOne-Research radicalglitch IP REDACTED rate limit 1 req/sec Reference ID Akamai Imperva whitelist REDACTED_WHITELIST_EMAIL Built from local book files + PayloadsAllTheThings (unverified copy)")
     
     print(f"\n=== FINAL PAYLOAD LIBRARY BUILT ===")
     for k,v in safe_library.items():

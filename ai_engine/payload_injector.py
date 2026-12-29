@@ -16,7 +16,7 @@ vault_base.mkdir(parents=True, exist_ok=True)
 def inject(vuln_type):
     payloads = data.get(vuln_type, [])
     print(f"\n=== INJECTING {vuln_type.upper()} for {target} ===")
-    md = f"# Injection {vuln_type.upper()} - {target}\n**Time:** {datetime.datetime.now().isoformat()} **IP:** REDACTED **Header:** X-HackerOne-Research: radicalglitch **Verified:** PayloadsAllTheThings + 7178 books\n\n"
+    md = f"# Injection {vuln_type.upper()} - {target}\n**Time:** {datetime.datetime.now().isoformat()} **IP:** REDACTED **Header:** X-HackerOne-Research: radicalglitch **Source:** local payload files\n\n"
     md += f"## Target: {target}?q=\n## Safe Payloads ({len(payloads)})\n"
     for p in payloads[:20]:
         print(f"Testing: {p[:80]}")

@@ -20,7 +20,7 @@ def health():
                 return {"online": c["model"] in names, "provider": "ollama", "model": c["model"], "models": names}
         except Exception as e:
             return {"online": False, "provider": "ollama", "model": c["model"], "error": str(e)}
-    return {"online": bool(c["api_key"]), "provider": c["provider"], "model": c["model"]}
+    return {"online": False, "configured": bool(c["api_key"]), "provider": c["provider"], "model": c["model"], "error": "not probed"}
 
 def chat(prompt, system="You are MEGIDO PENTEST AGENT. You DO pentesting. Give exact commands."):
     c = get_config()

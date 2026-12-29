@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-<title>MEGIDO Payload Library - Verified Links + 7178 Books</title>
+<title>MEGIDO Payload Library - Local Payload Library</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 body { font-family: monospace; background: #0a0a0a; color: #00ff00; margin: 0; padding: 20px; }
@@ -20,10 +20,10 @@ pre { background: #000; padding: 10px; overflow-x: auto; }
 </head>
 <body>
 <div class="header">
-<h1>🔥 MEGIDO Payload Library - Verified Links + 7178 Books</h1>
+<h1>🔥 MEGIDO Payload Library - Local Payload Library</h1>
 <p><strong>RoE:</strong> IP {{ roe.ip }} | Header {{ roe.header }} | Rate {{ roe.rate }} | Whitelist {{ roe.whitelist }}</p>
 <p><strong>Total:</strong> {{ total_types }} vuln types | {{ total_payloads }} safe payloads | Master: {{ master_path }}</p>
-<p><strong>Verified Sources:</strong> PayloadsAllTheThings (official GitHub raw) + SecLists + 7178 security books - All safe PoC only</p>
+<p><strong>Sources:</strong> local files, originally from PayloadsAllTheThings/SecLists where noted; not independently verified</p>
 <p><a href="/whitelist/">← Back to /whitelist/ Dashboard</a> | <a href="/ai_engine/api/payloads/?type=all">API JSON</a> | <a href="/vault/06-Compare-Tools/payloads.md">Vault MD</a></p>
 </div>
 
@@ -73,11 +73,11 @@ function inject() {
     });
 }
 function fetchPayloads() {
-  document.getElementById('injectResult').textContent = 'Fetching from verified links (PayloadsAllTheThings)...';
+  document.getElementById('injectResult').textContent = 'Fetching local payload files...';
   fetch('/ai_engine/api/payloads/?type=all')
     .then(r => r.json())
     .then(data => {
-      document.getElementById('injectResult').textContent = `Fetched ${Object.keys(data).length} vuln types, total ${Object.values(data).flat().length} payloads from verified links`;
+      document.getElementById('injectResult').textContent = `Fetched ${Object.keys(data).length} vuln types, total ${Object.values(data).flat().length} payloads from local files`;
       location.reload();
     });
 }
@@ -99,7 +99,7 @@ function copyPayload(text) {
 - vault/02-Vulnerability/injection_openredirect.md
 - vault/02-Vulnerability/injection_waf_bypass.md
 - ai_engine/payloads/master_payloads.json
-- ai_engine/payloads/raw_verified/*.md (raw verified sources)
+- ai_engine/payloads/raw_verified/*.md (raw source copies)
 </pre>
 
 <h2>🔐 Safe PoC Rules (RoE)</h2>
