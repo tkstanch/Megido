@@ -89,12 +89,24 @@ Model: {self.model}"""
         _ctx = ""
         _sys = ("You are a defensive security reviewer writing a remediation report for a lab application the user owns. "
                 "Use ONLY the finding given. Never invent endpoints, requests, parameters or results not stated. Answer ONLY: [TYPE] repeat the vulnerability type name exactly, then why it fits the finding, [EVIDENCE] evidence already observed, "
-                "[FIX] concrete remediation, [VERIFY] how to verify the fix, [NEXT] one next step in Megido.")
+                "Do NOT write [FIX], [VERIFY] or [NEXT]. Stop after [EVIDENCE].")
         _names={'sqli':'SQL Injection','ssrf':'Server-Side Request Forgery','idor':'Insecure Direct Object Reference (broken object-level authorization)','csrf':'Cross-Site Request Forgery','xss':'Cross-Site Scripting','xxe':'XML External Entity','lfi':'Local File Inclusion','rce':'Remote Code Execution'}
-        _prompt = f"Vulnerability type: {_names.get(vuln_type.lower(),vuln_type)}\nFinding in my lab app: {question}"
+        _fixes={'xss':'Context-aware output encoding on render (framework autoescaping, escape user data, never mark user input safe/raw HTML). Input validation allowlist as secondary. CSP as defense in depth only. URL encoding alone is NOT the fix.','sqli':'Parameterized queries / prepared statements for every query. ORM bound parameters. Least privilege DB account. Input validation secondary. Escaping or blocklists alone are NOT the fix.','ssrf':'Allowlist of permitted hosts/schemes, resolve and block private/link-local/metadata IPs, disable redirects to unvalidated hosts, egress filtering.','idor':'Server-side authorization check on every object access: verify the object belongs to the current user/tenant. Unguessable IDs alone are NOT the fix.','csrf':'Anti-CSRF tokens on state-changing requests plus SameSite cookies.','xxe':'Disable DTDs/external entities in the XML parser.','lfi':'Never pass user input as a file path. Allowlist/map IDs to fixed files, canonicalize and confine to base directory.','rce':'Never pass user input to a shell/eval. Use safe APIs with argument arrays and allowlists.'}
+        if vuln_type.lower() in ('general',''):
+            for _k,_ws in [('sqli',('sql injection','sqli')),('xss',('xss','cross-site scripting','cross site scripting')),('ssrf',('ssrf','server-side request forgery')),('idor',('idor','insecure direct object')),('csrf',('csrf','cross-site request forgery')),('xxe',('xxe','xml external')),('lfi',('lfi','local file inclusion','path traversal')),('rce',('rce','remote code execution','command injection'))]:
+                if any(_w in q_lower for _w in _ws): vuln_type=_k; break
+        _fix=_fixes.get(vuln_type.lower(),'')
+        _prompt = "Vulnerability type: " + _names.get(vuln_type.lower(),vuln_type) + chr(10) + "Finding in my lab app: " + question
         _ans, _err = ask_llm(user, _prompt, system=_sys)
         if _ans:
-            return _ans
+            import re as _re
+            _ans=_re.split(r'\[(?:FIX|VERIFY|NEXT)\]',_ans)[0].strip()
+            _verify={'xss':'Resubmit the same payload in the same parameter. Pass: it renders as inert text (encoded entities in page source), no script executes.','sqli':'Resubmit the same payload. Pass: treated as a literal value, no error, no extra rows, no boolean/time difference.','ssrf':'Resubmit the same URL. Pass: request blocked before egress, no internal response returned.','idor':'Repeat the same request as a different user. Pass: 403/404 and no object data returned.','csrf':'Repeat the state-changing request without a valid token. Pass: rejected, no state change.','xxe':'Resubmit the same XML. Pass: external entity not resolved, no file/SSRF content returned.','lfi':'Resubmit the same path. Pass: blocked or 404, no file contents returned.','rce':'Resubmit the same input. Pass: treated as data, no command output or side effect.'}.get(vuln_type.lower(),'Retest the same input. Pass: blocked/inert, no vulnerable behaviour.')
+            _name=_names.get(vuln_type.lower(),vuln_type)
+            _why=_re.split(r'\[?EVIDENCE\]?\s*:?',_ans,flags=_re.I)[0].strip()
+            _why=_re.sub(r'^\[?TYPE\]?\s*:?\s*','',_why,flags=_re.I)
+            _why=_why[len(_name):].lstrip(' ,:\n') if _why.lower().startswith(_name.lower()) else _why
+            return f"[TYPE] {_name}\n{_why}\n\n[EVIDENCE] {_re.sub(r"^explain this finding:\s*","",question,flags=_re.I).split(" Impact and fix?")[0]}\n\n[FIX] {_fix}\n\n[VERIFY] {_verify}\n\n[NEXT] Re-run the Megido scanner check for this finding and confirm it no longer flags."
         if _err and ('Login required' in _err or 'No AI provider' in _err or 'owner-only' in _err or 'AI settings' in _err):
             return _err
         # provider unreachable: fall through to canned, labelled below
