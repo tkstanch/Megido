@@ -24,6 +24,9 @@ def get_client_ip(request):
 
 def dashboard(request):
     """Main dashboard view for app management"""
+    if not AppConfiguration.objects.exists():
+        from django.core.management import call_command
+        call_command('populate_apps')
     apps = AppConfiguration.objects.all()
     logger.info(f"Dashboard: Loading {apps.count()} apps for user {request.user}")
     

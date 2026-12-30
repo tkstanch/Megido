@@ -202,7 +202,7 @@ input:checked + .slider:before {
     <h3>⚠️ No Apps Found</h3>
     <p>No application configurations were found in the database.</p>
     <p>Please run the following command to populate the apps:</p>
-    <pre>python manage.py populate_apps</pre>
+    <pre style="color:#111;background:#e8e8e8;padding:8px;border-radius:6px">docker compose exec web python manage.py populate_apps</pre>
 </div>
 {% endif %}
 {% endblock %}
