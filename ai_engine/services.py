@@ -5,7 +5,7 @@ from .models import BookKnowledge
 
 class MegidoAI:
     def __init__(self):
-        self.model = getattr(settings, 'AI_MODEL', 'megido-ai:v3')
+        self.model = getattr(settings, 'AI_MODEL', 'megido-ai:v5')
     
     def _get_context_from_books(self, query, limit=3):
         STOP = {"what","is","the","how","to","for","and","with","your","you","can","this","that","from","are","why","when","where","does","do","test","pentest","scan","target","http","https","www","com","login","php"}
@@ -86,9 +86,13 @@ Model: {self.model}"""
         # OTHER INTENTS: real LLM (owner=local megido-ai, others=own provider)
         from .provider import ask_llm
         from .agent_loop import retrieve
-        _ctx = "\n".join(retrieve(question)) or context_text
-        _prompt = f"App: {app}\nVuln type: {vuln_type}\nRetrieved from books/video notes (may be irrelevant, cite source tag if used, say if they do not answer):\n{_ctx}\n\nQuestion: {question}\nAnswer what to do next, step by step."
-        _ans, _err = ask_llm(user, _prompt)
+        _ctx = ""
+        _sys = ("You are a defensive security reviewer writing a remediation report for a lab application the user owns. "
+                "Use ONLY the finding given. Never invent endpoints, requests, parameters or results not stated. Answer ONLY: [TYPE] repeat the vulnerability type name exactly, then why it fits the finding, [EVIDENCE] evidence already observed, "
+                "[FIX] concrete remediation, [VERIFY] how to verify the fix, [NEXT] one next step in Megido.")
+        _names={'sqli':'SQL Injection','ssrf':'Server-Side Request Forgery','idor':'Insecure Direct Object Reference (broken object-level authorization)','csrf':'Cross-Site Request Forgery','xss':'Cross-Site Scripting','xxe':'XML External Entity','lfi':'Local File Inclusion','rce':'Remote Code Execution'}
+        _prompt = f"Vulnerability type: {_names.get(vuln_type.lower(),vuln_type)}\nFinding in my lab app: {question}"
+        _ans, _err = ask_llm(user, _prompt, system=_sys)
         if _ans:
             return _ans
         if _err and ('Login required' in _err or 'No AI provider' in _err or 'owner-only' in _err or 'AI settings' in _err):

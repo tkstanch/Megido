@@ -52,3 +52,5 @@ node_modules/
 
 data/
 *.sqlite3
+ai_engine/training/*
+!ai_engine/training/train_lora.py
