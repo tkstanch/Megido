@@ -7,7 +7,7 @@ def get_config():
         # In Docker, localhost = container. host.docker.internal = your PC
         "base_url": os.getenv("MEGIDO_AI_BASE_URL", "http://host.docker.internal:11434"),
         "api_key": os.getenv("MEGIDO_AI_API_KEY", ""),
-        "timeout": int(os.getenv("MEGIDO_AI_TIMEOUT", "120")),
+        "timeout": int(os.getenv("MEGIDO_AI_TIMEOUT", "300")),
     }
 
 def health():
@@ -25,7 +25,7 @@ def health():
 def chat(prompt, system="You are MEGIDO PENTEST AGENT. You DO pentesting. Give exact commands.", config=None):
     c = config or get_config()
     if c["provider"] == "ollama":
-        payload = json.dumps({"model": c["model"], "messages": [{"role":"system","content":system},{"role":"user","content":prompt}], "stream": False, "options": {"temperature":0.2,"num_predict":256}}).encode()
+        payload = json.dumps({"model": c["model"], "messages": [{"role":"system","content":system},{"role":"user","content":prompt}], "stream": False, "keep_alive": "30m", "options": {"temperature":0.2,"num_predict":256}}).encode()
         req = urllib.request.Request(c["base_url"] + "/api/chat", data=payload, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=c["timeout"]) as r:
             return json.loads(r.read()).get("message",{}).get("content","").strip()
