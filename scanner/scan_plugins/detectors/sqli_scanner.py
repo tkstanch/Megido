@@ -328,6 +328,14 @@ class SQLiScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 findings.append(finding)
                 return findings
 
+        if config.get('test_pd_payloads', True):
+            finding = self._test_pd_time_based(
+                url, method, param, all_params, verify_ssl, timeout,
+                limit=config.get('pd_payload_limit', 36))
+            if finding:
+                findings.append(finding)
+                return findings
+
         if config.get('test_union', True):
             finding = self._test_union_based(
                 url, method, param, all_params, verify_ssl, timeout,
@@ -536,6 +544,72 @@ class SQLiScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
     # ------------------------------------------------------------------
     # UNION-based detection
     # ------------------------------------------------------------------
+
+
+    def _test_pd_time_based(self, url, method, param, all_params,
+                            verify_ssl, timeout, limit=36):
+        """Test nuclei-templates DAST time-based SQLi payloads. Families
+        (MySQL SLEEP / MSSQL WAITFOR / Postgres pg_sleep) are interleaved
+        so the cap does not starve any DBMS. Payloads are replacement
+        values, except AND/OR/ORDER BY fragments which get the original
+        value prefixed. A hit must beat baseline by 5s (payloads sleep
+        7s) and reproduce on a second send."""
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+        except ImportError:
+            return None
+        raw = [p for p in get_pd_payloads('sqli')
+               if 'sleep' in p.lower() or 'waitfor' in p.lower()]
+        if not raw:
+            return None
+        fams = {'mysql': [], 'mssql': [], 'pg': []}
+        for p in raw:
+            low = p.lower()
+            fams['mssql' if 'waitfor' in low else
+                 'pg' if 'pg_sleep' in low else 'mysql'].append(p)
+        payloads = []
+        while len(payloads) < limit and any(fams.values()):
+            for fam in fams.values():
+                if fam and len(payloads) < limit:
+                    payloads.append(fam.pop(0))
+        original = all_params.get(param, '1')
+
+        def timed(value):
+            test_params = dict(all_params); test_params[param] = value
+            start = time.monotonic()
+            self._send_request(url, method, test_params, verify_ssl, timeout + 10)
+            return time.monotonic() - start
+
+        try:
+            baseline = timed(original)
+        except Exception:
+            baseline = 0.0
+        threshold = baseline + 5.0
+        for payload in payloads:
+            if re.match(r'(?i)^(and|or|order\s+by|&&|\+)\b', payload.strip()):
+                value = f"{original} {payload}"
+            else:
+                value = payload
+            try:
+                elapsed = timed(value)
+                if elapsed < threshold:
+                    continue
+                confirm = timed(value)
+            except Exception:
+                continue
+            if confirm >= threshold:
+                logger.info(f"Found SQLi via PD payload in {param}")
+                return VulnerabilityFinding(
+                    vulnerability_type='sqli', severity='critical', url=url,
+                    description=(f'SQL injection (time-based blind, '
+                                 f'nuclei-templates payload) detected in '
+                                 f'parameter "{param}".'),
+                    evidence=(f'Parameter: {param!r} | Method: {method} | '
+                              f'Payload: {payload!r} | Baseline: {baseline:.2f}s | '
+                              f'Delayed: {elapsed:.2f}s, confirmed {confirm:.2f}s'),
+                    remediation=_REMEDIATION, parameter=param, confidence=0.9,
+                    cwe_id='CWE-89', verified=True, successful_payloads=[payload])
+        return None
 
     def _test_union_based(
         self,
