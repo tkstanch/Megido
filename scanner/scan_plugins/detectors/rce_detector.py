@@ -12,7 +12,7 @@ import logging
 import re
 import time
 from typing import Dict, List, Any, Optional
-from urllib.parse import urljoin, parse_qs, urlparse
+from urllib.parse import urljoin, parse_qs, urlparse, quote, urlencode
 
 try:
     import requests
@@ -163,6 +163,10 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if config.get('test_command_injection', True):
                 cmd_findings = self._test_command_injection(url, verify_ssl, timeout)
                 findings.extend(cmd_findings)
+                if not cmd_findings and config.get('test_pd_payloads', True):
+                    findings.extend(self._test_pd_payloads(
+                        url, verify_ssl, timeout,
+                        limit=config.get('pd_payload_limit', 60)))
             
             # Test for SSTI
             if config.get('test_template_injection', True):
@@ -297,6 +301,68 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         
         return findings
     
+
+    # Strong output signatures for PD payloads, keyed by what they execute.
+    _PD_SIGNATURES = [
+        r'uid=\d+\([^)]+\)\s+gid=\d+\(',
+        r'root:[x*]:0:0:',
+        r'\[fonts\]',
+        r'Windows IP Configuration',
+        r'Volume Serial Number is',
+        r'Directory of [A-Za-z]:\\',
+        r'Host Name:\s+\S+',
+    ]
+
+    def _test_pd_payloads(self, url, verify_ssl, timeout, limit=60):
+        """Test nuclei-templates DAST RCE payloads (separator variants of
+        id/passwd, SSI, XInclude, code-exec). Sleep/ping payloads are
+        skipped: built-in timing phase covers them and each would add
+        seconds per parameter. A finding needs a strong signature that
+        is absent from the baseline response."""
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+        except ImportError:
+            return []
+        payloads = [p for p in get_pd_payloads('rce')
+                    if 'sleep' not in p and 'ping' not in p][:limit]
+        if not payloads:
+            return []
+        parsed = urlparse(url)
+        params = parse_qs(parsed.query)
+        if not params:
+            return []
+        base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+        try:
+            baseline = requests.get(url, timeout=timeout, verify=verify_ssl).text
+        except Exception:
+            baseline = ''
+        patterns = [re.compile(p) for p in self._PD_SIGNATURES]
+        for param_name in params:
+            for payload in payloads:
+                others = {k: v[0] for k, v in params.items() if k != param_name}
+                qs = urlencode(others)
+                qs += ('&' if qs else '') + f"{param_name}={quote(payload, safe='%+')}"
+                try:
+                    response = requests.get(f"{base_url}?{qs}", timeout=timeout,
+                                            verify=verify_ssl)
+                except Exception as e:
+                    logger.debug(f"PD RCE payload failed: {e}")
+                    continue
+                for pat in patterns:
+                    m = pat.search(response.text)
+                    if m and not pat.search(baseline):
+                        finding = VulnerabilityFinding(
+                            vulnerability_type='rce', severity='critical', url=url,
+                            description=f'Command execution via nuclei-templates payload in parameter "{param_name}"',
+                            evidence=f'Payload: {payload!r} | Signature: {m.group(0)[:80]!r} (absent in baseline)',
+                            remediation='Never execute user input as system commands. Use safe APIs, input validation, and whitelist allowed operations.',
+                            parameter=param_name, confidence=0.95, cwe_id='CWE-78',
+                            verified=True, successful_payloads=[payload])
+                        self._attach_vpoc(finding, response, payload, 0.95, reproduction_steps="1. Send request with command injection payload\n2. Observe command output in response")
+                        logger.info(f"Found RCE via PD payload in {param_name}")
+                        return [finding]
+        return []
+
     def _is_ssti_confirmed(self, baseline: str, resp_text: str, payload: str, expected: str) -> bool:
         # 1. Expected output must appear as standalone token, not 149/490/49xx
         if not re.search(r'(?<![0-9])' + re.escape(expected) + r'(?![0-9])', resp_text):
