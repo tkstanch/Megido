@@ -159,6 +159,11 @@ def _api_ask_impl(request):
     if not q:
         return JsonResponse({"answer": "Ask MEGIDO anything - H1 researcher"})
     low = q.lower().strip()
+    if data.get('mode') == 'qa':
+        from .services import megido_ai
+        ans = megido_ai.ask(data.get('app','scanner'), q,
+                            data.get('vuln_type','general'), user=request.user)
+        return JsonResponse({"answer": ans, "mode": "qa"})
 
     # === VALID-BUG HUNT - must come BEFORE generic books fallback ===
     if "hunt" in low or "valid bug" in low or "valid bugs" in low:
@@ -255,8 +260,9 @@ def _api_ask_impl(request):
     return JsonResponse({"answer": ans, "mode": "qa"})
 
 
-@csrf_exempt
 def api_ask(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "login required"}, status=401)
     # Wrapper: run original logic, then Megido learns from chat
     import json as _json
     try:
