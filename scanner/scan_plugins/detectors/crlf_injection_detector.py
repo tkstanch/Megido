@@ -205,6 +205,11 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             )
             findings.extend(crlf_findings)
 
+            if not crlf_findings and config.get('test_pd_payloads', True):
+                crlf_findings = self._test_pd_payloads(
+                    url, param, header_name, verify_ssl, timeout,
+                    limit=config.get('pd_payload_limit', 41))
+                findings.extend(crlf_findings)
             if crlf_findings:
                 crlf_confirmed = True
                 if 'set-cookie' in confirmed_payload.lower():
@@ -406,6 +411,66 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
         return findings, ''
 
+
+    def _test_pd_payloads(self, url, param, reflected_header, verify_ssl,
+                          timeout, limit=41):
+        """Test nuclei-templates DAST CRLF prefixes. Each prefix is a bare
+        separator variant (%0a, %e5%98%8a, %u000a, ...), so append the same
+        marker header _confirm_injection looks for. Query is built manually
+        so pre-encoded prefixes are not double-encoded by requests."""
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+        except ImportError:
+            return []
+        prefixes = get_pd_payloads('crlf')[:limit]
+        if not prefixes:
+            return []
+        parsed = urllib.parse.urlparse(url)
+        base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+        existing = {k: v[0] for k, v in urllib.parse.parse_qs(parsed.query).items()}
+        baseline_response = fetch_baseline(url, verify_ssl=verify_ssl, timeout=timeout)
+        for prefix in prefixes:
+            payload = prefix + 'X-Megido-CRLF: injected'
+            if param == '__path__':
+                probe_url = url.rstrip('/') + '/' + urllib.parse.quote(payload, safe='%')
+            else:
+                others = {k: v for k, v in existing.items() if k != param}
+                qs = urllib.parse.urlencode(others)
+                qs += ('&' if qs else '') + f"{param}={urllib.parse.quote(payload, safe='%')}"
+                probe_url = f"{base_url}?{qs}"
+            try:
+                response = requests.get(probe_url, timeout=timeout,
+                                        verify=verify_ssl, allow_redirects=False)
+            except requests.RequestException as exc:
+                logger.debug("PD CRLF payload %r failed: %s", prefix, exc)
+                continue
+            if is_payload_reflected_in_url(response, payload):
+                continue
+            confirmed, injected_header = self._confirm_injection(response)
+            if not confirmed:
+                continue
+            new_headers = diff_headers(baseline_response, response)
+            if injected_header.lower() not in new_headers and baseline_response is not None:
+                continue
+            finding = VulnerabilityFinding(
+                vulnerability_type='crlf_injection', severity='high', url=url,
+                description=(f'CRLF injection confirmed in parameter {param!r} '
+                             f'(nuclei-templates prefix {prefix!r}). Injected '
+                             f'header {injected_header!r} appears in the response.'),
+                evidence=(f"Parameter: {param!r} | PD prefix: {prefix!r} | "
+                          f"Payload: {payload!r} | Reflected header sink: "
+                          f"{reflected_header!r} | Injected header: "
+                          f"{injected_header!r} | Response status: "
+                          f"{response.status_code}"),
+                remediation=_REMEDIATION_CRLF,
+                parameter=param if param != '__path__' else None,
+                confidence=0.95, cwe_id='CWE-113', verified=True,
+                successful_payloads=[payload])
+            self._attach_vpoc(finding, response, payload, 0.95, reproduction_steps="1. Send request with CRLF payload in parameter\n2. Observe injected X-Megido-CRLF header in response")
+            logger.info(f"Found CRLF via PD payload in {param}")
+            return [finding]
+        return []
+
     def _confirm_injection(
         self, response: 'requests.Response'
     ) -> Tuple[bool, str]:
@@ -454,16 +519,15 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
         if param == '__path__':
             probe_url = url.rstrip('/') + '/' + splitting_payload
-            probe_params = None
         else:
-            probe_url = base_url
-            probe_params = dict(existing_params)
-            probe_params[param] = splitting_payload
+            others = {k: v for k, v in existing_params.items() if k != param}
+            qs = urllib.parse.urlencode(others)
+            qs += ('&' if qs else '') + f"{param}={splitting_payload}"
+            probe_url = f"{base_url}?{qs}"
 
         try:
             response = requests.get(
                 probe_url,
-                params=probe_params,
                 timeout=timeout,
                 verify=verify_ssl,
                 allow_redirects=False,
@@ -472,11 +536,11 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             logger.debug("Response splitting probe failed: %s", exc)
             return findings
 
-        # Check for clear evidence of response body injection
-        body_split_confirmed = (
-            'MegidoSplit' in response.text or
-            response.headers.get('content-length') == '0'
-        )
+        # Marker must land in the body. Content-Length: 0 alone proves
+        # nothing (empty redirects have it legitimately).
+        body_split_confirmed = 'MegidoSplit' in response.text
+        if not body_split_confirmed:
+            return findings
 
         if body_split_confirmed:
             description = (
