@@ -1,5 +1,9 @@
 from django.shortcuts import render, get_object_or_404
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
+from django.contrib.auth.decorators import login_required
+from django.conf import settings
+import hmac, os
 from rest_framework.response import Response
 from .models import CollaboratorServer, Interaction
 from django.utils import timezone
@@ -7,16 +11,18 @@ import uuid
 import json
 
 
+@login_required
 def collaborator_dashboard(request):
     """Dashboard view for the collaborator"""
     return render(request, 'collaborator/dashboard.html')
 
 
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def collaborator_servers(request):
     """List or create collaborator servers"""
     if request.method == 'GET':
-        servers = CollaboratorServer.objects.all()[:50]
+        servers = CollaboratorServer.objects.filter(owner=request.user)[:50]
         data = [{
             'id': server.id,
             'domain': server.domain,
@@ -30,6 +36,7 @@ def collaborator_servers(request):
     
     elif request.method == 'POST':
         server = CollaboratorServer.objects.create(
+            owner=request.user,
             domain=request.data.get('domain'),
             ip_address=request.data.get('ip_address', None),
             description=request.data.get('description', ''),
@@ -42,9 +49,10 @@ def collaborator_servers(request):
 
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def collaborator_server_detail(request, server_id):
     """Get, update or delete a specific collaborator server"""
-    server = get_object_or_404(CollaboratorServer, id=server_id)
+    server = get_object_or_404(CollaboratorServer, id=server_id, owner=request.user)
     
     if request.method == 'GET':
         data = {
@@ -72,9 +80,10 @@ def collaborator_server_detail(request, server_id):
 
 
 @api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def interactions(request, server_id):
     """List all interactions for a specific collaborator server"""
-    server = get_object_or_404(CollaboratorServer, id=server_id)
+    server = get_object_or_404(CollaboratorServer, id=server_id, owner=request.user)
     interactions = server.interactions.all()[:100]
     
     data = [{
@@ -98,8 +107,9 @@ def interactions(request, server_id):
 @api_view(['POST'])
 def log_interaction(request, server_id):
     """Log a new interaction for a collaborator server"""
+    if not _secret_ok(request):
+        return Response({"error": "authentication required"}, status=401)
     server = get_object_or_404(CollaboratorServer, id=server_id)
-    
     if not server.is_active:
         return Response({'error': 'Server is not active'}, status=400)
     
@@ -123,9 +133,10 @@ def log_interaction(request, server_id):
 
 
 @api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
 def clear_interactions(request, server_id):
     """Clear all interactions for a specific server"""
-    server = get_object_or_404(CollaboratorServer, id=server_id)
+    server = get_object_or_404(CollaboratorServer, id=server_id, owner=request.user)
     count = server.interactions.count()
     server.interactions.all().delete()
     return Response({
@@ -134,9 +145,10 @@ def clear_interactions(request, server_id):
 
 
 @api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def poll_interactions(request, server_id):
     """Poll for new interactions (for real-time updates)"""
-    server = get_object_or_404(CollaboratorServer, id=server_id)
+    server = get_object_or_404(CollaboratorServer, id=server_id, owner=request.user)
     
     # Get timestamp from query params for polling
     since = request.query_params.get('since')
@@ -165,14 +177,26 @@ def poll_interactions(request, server_id):
     return Response(data)
 
 
+
+def _secret_ok(request):
+    expected = os.environ.get('COLLABORATOR_SECRET', '')
+    given = request.headers.get('X-Collaborator-Key', '')
+    return bool(expected) and hmac.compare_digest(given, expected)
+
+def _gate(request):
+    return request.user.is_authenticated or _secret_ok(request)
+
 @api_view(['GET', 'POST'])
 def collaborator_create(request):
     """Create a fresh OOB payload - used by Collaborator dashboard (GET) and scanner (POST).
     Returns every key both callers expect."""
+    if not _gate(request):
+        return Response({'error': 'authentication required'}, status=401)
     sub = uuid.uuid4().hex[:8]
     token = uuid.uuid4().hex  # 32 hex chars, like in your screenshot
     domain = f"{sub}.{token}.oob.127.0.0.1"
     server = CollaboratorServer.objects.create(
+        owner=request.user if request.user.is_authenticated else None,
         domain=domain, ip_address='127.0.0.1',
         description=f"OOB payload token={token} scan={request.data.get('scan_id','') if hasattr(request,'data') else ''}",
         is_active=True,
@@ -194,9 +218,13 @@ def collaborator_create(request):
 def poll_by_token(request, server_id=None, token=None):
     """Dashboard calls /api/poll/<server_id>/<token>/, scanner calls /api/poll/<token>/.
     Token is the 32-hex part of the domain, so match server by domain containing it."""
+    if not _gate(request):
+        return Response({'error': 'authentication required'}, status=401)
     try:
         if server_id is not None:
             server = get_object_or_404(CollaboratorServer, id=server_id)
+            if not token or token not in server.domain:
+                return Response({'hits': 0, 'interactions': []}, status=404)
         else:
             server = CollaboratorServer.objects.filter(domain__contains=token).first()
             if not server:
