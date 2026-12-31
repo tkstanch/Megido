@@ -6,6 +6,7 @@ force the server to make requests to internal or external resources.
 """
 
 import logging
+import re
 import time
 from typing import Dict, List, Any, Optional
 from urllib.parse import urljoin, parse_qs, urlparse
@@ -121,6 +122,11 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 cloud_findings = self._test_cloud_metadata(url, verify_ssl, timeout)
                 findings.extend(cloud_findings)
             
+            if not findings and config.get('test_pd_payloads', True):
+                findings.extend(self._test_pd_payloads(
+                    url, verify_ssl, timeout,
+                    limit=config.get('pd_payload_limit', 9)))
+
             logger.info(f"SSRF scan of {url} found {len(findings)} potential vulnerability(ies)")
             
         except requests.RequestException as e:
@@ -267,6 +273,57 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         
         return findings
     
+
+    _PD_SIGNATURES = [
+        r'root:[x*]:0:0:', r'\[fonts\]', r'ami-id', r'instance-id',
+        r'security-credentials', r'SSH-\d+\.\d+-', r'mysql_native_password',
+        r'redis_version', r'\+OK\r?\n',
+    ]
+
+    def _test_pd_payloads(self, url, verify_ssl, timeout, limit=9):
+        """Test nuclei-templates DAST SSRF payloads (file:// reads,
+        Alibaba/Tencent metadata, dict:// Redis, internal ports).
+        Finding requires a content signature absent from baseline."""
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+        except ImportError:
+            return []
+        payloads = get_pd_payloads('ssrf')[:limit]
+        parsed = urlparse(url)
+        params = parse_qs(parsed.query)
+        if not payloads or not params:
+            return []
+        base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+        try:
+            baseline = requests.get(url, timeout=timeout, verify=verify_ssl).text
+        except Exception:
+            baseline = ''
+        patterns = [re.compile(p) for p in self._PD_SIGNATURES]
+        for param_name in params:
+            for payload in payloads:
+                test_params = {k: v[0] for k, v in params.items()}
+                test_params[param_name] = payload
+                try:
+                    response = requests.get(base_url, params=test_params,
+                                            timeout=timeout, verify=verify_ssl)
+                except Exception as e:
+                    logger.debug(f"PD SSRF payload failed: {e}")
+                    continue
+                for pat in patterns:
+                    m = pat.search(response.text)
+                    if m and not pat.search(baseline):
+                        finding = VulnerabilityFinding(
+                            vulnerability_type='ssrf', severity='critical', url=url,
+                            description=f'SSRF via nuclei-templates payload in parameter "{param_name}"',
+                            evidence=f'Payload: {payload!r} | Signature: {m.group(0)[:60]!r} (absent in baseline)',
+                            remediation='Implement URL whitelisting, disable unused protocols (file, dict, gopher), block internal IP ranges and cloud metadata addresses, use DNS rebinding protection.',
+                            parameter=param_name, confidence=0.95, cwe_id='CWE-918',
+                            verified=True, successful_payloads=[payload])
+                        self._attach_vpoc(finding, response, payload, 0.95, reproduction_steps="1. Send request with internal URL payload\n2. Observe response indicating internal network access")
+                        logger.info(f"Found SSRF via PD payload in {param_name}")
+                        return [finding]
+        return []
+
     def get_default_config(self) -> Dict[str, Any]:
         """Return default configuration for SSRF scanning."""
         return {
