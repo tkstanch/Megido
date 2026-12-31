@@ -58,10 +58,33 @@ class SSTIDetectorTests(unittest.TestCase):
         self.assertEqual(findings, [])
 
     def test_no_parameters_no_findings(self):
-        with patch('scanner.scan_plugins.detectors.ssti_detector.requests.get') as mock_get:
+        with patch('scanner.scan_plugins.detectors.ssti_detector.requests.get',
+                   return_value=_response('<html>no forms</html>')) as mock_get:
             findings = self.plugin.scan('http://example.com/greet', {'timeout': 5})
         self.assertEqual(findings, [])
-        mock_get.assert_not_called()
+        mock_get.assert_called_once()  # baseline fetch only
+
+    def test_detects_post_form_evaluation(self):
+        page = ('<form action="/preview" method="post">'
+                '<input type="hidden" name="csrf" value="tok123">'
+                '<input type="text" name="name" value="world"></form>')
+
+        def fake_post(url, data=None, **kwargs):
+            self.assertEqual(data['csrf'], 'tok123')
+            value = re.sub(r'\{\{\s*(\d+)\*(\d+)\s*\}\}',
+                           lambda m: str(int(m.group(1)) * int(m.group(2))),
+                           data['name'])
+            return _response(f'Hello {value}')
+
+        with patch('scanner.scan_plugins.detectors.ssti_detector.requests.get',
+                   return_value=_response(page)), \
+             patch('scanner.scan_plugins.detectors.ssti_detector.requests.post',
+                   side_effect=fake_post):
+            findings = self.plugin.scan('http://example.com/', {'timeout': 5})
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0].url, 'http://example.com/preview')
+        self.assertEqual(findings[0].parameter, 'name')
+        self.assertIn('Method: POST', findings[0].evidence)
 
 if __name__ == '__main__':
     unittest.main()

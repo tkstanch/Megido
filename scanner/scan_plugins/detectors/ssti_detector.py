@@ -12,8 +12,9 @@ Template Engine)
 """
 
 import logging
+from html.parser import HTMLParser
 from typing import Dict, List, Any, Optional, Tuple
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, urljoin
 
 try:
     import requests
@@ -40,6 +41,39 @@ _SYNTAXES: List[Tuple[str, str]] = [
 
 _OPERANDS = [(123, 456), (789, 321)]
 _MARKER = 'mgd'
+
+_SKIP_TYPES = {'hidden', 'submit', 'button', 'image', 'reset', 'file', 'password', 'checkbox', 'radio'}
+
+class _FormParser(HTMLParser):
+    """Collect forms with their fields: [{action, method, fields, testable}]."""
+
+    def __init__(self):
+        super().__init__()
+        self.forms = []
+        self._form = None
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == 'form':
+            self._form = {
+                'action': attrs.get('action', ''),
+                'method': (attrs.get('method') or 'get').lower(),
+                'fields': {},
+                'testable': [],
+            }
+        elif self._form is not None and tag in ('input', 'textarea', 'select'):
+            name = attrs.get('name')
+            if not name:
+                return
+            self._form['fields'][name] = attrs.get('value', 'test')
+            if tag != 'input' or (attrs.get('type') or 'text').lower() not in _SKIP_TYPES:
+                self._form['testable'].append(name)
+
+    def handle_endtag(self, tag):
+        if tag == 'form' and self._form is not None:
+            if self._form['testable']:
+                self.forms.append(self._form)
+            self._form = None
 
 _REMEDIATION = (
     "Never render user input as a template. Pass user data as template "
@@ -90,10 +124,6 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             params = {k: v[0] for k, v in parse_qs(parsed.query).items()}
             base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
 
-            if not params:
-                logger.info("SSTI scan of %s - no query parameters found", url)
-                return findings
-
             try:
                 baseline = requests.get(url, timeout=timeout, verify=verify_ssl).text
             except Exception:
@@ -105,6 +135,11 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 if finding:
                     findings.append(finding)
 
+            if config.get('test_forms', True) and baseline:
+                findings.extend(self._test_forms(
+                    url, baseline, verify_ssl, timeout,
+                    int(config.get('max_forms', 5))))
+
         except Exception as exc:
             logger.error("Unexpected error during SSTI scan of %s: %s", url, exc)
 
@@ -113,14 +148,47 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             self.learn_from_failure(payload='', response=None, target_url=url)
         return findings
 
-    def _fetch(self, base_url, param, value, all_params, verify_ssl, timeout):
+    def _fetch(self, base_url, param, value, all_params, verify_ssl, timeout,
+               method='GET'):
         test_params = dict(all_params)
         test_params[param] = value
+        if method == 'POST':
+            return requests.post(base_url, data=test_params,
+                                 timeout=timeout, verify=verify_ssl)
         return requests.get(base_url, params=test_params,
                             timeout=timeout, verify=verify_ssl)
 
+    def _test_forms(self, url, page_html, verify_ssl, timeout, max_forms):
+        parser = _FormParser()
+        try:
+            parser.feed(page_html)
+        except Exception:
+            return []
+        findings = []
+        for form in parser.forms[:max_forms]:
+            target = urljoin(url, form['action']) if form['action'] else url
+            method = 'POST' if form['method'] == 'post' else 'GET'
+            try:
+                if method == 'POST':
+                    baseline = requests.post(
+                        target, data=form['fields'],
+                        timeout=timeout, verify=verify_ssl).text
+                else:
+                    baseline = requests.get(
+                        target, params=form['fields'],
+                        timeout=timeout, verify=verify_ssl).text
+            except Exception:
+                baseline = ''
+            for field in form['testable']:
+                finding = self._test_param(
+                    target, target, field, form['fields'], baseline,
+                    verify_ssl, timeout, method=method)
+                if finding:
+                    findings.append(finding)
+        return findings
+
     def _test_param(self, url, base_url, param, all_params, baseline,
-                    verify_ssl, timeout) -> Optional[VulnerabilityFinding]:
+                    verify_ssl, timeout, method='GET') -> Optional[VulnerabilityFinding]:
         seen_templates = set()
         for engine, template in _SYNTAXES:
             if template in seen_templates:
@@ -138,7 +206,8 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     break
                 try:
                     last_response = self._fetch(
-                        base_url, param, payload, all_params, verify_ssl, timeout)
+                        base_url, param, payload, all_params, verify_ssl, timeout,
+                        method=method)
                 except Exception as exc:
                     logger.debug("SSTI probe failed (param=%s): %s", param, exc)
                     evaluated = False
@@ -152,12 +221,13 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     severity='critical',
                     url=url,
                     description=(
-                        f'Server-side template injection confirmed in parameter '
-                        f'"{param}" ({engine} syntax). Arithmetic expressions '
+                        f'Server-side template injection confirmed in {method} '
+                        f'parameter "{param}" ({engine} syntax). Arithmetic expressions '
                         f'were evaluated by the template engine.'
                     ),
                     evidence=(
-                        f'Parameter: {param!r} | Engine syntax: {engine} | '
+                        f'Method: {method} | Parameter: {param!r} | '
+                        f'Engine syntax: {engine} | '
                         f'Payloads: {payloads!r} | '
                         f'Evaluated: {[a * b for a, b in _OPERANDS]}'
                     ),
@@ -175,4 +245,4 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         return None
 
     def get_default_config(self) -> Dict[str, Any]:
-        return {'verify_ssl': False, 'timeout': 10}
+        return {'verify_ssl': False, 'timeout': 10, 'test_forms': True, 'max_forms': 5}
