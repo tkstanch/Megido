@@ -142,7 +142,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             
             # Test for classic XXE
             if config.get('test_entity_expansion', True):
-                xxe_findings = self._test_classic_xxe(url, verify_ssl, timeout)
+                xxe_findings = self._test_classic_xxe(url, verify_ssl, timeout, config.get('test_pd_payloads', True))
                 findings.extend(xxe_findings)
             
             # Test for entity expansion (DoS)
@@ -204,15 +204,24 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
         return waf_status and (waf_server or waf_body)
 
-    def _test_classic_xxe(self, url: str, verify_ssl: bool, timeout: int) -> List[VulnerabilityFinding]:
+    def _test_classic_xxe(self, url: str, verify_ssl: bool, timeout: int, test_pd_payloads: bool = True) -> List[VulnerabilityFinding]:
         """Test for classic XXE vulnerabilities."""
         findings = []
+        waf_finding = None
+        deferred_finding = None
         
         try:
             # Test if endpoint accepts XML
             headers = {'Content-Type': 'application/xml'}
             
-            for payload in self.XXE_PAYLOADS:
+            payloads = list(self.XXE_PAYLOADS)
+            if test_pd_payloads:
+                try:
+                    from scanner.plugins.pd_payloads import get_pd_payloads
+                    payloads += get_pd_payloads('xxe')
+                except ImportError:
+                    pass
+            for payload in payloads:
                 try:
                     response = requests.post(
                         url,
@@ -260,12 +269,9 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                 '3. To confirm, test on a WAF-free staging environment.'
                             ),
                         )
-                        findings.append(finding)
-                        logger.info(
-                            f"XXE payload at {url} was blocked by WAF (HTTP {response.status_code}, "
-                            f"Server: {server_header}) — recorded as informational only"
-                        )
-                        return findings
+                        waf_finding = finding
+                        logger.info(f'XXE payload blocked by WAF, trying remaining payloads')
+                        continue
 
                     # Check for /etc/passwd indicators (confirmed file read)
                     if any(re.search(pattern, response_text) for pattern in self.FILE_SIGNATURES['/etc/passwd']):
@@ -325,16 +331,15 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             cwe_id='CWE-611'
                         )
                         self._attach_vpoc(finding, response, payload, 0.6, reproduction_steps="1. Send request with XXE payload\n2. Observe XML external entity injection response")
-                        findings.append(finding)
-                        return findings
+                        deferred_finding = deferred_finding or finding
+                        continue
                 
                 except Exception as e:
                     logger.debug(f"Error testing XXE payload: {e}")
         
         except Exception as e:
             logger.error(f"Error in classic XXE testing: {e}")
-        
-        return findings
+        return findings or ([deferred_finding] if deferred_finding else []) or ([waf_finding] if waf_finding else [])
     
     def _test_entity_expansion(self, url: str, verify_ssl: bool, timeout: int) -> List[VulnerabilityFinding]:
         """Test for entity expansion (Billion Laughs) attacks."""
