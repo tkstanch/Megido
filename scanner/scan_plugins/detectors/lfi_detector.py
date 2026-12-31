@@ -8,7 +8,7 @@ local files from the server through path traversal or file inclusion.
 import logging
 import re
 from typing import Dict, List, Any, Optional
-from urllib.parse import urljoin, parse_qs, urlparse
+from urllib.parse import urljoin, parse_qs, urlparse, quote, urlencode
 
 try:
     import requests
@@ -85,8 +85,8 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             'daemon:x:',
         ],
         'win.ini': [
-            '[fonts]',
-            '[extensions]',
+            r'\[fonts\]',
+            r'\[extensions\]',
             '; for 16-bit app support',
         ],
         'hosts': [
@@ -151,6 +151,13 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if config.get('test_filter_bypass', True):
                 bypass_findings = self._test_filter_bypass(url, verify_ssl, timeout)
                 findings.extend(bypass_findings)
+
+            # Test with ProjectDiscovery nuclei-templates DAST payloads
+            if config.get('test_pd_payloads', True) and not findings:
+                pd_findings = self._test_pd_payloads(
+                    url, verify_ssl, timeout,
+                    limit=config.get('pd_payload_limit', 40))
+                findings.extend(pd_findings)
             
             logger.info(f"LFI scan of {url} found {len(findings)} potential vulnerability(ies)")
             
@@ -362,6 +369,68 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         
         return findings
     
+
+    # Strong signatures only: PD payloads do not declare their target file,
+    # and weak markers (localhost, 127.0.0.1) false-positive on normal pages.
+    _PD_SIGNATURES = [
+        r'root:[x*]:0:0:',
+        r'\[fonts\]',
+        r'\[extensions\]',
+        r'; for 16-bit app support',
+        r'boot loader',
+    ]
+
+    def _test_pd_payloads(self, url, verify_ssl, timeout, limit=40):
+        """Test with nuclei-templates DAST LFI payloads (encoded variants,
+        wrappers, null byte) that the generated traversal loop does not cover."""
+        findings = []
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+        except ImportError:
+            return findings
+        payloads = get_pd_payloads('lfi')
+        if not payloads:
+            return findings
+        # Prefer payloads targeting files we can verify strongly.
+        payloads.sort(key=lambda x: 0 if ('passwd' in x or 'win.ini' in x) else 1)
+        payloads = payloads[:limit]
+
+        parsed = urlparse(url)
+        params = parse_qs(parsed.query)
+        if not params:
+            return findings
+        base = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+
+        for param_name in params:
+            for payload in payloads:
+                others = {k: v for k, v in params.items() if k != param_name}
+                qs = urlencode(others, doseq=True)
+                qs += ('&' if qs else '') + f"{param_name}={quote(payload, safe='%/._-')}"
+                try:
+                    response = requests.get(f"{base}?{qs}", timeout=timeout,
+                                            verify=verify_ssl)
+                except Exception as e:
+                    logger.debug(f"Error testing PD LFI payload: {e}")
+                    continue
+                if any(re.search(sig, response.text, re.IGNORECASE)
+                       for sig in self._PD_SIGNATURES):
+                    finding = VulnerabilityFinding(
+                        vulnerability_type='lfi',
+                        severity='high',
+                        url=url,
+                        description=f'Path traversal vulnerability detected in parameter "{param_name}" (nuclei-templates payload)',
+                        evidence=f'Successfully read file using payload: {payload}',
+                        remediation='Use whitelist validation for file paths, avoid user input in file operations, use absolute paths, and implement proper access controls.',
+                        parameter=param_name,
+                        confidence=0.9,
+                        cwe_id='CWE-22'
+                    )
+                    self._attach_vpoc(finding, response, payload, 0.9, reproduction_steps="1. Send GET request with path traversal payload\n2. Observe file content in response")
+                    findings.append(finding)
+                    logger.info(f"Found LFI via PD payload in {param_name}")
+                    return findings
+        return findings
+
     def _check_file_signatures(self, response_text: str, target_file: str) -> bool:
         """Check if response contains signatures of the target file."""
         # Get file basename for signature lookup
