@@ -28,8 +28,8 @@ Parameter coverage:
 
 import logging
 import re
-from typing import Dict, List, Any, Optional, Set
-from urllib.parse import parse_qs, urlparse, urlencode
+from typing import Dict, List, Any, Optional, Set, Tuple
+from urllib.parse import parse_qs, urlparse, urlencode, quote
 
 try:
     import requests
@@ -176,6 +176,10 @@ class OpenRedirectDetectorPlugin(BaseScanPlugin):
             timeout = config.get('timeout', 10)
 
             findings = self._test_open_redirect(url, verify_ssl, timeout)
+            if not findings and config.get('test_pd_payloads', True):
+                findings = self._test_pd_payloads(
+                    url, verify_ssl, timeout,
+                    limit=config.get('pd_payload_limit', 40))
             logger.info(f"Open Redirect scan of {url} found {len(findings)} vulnerability(ies)")
 
         except Exception as e:
@@ -261,6 +265,84 @@ class OpenRedirectDetectorPlugin(BaseScanPlugin):
         except Exception as e:
             logger.error(f"Error in open redirect testing: {e}")
 
+        return findings
+
+
+    @staticmethod
+    def _location_host(location: str) -> str:
+        """Resolve a Location value the way a browser would, return its host.
+
+        Handles backslash separators, embedded tabs/newlines, unicode dots,
+        collapsed leading slashes and scheme-without-slashes (https:oast.me).
+        Relative paths return '' so /oast.me is not mistaken for a host.
+        """
+        loc = location.strip().replace('\t', '').replace('\r', '').replace('\n', '')
+        loc = loc.replace('\\', '/')
+        for dot in ('\u3002', '\uff0e', '\uff61'):
+            loc = loc.replace(dot, '.')
+        m = re.match(r'^[a-zA-Z][a-zA-Z0-9+.-]*:/*([^/?#]+)', loc)
+        if m:
+            host = m.group(1)
+        elif loc.startswith('//'):
+            host = re.split(r'[/?#]', loc.lstrip('/'))[0]
+        else:
+            return ''
+        host = host.rsplit('@', 1)[-1].split(':')[0]
+        return host.lower().strip('.')
+
+    def _test_pd_payloads(self, url, verify_ssl, timeout, limit=40):
+        """Test nuclei-templates DAST open-redirect payloads (all target
+        oast.me). Only runs when built-in payloads found nothing, and only
+        against parameters already present in the URL to bound requests."""
+        findings = []
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+        except ImportError:
+            return findings
+        payloads = get_pd_payloads('open_redirect')[:limit]
+        if not payloads:
+            return findings
+        parsed = urlparse(url)
+        existing = parse_qs(parsed.query)
+        if not existing:
+            return findings
+        base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+        for param_name in existing:
+            if param_name in _NON_NAVIGATION_PARAMS:
+                continue
+            for payload in payloads:
+                others = {k: v[0] for k, v in existing.items() if k != param_name}
+                qs = urlencode(others)
+                qs += ('&' if qs else '') + f"{param_name}={quote(payload, safe='%/._-:@')}"
+                try:
+                    response = requests.get(f"{base_url}?{qs}", timeout=timeout,
+                                            verify=verify_ssl, allow_redirects=False)
+                except Exception as e:
+                    logger.debug(f"Error testing PD redirect payload: {e}")
+                    continue
+                if response.status_code not in (301, 302, 303, 307, 308):
+                    continue
+                location = response.headers.get('Location', '')
+                host = self._location_host(location)
+                if host == 'oast.me' or host.endswith('.oast.me'):
+                    vpoc = capture_request_response_evidence(
+                        response=response, plugin_name='open_redirect_detector',
+                        payload=payload, confidence=0.9, target_url=url,
+                        redirect_chain=[url, location],
+                        reproduction_steps=(
+                            f'1. Send a GET request to {url} with parameter '
+                            f'"{param_name}" set to {payload!r}.\n'
+                            f'2. Observe HTTP {response.status_code} with '
+                            f'Location pointing to oast.me: {location}'))
+                    findings.append(VulnerabilityFinding(
+                        vulnerability_type='open_redirect', severity='medium',
+                        url=url,
+                        description=f'Open Redirect via Location header in parameter "{param_name}" (nuclei-templates payload)',
+                        evidence=f'Payload: {payload!r} | Response status: {response.status_code} | Location: {location}',
+                        remediation=_REMEDIATION, parameter=param_name,
+                        confidence=0.9, cwe_id='CWE-601', vpoc=vpoc))
+                    logger.info(f"Found open redirect via PD payload in {param_name}")
+                    return findings
         return findings
 
     def _analyse_response(
