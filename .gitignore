@@ -36,7 +36,6 @@ private_uploads/
 *.pyc
 __pycache__/
 quarantine/
-scanner/
 Send
 SINK
 SOURCE
