@@ -83,7 +83,7 @@ pre{white-space:pre-wrap;background:#000;padding:10px;border:1px solid #333;over
 <h1>🤖 MEGIDO AI - H1: researcher</h1>
 <div class="card">
 <h3>🎯 Auto Pentest + Auto Ref ID + Auto IP</h3>
-<input id="target" value="https://www.xpi.com.br/">
+<input id="target" value="" placeholder="https://target.example/">
 <select id="company"><option value="xp">XP Inc.</option><option value="nubank">Nubank</option><option value="generic">Generic</option></select>
 <input id="proxy" placeholder="Proxy optional">
 <button onclick="runPentest()">RUN AUTO PENTEST</button>
@@ -294,9 +294,11 @@ def api_auto_pentest(request):
             data = json.loads(request.body.decode() or "{}")
         except:
             pass
-        target = data.get('target') or request.GET.get('target') or "https://www.xpi.com.br/"
+        target = data.get('target') or request.GET.get('target')
+        if not target:
+            return JsonResponse({"error": "target required"}, status=400)
         proxy = data.get('proxy') or request.GET.get('proxy')
-        company = data.get('company') or request.GET.get('company') or "xp"
+        company = data.get('company') or request.GET.get('company')
         report = run_auto_pentest(target, proxy=proxy, company=company)
         return JsonResponse(report, safe=False)
     except Exception as e:
@@ -306,9 +308,11 @@ def api_auto_pentest(request):
 
 def pentest_report_view(request):
     from .auto_pentest import run_auto_pentest
-    target = request.GET.get('target','https://www.xpi.com.br/')
+    target = request.GET.get('target')
+    if not target:
+        return HttpResponse("target required", status=400)
     proxy = request.GET.get('proxy')
-    company = request.GET.get('company','xp')
+    company = request.GET.get('company')
     report = run_auto_pentest(target, proxy=proxy, company=company)
     # Simple HTML report
     html = f"<pre>{json.dumps(report, indent=2)}</pre>"

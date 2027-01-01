@@ -7,7 +7,10 @@ if not master.exists():
     sys.exit(1)
 
 data = json.loads(master.read_text())
-target = sys.argv[1] if len(sys.argv) > 1 else "https://www.xpi.com.br/"
+if len(sys.argv) < 2:
+    print("usage: payload_injector.py <target> [vuln_type]")
+    sys.exit(2)
+target = sys.argv[1]
 vuln_filter = sys.argv[2] if len(sys.argv) > 2 else "all"
 
 vault_base = pathlib.Path("vault/02-Vulnerability")

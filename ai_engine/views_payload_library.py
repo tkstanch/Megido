@@ -38,7 +38,9 @@ def payload_library_api(request):
 
 def payload_inject_api(request):
     import subprocess, pathlib
-    target = request.GET.get("target", "https://www.xpi.com.br/")
+    target = request.GET.get("target")
+    if not target:
+        return JsonResponse({"error": "target required"}, status=400)
     vuln_type = request.GET.get("vuln", "xss")
     try:
         result = subprocess.run(
