@@ -62,13 +62,25 @@ class RoEEngine:
     def is_roe_verified(self, target: str):
         if not self.roe_file.exists(): return False
         try:
+            from urllib.parse import urlparse
+            host = (urlparse(target if "://" in target else "//"+target).hostname or "").lower()
             data = json.loads(self.roe_file.read_text())
-            return any(target in t or t in target for t in data.get("targets", []))
+            return any(host == t.lower() or host.endswith("."+t.lower().lstrip("*."))
+                       for t in data.get("targets", []))
         except: return False
 
     def is_htb_lab(self, target: str):
         # HTB = 10.129.x.x - lab, auto-approved, no ROE needed
-        return target.startswith("10.129.") or "hackthebox" in target.lower() or "htb" in target.lower()
+        from urllib.parse import urlparse
+        import ipaddress
+        host = (urlparse(target if "://" in target else "//"+target).hostname or "").lower()
+        if host == "hackthebox.com" or host.endswith(".hackthebox.com") or host.endswith(".htb"):
+            return True
+        try:
+            ip = ipaddress.ip_address(host)
+            return ip in ipaddress.ip_network("10.129.0.0/16") or ip in ipaddress.ip_network("10.10.0.0/16")
+        except ValueError:
+            return False
 
     def check_conduct(self, action: str):
         banned = ["dos", "ddos", "brute force", "financial transaction", "pii dump", "phishing", "delete data", "ransom"]

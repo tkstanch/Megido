@@ -232,7 +232,7 @@ def _api_ask_impl(request):
             if not ok:
                 return JsonResponse({"answer": f"⛔ BLOCKED by RoE: {msg}\n\nAgent refused to run. This protects your HackerOne account."})
         except Exception as e:
-            pass
+            return JsonResponse({"answer": f"⛔ BLOCKED: RoE check failed ({e})"})
         # HTB CAP auto - <HTB-IP>
         if roe.is_htb_lab(target):
             from .cap_htb import run_cap
