@@ -262,7 +262,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
         for param_name in params:
             for payload in payloads:
                 marker = f'xss{uuid.uuid4().hex[:8]}'
-                marked_payload = payload.replace('alert(1)', f'alert("{marker}")')
+                marked_payload = re.sub(r'alert(?:\(1\)|`1`)', f'alert("{marker}")', payload)
                 new_params = dict(params)
                 new_params[param_name] = [marked_payload]
                 new_query = urlencode(new_params, doseq=True)
@@ -288,7 +288,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                         }
                         finding = VulnerabilityFinding(
                             vulnerability_type='xss',
-                            severity='high',
+                            severity='high' if confidence >= 0.85 else 'medium',
                             url=test_url,
                             description=(
                                 f'Reflected XSS in GET parameter "{param_name}". '
@@ -307,7 +307,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                             parameter=param_name,
                             confidence=confidence,
                             cwe_id='CWE-79',
-                            verified=True,
+                            verified=confidence >= 0.85,
                             successful_payloads=[marked_payload],
                             http_traffic=xss_http_traffic,
                         )
@@ -349,7 +349,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
         for field_name in list(form_data.keys()):
             for payload in payloads:
                 marker = f'xss{uuid.uuid4().hex[:8]}'
-                marked_payload = payload.replace('alert(1)', f'alert("{marker}")')
+                marked_payload = re.sub(r'alert(?:\(1\)|`1`)', f'alert("{marker}")', payload)
                 test_data = dict(form_data)
                 test_data[field_name] = marked_payload
                 try:
@@ -387,7 +387,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                         }
                         finding = VulnerabilityFinding(
                             vulnerability_type='xss',
-                            severity='high',
+                            severity='high' if confidence >= 0.85 else 'medium',
                             url=target_url,
                             description=(
                                 f'{xss_type} XSS in form field "{field_name}" '
@@ -408,7 +408,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                             parameter=field_name,
                             confidence=confidence,
                             cwe_id='CWE-79',
-                            verified=True,
+                            verified=confidence >= 0.85,
                             successful_payloads=[marked_payload],
                             http_traffic=xss_http_traffic,
                         )
@@ -658,7 +658,7 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                 input_names = [i.get('name', '') for i in inputs if i.get('name')]
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='xss',
-                    severity='medium',
+                    severity='info',
                     url=target_url,
                     description=(
                         f'Form with {len(inputs)} input field(s) — potential XSS target '
@@ -719,10 +719,20 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                     context = context + ' [CSP script-src restriction present — reduced exploitability]'
             return True, context, confidence
 
+        # HTML-entity-encoded reflection check (e.g. &lt;script&gt;)
+        entity_encoded = _html_module.escape(payload)
+        if entity_encoded != payload and entity_encoded in body:
+            context = self._detect_context(entity_encoded, body)
+            # HTML-encoded reflection is likely not directly exploitable
+            return False, context + ' [HTML-entity-encoded — not exploitable]', 0.0
+
         # Marker-based reflection — high confidence
         if marker in body:
             context = self._detect_context(marker, body)
-            confidence = 0.8
+            intact = f'alert("{marker}")' in body or f"alert('{marker}')" in body
+            confidence = 0.85 if intact else 0.5
+            if not intact:
+                context += ' [marker reflected without executable syntax]'
             if response is not None:
                 csp = response.headers.get('Content-Security-Policy', '')
                 if csp and 'script-src' in csp.lower() and 'unsafe-inline' not in csp.lower():
@@ -730,12 +740,6 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
                     context = context + ' [CSP script-src restriction present — reduced exploitability]'
             return True, context, confidence
 
-        # HTML-entity-encoded reflection check (e.g. &lt;script&gt;)
-        entity_encoded = _html_module.escape(payload)
-        if entity_encoded != payload and entity_encoded in body:
-            context = self._detect_context(entity_encoded, body)
-            # HTML-encoded reflection is likely not directly exploitable
-            return True, context + ' [HTML-entity-encoded — likely not directly exploitable]', 0.3
 
         return False, '', 0.0
 
@@ -745,12 +749,13 @@ class XSSScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlugin):
         idx = body.find(marker)
         if idx == -1:
             return 'unknown'
-        snippet = body[max(0, idx - 50):idx + len(marker) + 50]
-        if re.search(r'<script[^>]*>', snippet, re.IGNORECASE):
+        prefix = body[:idx]
+        if prefix.rfind('<script') > prefix.rfind('</script'):
             return 'JavaScript'
-        if re.search(r'on\w+\s*=', snippet, re.IGNORECASE):
+        tail = prefix[-100:]
+        if re.search(r'on\w+\s*=\s*["\'][^"\']*$', tail, re.IGNORECASE):
             return 'event handler attribute'
-        if re.search(r'href\s*=|src\s*=|action\s*=', snippet, re.IGNORECASE):
+        if re.search(r'(?:href|src|action)\s*=\s*["\'][^"\']*$', tail, re.IGNORECASE):
             return 'URL attribute'
         if re.search(r'<[^>]+$', body[max(0, idx - 100):idx]):
             return 'HTML attribute'

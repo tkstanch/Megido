@@ -50,7 +50,7 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'aws_access_key': {
             'pattern': r'AKIA[0-9A-Z]{16}',
             'description': 'AWS Access Key ID',
-            'severity': 'critical',
+            'severity': 'high',
             'cwe_id': 'CWE-798'
         },
         'aws_secret_key': {
@@ -74,13 +74,13 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'azure_tenant_id': {
             'pattern': r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}',
             'description': 'Azure Tenant/Client ID',
-            'severity': 'medium',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         'gcp_api_key': {
             'pattern': r'AIza[0-9A-Za-z\\-_]{35}',
             'description': 'Google Cloud Platform API Key',
-            'severity': 'high',
+            'severity': 'low',
             'cwe_id': 'CWE-798'
         },
         'gcp_service_account': {
@@ -136,13 +136,13 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'twilio_api_key': {
             'pattern': r'SK[a-f0-9]{32}',
             'description': 'Twilio API Key',
-            'severity': 'high',
+            'severity': 'medium',
             'cwe_id': 'CWE-798'
         },
         'mailgun_api_key': {
             'pattern': r'key-[0-9a-zA-Z]{32}',
             'description': 'Mailgun API Key',
-            'severity': 'high',
+            'severity': 'medium',
             'cwe_id': 'CWE-798'
         },
         'sendgrid_api_key': {
@@ -156,7 +156,7 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'jwt_token': {
             'pattern': r'eyJ[A-Za-z0-9_-]*\.eyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]*',
             'description': 'JWT Token',
-            'severity': 'medium',
+            'severity': 'low',
             'cwe_id': 'CWE-200'
         },
         'private_key_rsa': {
@@ -168,22 +168,29 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'generic_api_key': {
             'pattern': r'api[_-]?key\s*[:=]\s*["\']([a-zA-Z0-9_-]{20,})["\']',
             'description': 'Generic API Key',
-            'severity': 'high',
+            'severity': 'medium',
             'cwe_id': 'CWE-798'
         },
         'generic_secret': {
             'pattern': r'secret\s*[:=]\s*["\']([a-zA-Z0-9_-]{20,})["\']',
             'description': 'Generic Secret',
-            'severity': 'high',
+            'severity': 'medium',
             'cwe_id': 'CWE-798'
         },
         'password_in_code': {
             'pattern': r'password\s*[:=]\s*["\']([^"\']{8,})["\']',
             'description': 'Hardcoded Password',
-            'severity': 'high',
+            'severity': 'medium',
             'cwe_id': 'CWE-798'
         },
         
+        'env_secret': {
+            'pattern': r'^[A-Z0-9_]*?(?:API[_-]?KEY|SECRET|PASSWORD|PASSWD|TOKEN|PRIVATE[_-]?KEY)[A-Z0-9_]*\s*=\s*["\']?([^\s"\']{8,})',
+            'description': 'Environment Variable Secret (.env style)',
+            'severity': 'high',
+            'cwe_id': 'CWE-798'
+        },
+
         # Database Credentials
         'postgres_connection': {
             'pattern': r'postgres://[^:]+:[^@]+@[^/]+',
@@ -208,26 +215,26 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'ssn': {
             'pattern': r'\b\d{3}-\d{2}-\d{4}\b',
             'description': 'Social Security Number (SSN)',
-            'severity': 'high',
+            'severity': 'medium',
             'cwe_id': 'CWE-359'  # Exposure of Private Personal Information
         },
         'credit_card': {
             'pattern': r'\b(?:4[0-9]{12}(?:[0-9]{3})?|5[1-5][0-9]{14}|3[47][0-9]{13}|3(?:0[0-5]|[68][0-9])[0-9]{11}|6(?:011|5[0-9]{2})[0-9]{12})\b',
             'description': 'Credit Card Number',
-            'severity': 'critical',
+            'severity': 'high',
             'cwe_id': 'CWE-359',
             'validate': 'luhn'
         },
         'email': {
             'pattern': r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}',
             'description': 'Email Address (PII)',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         'phone_us': {
             'pattern': r'\b(?:\+?1[-.]?)?\(?([0-9]{3})\)?[-.]?([0-9]{3})[-.]?([0-9]{4})\b',
             'description': 'US Phone Number',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         
@@ -235,21 +242,21 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'bitcoin_address': {
             'pattern': r'\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b',
             'description': 'Bitcoin Wallet Address',
-            'severity': 'medium',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         'ethereum_address': {
             'pattern': r'\b0x[a-fA-F0-9]{40}\b',
             'description': 'Ethereum Wallet Address',
-            'severity': 'medium',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         
         # Network & Infrastructure
         'internal_ip': {
-            'pattern': r'\b(?:10|172\.(?:1[6-9]|2[0-9]|3[01])|192\.168)\.[0-9]{1,3}\.[0-9]{1,3}\b',
+            'pattern': r'\b(?:10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|172\.(?:1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3})\b',
             'description': 'Internal IP Address',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         
@@ -257,7 +264,7 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'stack_trace': {
             'pattern': r'(?:Exception|Error|Traceback|at\s+[\w\.]+\([\w\.]+:\d+\))',
             'description': 'Stack Trace / Error Message',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-209'  # Generation of Error Message with Sensitive Information
         },
         'todo_comment': {
@@ -333,6 +340,8 @@ class SensitiveDataScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     
                     for match in matches[:max_per_pattern]:
                         matched_text = match.group(0)
+                        if pattern_name in ('generic_api_key','generic_secret','password_in_code','env_secret') and re.search(r'example|placeholder|your[_-]|xxxx|changeme|test|dummy|\$\{|process\.env', matched_text, re.I):
+                            continue
                         
                         # Validate if required
                         if pattern_info.get('validate') == 'luhn':
