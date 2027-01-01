@@ -70,7 +70,8 @@ def bypasser_dashboard(request):
     else:
         session = BypasserSession.objects.order_by('-started_at').first()
     probes = CharacterProbe.objects.filter(session=session).order_by('id') if session else []
-    return render(request, 'bypasser/home.html', {'session': session, 'probes': probes})
+    history = BypasserSession.objects.select_related('target').order_by('-started_at')[:20]
+    return render(request, 'bypasser/home.html', {'session': session, 'probes': probes, 'history': history})
 
 
 @api_view(['GET', 'POST'])
@@ -149,7 +150,54 @@ def start_character_probe(request, target_id):
         return Response({'error': 'Target not found'}, status=404)
 
 
-def perform_character_probing(session, target):
+
+def parse_custom_characters(raw):
+    """Textarea -> probe tokens. One emoji sequence per line, or paste a
+    string and every character in it is probed individually."""
+    tokens = []
+    for line in (raw or '').splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if any(ord(c) in (0x200D, 0xFE0F) or 0x1F3FB <= ord(c) <= 0x1F3FF for c in line):
+            tokens.append(line)
+        else:
+            tokens.extend(list(line))
+    seen, out = set(), []
+    for t in tokens:
+        if t not in seen:
+            seen.add(t); out.append(t)
+    return out[:200]
+
+def classify_behaviour(char, left, right, body, baseline_len, status, baseline_status, blocked, reason):
+    """Note exactly what the target did with this character."""
+    import html as _html
+    from urllib.parse import quote as _quote
+    notes = []
+    if blocked:
+        notes.append(f'BLOCKED ({reason})' if reason else 'BLOCKED')
+    if left + char + right in body:
+        notes.append('reflected raw/unencoded')
+        reflected = True
+    elif left + right in body:
+        notes.append('stripped/removed by filter')
+        reflected = False
+    elif left in body and right in body:
+        between = body.split(left, 1)[1].split(right, 1)[0]
+        forms = {_html.escape(char), f'&#{ord(char[0])};', f'&#x{ord(char[0]):x};', _quote(char)}
+        notes.append(f'encoded/transformed to {between[:40]!r}' if between in forms or between
+                     else 'removed between canaries')
+        reflected = False
+    else:
+        notes.append('not reflected')
+        reflected = False
+    if status != baseline_status:
+        notes.append(f'HTTP {baseline_status} -> {status}')
+    delta = len(body) - baseline_len
+    notes.append(f'length delta {delta:+d}')
+    return '; '.join(notes), reflected, delta
+
+def perform_character_probing(session, target, custom_characters=None, include_emojis=True, include_special=True):
     """
     Perform character probing on the target.
     
@@ -182,13 +230,24 @@ def perform_character_probing(session, target):
         session.error_message = f"Failed to get baseline: {str(e)}"
         raise
     
-    # Test each special character
-    special_chars = SpecialCharacters.get_common_special_chars()
-    
-    for char, code, name in special_chars:
+    # Build probe list: special chars + emojis + user-pasted characters
+    probe_chars = []
+    if include_special:
+        probe_chars += [(c, code, name, 'special') for c, code, name in SpecialCharacters.get_common_special_chars()]
+    if include_emojis:
+        probe_chars += [(c, code, name, 'emoji') for c, code, name in SpecialCharacters.get_emoji_chars()]
+    for c in (custom_characters or []):
+        probe_chars.append((c, ' '.join(f'U+{ord(x):04X}' for x in c), 'Custom', 'custom'))
+    seen, deduped = set(), []
+    for item in probe_chars:
+        if item[0] not in seen:
+            seen.add(item[0]); deduped.append(item)
+
+    for char, code, name, category in deduped:
         try:
             # Test the character
-            test_value = f"test{char}value"
+            left, right = "mgdL7f3", "9k2Rmgd"
+            test_value = f"{left}{char}{right}"
             
             if target.http_method == 'GET':
                 params = {target.test_parameter: test_value}
@@ -206,8 +265,9 @@ def perform_character_probing(session, target):
                 baseline_status, test_status
             )
             
-            # Check for reflection
-            reflection_found = char in test_response or test_value in test_response
+            behaviour, reflection_found, length_delta = classify_behaviour(
+                char, left, right, test_response, len(baseline_response or ''),
+                test_status, baseline_status, is_blocked, reason)
             
             # Determine status
             if is_blocked:
@@ -229,7 +289,10 @@ def perform_character_probing(session, target):
                 response_length=len(test_response),
                 blocked_by_waf=is_blocked,
                 error_message=reason if is_blocked else None,
-                reflection_found=reflection_found
+                reflection_found=reflection_found,
+                category=category,
+                behaviour=behaviour,
+                length_delta=length_delta
             )
             
             session.characters_tested += 1
@@ -247,7 +310,9 @@ def perform_character_probing(session, target):
                 character_code=code,
                 character_name=name,
                 status='error',
-                error_message=str(e)
+                error_message=str(e),
+                category=category,
+                behaviour=f'ERROR: {e}'
             )
             session.characters_tested += 1
             session.save()
@@ -285,7 +350,7 @@ def session_results(request, session_id):
                 'status': probe.status,
                 'blocked_by_waf': probe.blocked_by_waf,
                 'reflection_found': probe.reflection_found,
-                'error_message': probe.error_message,
+                'error_message': probe.error_message, 'category': probe.category, 'behaviour': probe.behaviour, 'http_status_code': probe.http_status_code, 'length_delta': probe.length_delta,
             } for probe in character_probes],
             'blocked_characters': [
                 {
@@ -1269,7 +1334,12 @@ def bypasser_analyze(request):
     )
     session = BypasserSession.objects.create(target=target, status='running')
     try:
-        perform_character_probing(session, target)
+        perform_character_probing(
+            session, target,
+            custom_characters=parse_custom_characters(request.POST.get('custom_characters', '')),
+            include_emojis=bool(request.POST.get('include_emojis')),
+            include_special=bool(request.POST.get('include_special')),
+        )
         session.status = 'completed'
         session.completed_at = timezone.now()
         session.save()

@@ -209,6 +209,11 @@ class SpecialCharacters:
         ]
     
     @staticmethod
+    def get_emoji_chars() -> List[Tuple[str, str, str]]:
+        emojis = ['😀','😂','🔥','💀','👍','❤️','🚀','⚠️','🔒','🛡️','💉','🐛','👀','🤖','💥','🧪','🔑','🚫','✅','❌','⭐','🎯','🧨','👾','🦠','📡','🔍','💻','🌐','⚡']
+        return [(e, ' '.join(f'U+{ord(c):04X}' for c in e), 'Emoji') for e in emojis]
+
+    @staticmethod
     def get_xss_chars() -> List[Tuple[str, str, str]]:
         """Characters commonly used in XSS attacks"""
         return [

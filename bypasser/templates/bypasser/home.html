@@ -20,6 +20,15 @@
 <div><label style="font-size:11px">Method</label><select name="method" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px"><option>GET</option><option>POST</option></select></div>
 <div><label style="font-size:11px">Param</label><input name="param" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px" value="q"></div>
 </div>
+<div style="margin-top:12px">
+<label style="font-size:11px;font-weight:700;color:#0f172a">💉 Custom Characters / Emojis to Probe (optional)</label>
+<textarea name="custom_characters" rows="6" placeholder="Paste characters here, e.g. &lt;&gt;&quot;&#39;|&amp; or emojis 🔥💀👀&#10;One emoji sequence per line, or paste a string and each character is tested. Max 200." style="width:100%;margin-top:4px;padding:10px;border:2px solid #6366f1;border-radius:8px;font-size:16px;line-height:1.5;color:#0f172a;background:#ffffff;box-sizing:border-box"></textarea>
+<div style="font-size:11px;color:#64748b">Each one is sent to the target and its behaviour noted in the report.</div>
+</div>
+<div style="margin-top:8px;display:flex;gap:14px;flex-wrap:wrap">
+<label style="font-size:12px;font-weight:600;color:#0f172a"><input type="checkbox" checked name="include_special"> Special chars</label>
+<label style="font-size:12px;font-weight:600;color:#0f172a"><input type="checkbox" checked name="include_emojis"> Emoji set 😀🔥💀</label>
+</div>
 <div style="margin-top:12px;display:flex;gap:6px;align-items:center"><input type="checkbox" checked name="encoding_matrix"><label style="font-size:12px;font-weight:600">Enable Encoding Matrix</label></div>
 <div style="margin-top:6px;display:flex;gap:6px;align-items:center"><input type="checkbox" checked name="scanner_auto"><label style="font-size:12px;font-weight:600">Auto-use in Scanner (recommended)</label></div>
 <button style="width:100%;background:#0f172a;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:700;cursor:pointer;margin-top:12px">Run Analysis</button>
@@ -28,6 +37,12 @@
 <div style="margin-top:14px;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:10px">
 <div style="font-size:11px;font-weight:700;color:#15803d">Scanner Integration Active</div>
 <div style="font-size:11px;color:#475569;margin-top:4px">Scanner module will call bypasser engine automatically when auto-bypass is ON. Config: scanner/bypasser_integration.py</div>
+</div>
+<div style="margin-top:14px">
+<div style="font-size:11px;font-weight:700;color:#0f172a;margin-bottom:6px">Previous targets / sessions</div>
+{% for h in history %}
+<a href="/bypasser/?session={{ h.id }}" style="display:block;font-size:11px;color:#334155;text-decoration:none;padding:6px 8px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:4px;background:{% if session and h.id == session.id %}#eef2ff{% else %}#fff{% endif %}">#{{ h.id }} {{ h.target.url|truncatechars:42 }}<br><span style="color:#64748b">{{ h.status }} · tested {{ h.characters_tested }} · blocked {{ h.characters_blocked }} · allowed {{ h.characters_allowed }}</span></a>
+{% empty %}<div style="font-size:11px;color:#64748b">None yet.</div>{% endfor %}
 </div>
 </div>
 
@@ -47,11 +62,11 @@
 <div style="padding:10px 14px;font-size:13px;color:#64748b">Fingerprint</div>
 </div>
 <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:12px">
-<tr style="color:#64748b;text-transform:uppercase"><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Char</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Status</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Method</th></tr>
+<tr style="color:#64748b;text-transform:uppercase"><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Char</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Status</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Type</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Behaviour on this target</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">HTTP</th></tr>
 {% for probe in probes %}
-<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace">{{ probe.character }} <span style="color:#94a3b8">({{ probe.character_code }})</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:{% if probe.status == 'blocked' %}#fef2f2;color:#b91c1c{% elif probe.status == 'allowed' %}#f0fdf4;color:#15803d{% else %}#fefce8;color:#a16207{% endif %};padding:2px 6px;border-radius:8px;font-size:10px">{{ probe.status|title }}</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ probe.character_name }}</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-size:16px">{{ probe.character }} <span style="color:#94a3b8">({{ probe.character_code }})</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9"><span style="background:{% if probe.status == 'blocked' %}#fef2f2;color:#b91c1c{% elif probe.status == 'allowed' %}#f0fdf4;color:#15803d{% else %}#fefce8;color:#a16207{% endif %};padding:2px 6px;border-radius:8px;font-size:10px">{{ probe.status|title }}</span></td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ probe.category }} · {{ probe.character_name }}</td><td style="padding:8px;border-bottom:1px solid #f1f5f9;color:#334155">{{ probe.behaviour|default:"—" }}</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ probe.http_status_code|default:"—" }}</td></tr>
 {% empty %}
-<tr><td colspan="3" style="padding:12px;color:#64748b">No probe results yet.</td></tr>
+<tr><td colspan="5" style="padding:12px;color:#64748b">No probe results yet.</td></tr>
 {% endfor %}
 </table>
 <div style="margin-top:16px;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-family:monospace;font-size:11px">Engine flow:<br>1. fingerprint(target) -> profile<br>2. probe blocked chars<br>3. generate variants via encoding.py<br>4. scanner calls engine if auto=ON</div>

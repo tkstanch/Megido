@@ -134,13 +134,15 @@
                     const div = document.createElement('div');
                     const lab = document.createElement('label');
                     lab.className = 'form-label';
-                    lab.textContent = label + ' payloads:';
+                    lab.textContent = label + ' payloads (one per line):';
+                    const count = document.createElement('span'); count.style.cssText='margin-left:.5rem;font-size:.8rem;opacity:.7;'; lab.appendChild(count);
                     const ta = document.createElement('textarea');
                     ta.className = 'form-input custom-payload-input';
                     ta.dataset.vulnType = key;
-                    ta.rows = 3;
-                    ta.placeholder = 'Paste one ' + label + ' payload per line';
+                    ta.rows = 8;
+                    ta.placeholder = 'Paste many ' + label + ' payloads, one per line\n<payload 1>\n<payload 2>\n<payload 3>';
                     ta.style.fontFamily = 'monospace';
+                    ta.addEventListener('input', () => { const n = ta.value.split('\n').filter(x=>x.trim()).length; count.textContent = n ? n + ' payload(s) queued' : ''; });
                     div.append(lab, ta);
                     wrap.appendChild(div);
                 });

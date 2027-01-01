@@ -65,9 +65,9 @@ class CharacterProbe(models.Model):
     ]
     
     session = models.ForeignKey(BypasserSession, on_delete=models.CASCADE, related_name='character_probes')
-    character = models.CharField(max_length=10, help_text="Character being tested")
-    character_code = models.CharField(max_length=20, help_text="Character code (e.g., U+003C)")
-    character_name = models.CharField(max_length=100, help_text="Character description")
+    character = models.CharField(max_length=32, help_text="Character being tested")
+    character_code = models.CharField(max_length=80, help_text="Character code (e.g., U+003C)")
+    character_name = models.CharField(max_length=255, help_text="Character description")
     
     # Test results
     status = models.CharField(max_length=20, choices=STATUS_CHOICES)
@@ -79,7 +79,10 @@ class CharacterProbe(models.Model):
     blocked_by_waf = models.BooleanField(default=False, help_text="Appears to be blocked by WAF")
     error_message = models.TextField(blank=True, null=True, help_text="Error message if blocked")
     reflection_found = models.BooleanField(default=False, help_text="Character reflected in response")
-    
+    category = models.CharField(max_length=20, default='special', help_text="special, emoji or custom")
+    behaviour = models.TextField(blank=True, default='', help_text="Observed behaviour of this character on this target")
+    length_delta = models.IntegerField(blank=True, null=True, help_text="Response length minus baseline length")
+
     tested_at = models.DateTimeField(auto_now_add=True)
     
     class Meta:

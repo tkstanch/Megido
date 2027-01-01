@@ -291,7 +291,7 @@ def start_scan(request, target_id):
                 if not isinstance(payloads, list):
                     continue
                 cleaned = []
-                for payload in payloads[:100]:
+                for payload in payloads[:500]:
                     payload = str(payload).strip()
                     if payload and len(payload) <= 4000 and payload not in cleaned:
                         cleaned.append(payload)

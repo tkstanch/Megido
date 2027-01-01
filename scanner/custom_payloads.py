@@ -35,7 +35,7 @@ ERROR_SIGNATURES = [
     r'java\.lang\.', r'Fatal error:', r'Traceback \(most recent call last\)',
 ]
 
-MAX_PAYLOADS_PER_FINDING = 50
+MAX_PAYLOADS_PER_FINDING = 200
 MAX_CONFIRMED_PER_FINDING = 3
 
 def _payloads_for(finding_type, custom_payloads):
