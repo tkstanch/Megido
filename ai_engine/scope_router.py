@@ -17,11 +17,11 @@ def get_scope_for_target(target):
     # 1. Try IP CIDR match - HTB / THM
     try:
         ip = ipaddress.ip_address(host)
-        for name, s in sorted(scopes.items(), key=lambda x: -max([int(c.split('/')[1]) for c in x[1].get('match', {}).get('cidrs', ['0/0'])])):
+        for name, s in sorted(scopes.items(), key=lambda x: -max([int(c.split('/')[1]) for c in (x[1].get('match', {}).get('cidrs') or ['0/0'])])):
             for cidr in s.get("match", {}).get("cidrs", []):
                 if ip in ipaddress.ip_network(cidr):
                     return s, f"{s['program']} - {s['mode']}"
-    except: pass
+    except ValueError: pass
 
     # 2. Try domain match - any program
     for name, s in scopes.items():
