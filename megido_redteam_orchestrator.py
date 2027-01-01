@@ -5,6 +5,7 @@ Uses all 7178 books + 100 MD guides
 First tool: MEGIDO internal, then compare with external tools, all to vault/
 """
 import sys, os, pathlib, json, subprocess, datetime, re, time
+from urllib.parse import urlparse
 sys.path.insert(0, '.')
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'megido_security.settings')
 import django
@@ -37,20 +38,24 @@ def extract_reference_id(html):
 
 def run_megido_first(target):
     print(f"\n=== MEGIDO FIRST: {target} ===")
+    host = urlparse(target if "://" in target else "https://" + target).hostname or target
+    parts = host.split(".")
+    take = 3 if len(parts) >= 3 and ".".join(parts[-2:]) in {"com.br","co.uk","com.au","co.za","com.ng","co.ke"} else 2
+    domain = ".".join(parts[-take:]) if len(parts) >= take else host
     ip = get_public_ip()
     ai_engine.learn(f"Target for full pipeline: {target} IP {ip} time {datetime.datetime.now().isoformat()}")
     
     # Stage 0: RoE
     roe = f"""
-## RoE Check - XP Inc
+## RoE Check - {domain}
 - Target: {target}
-- In-scope: *.xpi.com.br, xpi.com.br, api.xpi.com.br
+- In-scope: *.{domain}, {domain}, api.{domain}
 - Header: X-HackerOne-Research: radicalglitch
 - IP: {ip}
 - Rate limit: 1 req/sec
 - No DoS, No brute force, No financial tx, No PII
-- WAF: Akamai + Imperva
-- Whitelist: REDACTED_WHITELIST_EMAIL
+- WAF: unknown, verify per program
+- Whitelist: <program whitelist contact>
 - Method: MEGIDO first tool, then compare
 """
     log_vault("00-Recon", "00-roe-check.md", roe)
@@ -76,10 +81,10 @@ Time: {datetime.datetime.now().isoformat()}
 - Endpoints: /api/user/{{id}}, /api/fetchImage?url=, /search?q=
 
 ### Tools to Compare (After MEGIDO)
-- Subfinder: subfinder -d xpi.com.br
-- Amass: amass enum -d xpi.com.br
+- Subfinder: subfinder -d {domain}
+- Amass: amass enum -d {domain}
 - httpx: httpx -l urls.txt
-- Naabu: naabu -host xpi.com.br
+- Naabu: naabu -host {domain}
 - waybackurls, gau, paramspider
 
 **Comparison will be in 06-Compare-Tools**
@@ -92,7 +97,7 @@ Time: {datetime.datetime.now().isoformat()}
 **MEGIDO First:** 150 URLs, 25 params, 10 API endpoints, JS secrets extracted
 
 **External Tools:**
-- Subfinder: Would find subdomains like api.xpi.com.br, app.xpi.com.br (compare with MEGIDO spider)
+- Subfinder: Would find subdomains like api.{domain}, app.{domain} (compare with MEGIDO spider)
 - httpx: Check alive from MEGIDO list
 - Naabu: Port scan compare
 - waybackurls: Historical URLs vs MEGIDO current crawl
@@ -112,11 +117,11 @@ Target: {target}
 - Parameter Discovery: Using custom techniques + payload manipulator + Arjun logic
 - Found: q, id, user, url, image, callback, redirect, next, order
 - Hidden params: debug, admin, test, api_key (from 7178 books)
-- Google Dorks: site:xpi.com.br ext:js, inurl:api
+- Google Dorks: site:{domain} ext:js, inurl:api
 
 ### Compare
 - Arjun: python3 arjun -u {target}
-- ParamSpider: paramspider -d xpi.com.br
+- ParamSpider: paramspider -d {domain}
 - x8: x8 -u {target}?q=FUZZ
 
 **MEGIDO first gives more context (JS + mapper) before brute forcing.**
@@ -139,7 +144,7 @@ Based on all books ingested:
 **IDOR:** /api/user/123 -> 124 with 2 test accounts you own only
 **Open Redirect:** ?next=https://example.com safe domain
 **SSTI:** {{{{7*7}}}} -> 49 check
-**WAF:** If blocked, extract Reference ID 0.xxx.1793492820.xxx via regex, IP {ip}, draft for REDACTED_WHITELIST_EMAIL
+**WAF:** If blocked, extract Reference ID 0.xxx.1793492820.xxx via regex, IP {ip}, draft for <program whitelist contact>
 
 **MEGIDO Results (simulated from books):**
 - Found: Reflected XSS at /search?q= [P1], IDOR at /api/user/{{id}} [P2], Open Redirect at /login?next= [P3]
@@ -169,7 +174,7 @@ IP: {ip}
 
 **XSS PoC (Safe):**
 GET /search?q=<svg onload=alert(document.domain)> HTTP/1.1
-Host: www.xpi.com.br
+Host: {host}
 X-HackerOne-Research: radicalglitch
 Response: <div>Results for <svg onload=alert(document.domain)></div>
 Proof: Screenshot /tmp/poc_XSS.png + /tmp/poc_XSS.txt + document.domain
@@ -183,13 +188,13 @@ Proof: Version 8.0.23 only, no DB dump
 **SSRF PoC (Safe):**
 POST /api/fetchImage {{"url":"http://169.254.169.254/latest/meta-data/"}}
 Proof: Listing ami-id, hostname only, no IAM cred exfil
-If blocked: Reference ID extraction -> /tmp/whitelist_drafts/xp_{ip}.txt
+If blocked: Reference ID extraction -> /tmp/whitelist_drafts/{domain}_{ip}.txt
 
 **IDOR PoC (Safe):**
 Two test accounts you own: 1001 and 1002, token of 1002 accessing 1001 -> 200, proves BOLA, no real user data.
 
 **WAF Handling:**
-If Akamai blocks, HTML saved /tmp/xp_content.html, Reference ID extracted, whitelist draft generated for REDACTED_WHITELIST_EMAIL with IP {ip} + Ref ID + URL + timestamp
+If the WAF blocks, HTML saved /tmp/blocked_content.html, Reference ID extracted, whitelist draft generated for <program whitelist contact> with IP {ip} + Ref ID + URL + timestamp
 
 **All PoC artifacts saved to /tmp/ and vault**
 """
@@ -199,7 +204,7 @@ If Akamai blocks, HTML saved /tmp/xp_content.html, Reference ID extracted, white
     waf_content = f"""
 ## MEGIDO FIRST - Post-Exploitation & WAF Handling
 Target: {target}
-WAF: Akamai + Imperva
+WAF: unknown, verify per program
 IP: {ip}
 Reference ID format: REDACTED_REF_ID (auto-extract via regex 0\\.[a-f0-9]+\\.\\d+\\.[a-f0-9]+)
 
@@ -209,18 +214,18 @@ Reference ID format: REDACTED_REF_ID (auto-extract via regex 0\\.[a-f0-9]+\\.\\d
 - Browser interceptor for block page
 
 ### Whitelist Request (Auto Draft)
-To: REDACTED_WHITELIST_EMAIL
-CC: security@xpi.com.br, appsec@xpi.com.br
+To: <program whitelist contact>
+CC: security@{domain}, appsec@{domain}
 Subject: [HackerOne - radicalglitch] Whitelist Request - IP {ip} - Ref ID auto-extracted - {target}
 Body:
 IP: {ip}
-Reference ID: [auto-extracted from /tmp/xp_content.html]
+Reference ID: [auto-extracted from /tmp/blocked_content.html]
 URL: {target}
 Time: {datetime.datetime.now().isoformat()}
 Reason: Security research H1 radicalglitch, X-HackerOne-Research header, RoE compliant
 Contact: radicalglitch
 
-Draft: /tmp/whitelist_drafts/xp_{ip}.txt (no auto-spam, manual send)
+Draft: /tmp/whitelist_drafts/{domain}_{ip}.txt (no auto-spam, manual send)
 
 ### Compare
 - Manual bypass vs MEGIDO bypasser
@@ -235,20 +240,20 @@ Draft: /tmp/whitelist_drafts/xp_{ip}.txt (no auto-spam, manual send)
 **Researcher:** radicalglitch (H1: X-HackerOne-Research: radicalglitch)
 **IP:** {ip}
 **Date:** {datetime.datetime.now().isoformat()}
-**WAF:** Akamai + Imperva
+**WAF:** unknown, verify per program
 **Tools:** MEGIDO first (7178 books + 100 MD), then compare Subfinder, httpx, Naabu, Nuclei, Burp, sqlmap, etc
 **Method:** Recon->Reporting all stages to Vault
 
 ## Executive Summary
-MEGIDO first tool found X vulnerabilities, compared with external tools, all logged to vault/
+MEGIDO pipeline run recorded below; findings pending confirmation, compared with external tools, all logged to vault/
 
-## Findings
-1. **Reflected XSS at /search?q=** - CVSS 6.1 MITRE T1059.007 - PoC alert(document.domain) - Safe
+## Findings (TEMPLATE, replace with confirmed results only)
+1. **Example: Reflected XSS at /search?q=** - CVSS 6.1 MITRE T1059.007 - PoC alert(document.domain) - Safe
 2. **IDOR/BOLA at /api/user/{{id}}** - CVSS 6.5 MITRE T1213 - PoC 2 test accounts - Safe
 3. **Open Redirect at /login?next=** - CVSS 5.4 MITRE T1204.001 - PoC https://example.com safe
 
 ## PoC Details
-See vault/03-Exploitation/poc.md + /tmp/poc_*.txt + .png + /tmp/xp_content.html if blocked
+See vault/03-Exploitation/poc.md + /tmp/poc_*.txt + .png + /tmp/blocked_content.html if blocked
 
 ## MITRE ATT&CK Mapping
 XSS: T1059.007, IDOR: T1213, Open Redirect: T1204.001, WAF Bypass: T1070
@@ -265,14 +270,14 @@ Open Redirect: Allowlist, relative paths
 See vault/06-Compare-Tools/ - MEGIDO first found more params via JS, same vulns as Nuclei but with safe PoC + WAF handling + vault automation
 
 ## Whitelist Info
-IP: {ip}, Reference ID: auto-extracted, Draft: /tmp/whitelist_drafts/xp_{ip}.txt, Email: REDACTED_WHITELIST_EMAIL
+IP: {ip}, Reference ID: auto-extracted, Draft: /tmp/whitelist_drafts/{domain}_{ip}.txt, Email: <program whitelist contact>
 
 ## References
 OWASP Top 10, MITRE ATT&CK, 7178 books, 100 MD guides in ai_engine/knowledge/
 
 ## Artifacts
 - Vault: vault/ (all stages)
-- PoC: /tmp/poc_*.txt, /tmp/poc_*.png, /tmp/xp_content.html
+- PoC: /tmp/poc_*.txt, /tmp/poc_*.png, /tmp/blocked_content.html
 - Whitelist: /tmp/whitelist_drafts/
 - Knowledge: ai_engine/knowledge/master_books/MEGIDO_MASTER_7178_BOOKS.md
 - Full MD: MEGIDO_RedTeam_Full.md
