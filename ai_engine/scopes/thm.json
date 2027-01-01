@@ -3,9 +3,7 @@
   "platform": "THM",
   "mode": "FULL_EXPLOIT_ALLOWED",
   "match": {
-    "cidrs": [
-      "10.0.0.0/8"
-    ]
+    "cidrs": []
   },
   "allowed": [
     "nmap",
@@ -19,6 +17,6 @@
     "attack_other_users_machines"
   ],
   "rules": {
-    "note": "Only YOUR THM machine"
+    "note": "No auto CIDR: add spawned box IP via add_new_target or pasted RoE"
   }
 }
