@@ -12,9 +12,10 @@ Template Engine)
 """
 
 import logging
+import re
 from html.parser import HTMLParser
 from typing import Dict, List, Any, Optional, Tuple
-from urllib.parse import urlparse, parse_qs, urljoin
+from urllib.parse import urlparse, parse_qs, urljoin, unquote
 
 try:
     import requests
@@ -119,6 +120,8 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         try:
             verify_ssl = config.get('verify_ssl', False)
             timeout = config.get('timeout', 10)
+            # Default OFF: PD SSTI payloads execute OS commands.
+            pd_enabled = bool(config.get('test_pd_payloads', False))
 
             parsed = urlparse(url)
             params = {k: v[0] for k, v in parse_qs(parsed.query).items()}
@@ -131,14 +134,15 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
             for param in params:
                 finding = self._test_param(
-                    url, base_url, param, params, baseline, verify_ssl, timeout)
+                    url, base_url, param, params, baseline, verify_ssl, timeout,
+                    pd_enabled=pd_enabled)
                 if finding:
                     findings.append(finding)
 
             if config.get('test_forms', True) and baseline:
                 findings.extend(self._test_forms(
                     url, baseline, verify_ssl, timeout,
-                    int(config.get('max_forms', 5))))
+                    int(config.get('max_forms', 5)), pd_enabled=pd_enabled))
 
         except Exception as exc:
             logger.error("Unexpected error during SSTI scan of %s: %s", url, exc)
@@ -158,7 +162,8 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         return requests.get(base_url, params=test_params,
                             timeout=timeout, verify=verify_ssl)
 
-    def _test_forms(self, url, page_html, verify_ssl, timeout, max_forms):
+    def _test_forms(self, url, page_html, verify_ssl, timeout, max_forms,
+                    pd_enabled=False):
         parser = _FormParser()
         try:
             parser.feed(page_html)
@@ -182,13 +187,14 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             for field in form['testable']:
                 finding = self._test_param(
                     target, target, field, form['fields'], baseline,
-                    verify_ssl, timeout, method=method)
+                    verify_ssl, timeout, method=method, pd_enabled=pd_enabled)
                 if finding:
                     findings.append(finding)
         return findings
 
     def _test_param(self, url, base_url, param, all_params, baseline,
-                    verify_ssl, timeout, method='GET') -> Optional[VulnerabilityFinding]:
+                    verify_ssl, timeout, method='GET',
+                    pd_enabled=False) -> Optional[VulnerabilityFinding]:
         seen_templates = set()
         for engine, template in _SYNTAXES:
             if template in seen_templates:
@@ -241,8 +247,42 @@ class SSTIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 self._attach_vpoc(finding, last_response, payloads[0], 0.95,
                                   reproduction_steps="1. Send request with arithmetic template payload in parameter\n2. Observe evaluated result in response")
                 logger.info("Found SSTI in %s (%s)", param, engine)
+                if pd_enabled and engine.startswith('Freemarker'):
+                    self._pd_escalate(finding, base_url, param, all_params,
+                                      baseline, verify_ssl, timeout, method)
                 return finding
         return None
 
+    def _pd_escalate(self, finding, base_url, param, all_params, baseline,
+                     verify_ssl, timeout, method):
+        """Opt-in: send the PD Freemarker payload (runs `id`) and upgrade
+        the finding if command output comes back. The PD Razor payload is
+        blind (no output), so it is deliberately not sent."""
+        try:
+            from scanner.plugins.pd_payloads import get_pd_payloads
+            payloads = [unquote(x) for x in get_pd_payloads('ssti')
+                        if 'freemarker' in x.lower()]
+        except Exception as exc:
+            logger.debug("PD payloads unavailable: %s", exc)
+            return
+        for payload in payloads:
+            try:
+                resp = self._fetch(base_url, param, payload, all_params,
+                                   verify_ssl, timeout, method=method)
+            except Exception as exc:
+                logger.debug("PD SSTI probe failed (param=%s): %s", param, exc)
+                continue
+            match = re.search(r'uid=\d+\([^)]*\)[^<\s]*', resp.text)
+            if match and match.group(0) not in baseline:
+                finding.description += (
+                    ' Remote code execution confirmed via PD Freemarker '
+                    'payload (command output returned).')
+                finding.evidence += f' | PD RCE output: {match.group(0)}'
+                finding.confidence = 0.99
+                finding.successful_payloads = (
+                    list(finding.successful_payloads or []) + [payload])
+                logger.info("PD SSTI RCE confirmed in %s", param)
+                return
+
     def get_default_config(self) -> Dict[str, Any]:
-        return {'verify_ssl': False, 'timeout': 10, 'test_forms': True, 'max_forms': 5}
+        return {'verify_ssl': False, 'timeout': 10, 'test_forms': True, 'max_forms': 5, 'test_pd_payloads': False}
