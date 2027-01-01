@@ -47,7 +47,11 @@ class BypasserSession(models.Model):
     started_at = models.DateTimeField(auto_now_add=True)
     completed_at = models.DateTimeField(blank=True, null=True)
     error_message = models.TextField(blank=True, null=True)
-    
+    waf_fingerprint = models.CharField(max_length=255, blank=True, default='')
+    server_header = models.CharField(max_length=255, blank=True, default='')
+    baseline_status = models.IntegerField(blank=True, null=True)
+    baseline_length = models.IntegerField(blank=True, null=True)
+
     class Meta:
         ordering = ['-started_at']
     

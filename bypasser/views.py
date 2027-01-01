@@ -8,6 +8,7 @@ from .models import (
     EncodingAttempt, BypassResult
 )
 from .encoding import EncodingTechniques, SpecialCharacters, detect_blocking
+from .fingerprints import identify_waf, get_waf_profile
 import requests
 import os
 import time
@@ -71,7 +72,10 @@ def bypasser_dashboard(request):
         session = BypasserSession.objects.order_by('-started_at').first()
     probes = CharacterProbe.objects.filter(session=session).order_by('id') if session else []
     history = BypasserSession.objects.select_related('target').order_by('-started_at')[:20]
-    return render(request, 'bypasser/home.html', {'session': session, 'probes': probes, 'history': history})
+    attempts = EncodingAttempt.objects.filter(session=session).select_related('character_probe').order_by('character_probe_id','encoding_type') if session else []
+    waf = (session.waf_fingerprint.split(',')[0].strip() if session and session.waf_fingerprint else 'unknown')
+    return render(request, 'bypasser/home.html', {'session': session, 'probes': probes, 'history': history,
+        'attempts': attempts, 'waf_profile': get_waf_profile(waf)})
 
 
 @api_view(['GET', 'POST'])
@@ -226,6 +230,11 @@ def perform_character_probing(session, target, custom_characters=None, include_e
         
         baseline_response = baseline_req.text
         baseline_status = baseline_req.status_code
+        session.waf_fingerprint = ', '.join(identify_waf(baseline_req.headers, baseline_response[:5000]))
+        session.server_header = baseline_req.headers.get('Server','')[:255]
+        session.baseline_status = baseline_status
+        session.baseline_length = len(baseline_response)
+        session.save()
     except Exception as e:
         session.error_message = f"Failed to get baseline: {str(e)}"
         raise
@@ -373,8 +382,7 @@ def session_results(request, session_id):
         return Response({'error': 'Session not found'}, status=404)
 
 
-@api_view(['POST'])
-def test_encoding_bypass(request, session_id):
+def run_encoding_matrix(session_id):
     """
     Test encoding bypass techniques on blocked characters.
     
@@ -389,9 +397,9 @@ def test_encoding_bypass(request, session_id):
         blocked_probes = session.character_probes.filter(status='blocked')
         
         if not blocked_probes.exists():
-            return Response({
+            return {
                 'message': 'No blocked characters to test bypasses for'
-            })
+            }
         
         # Get SSL verification setting
         verify_ssl = os.environ.get('MEGIDO_VERIFY_SSL', 'False') == 'True'
@@ -408,7 +416,7 @@ def test_encoding_bypass(request, session_id):
             baseline_response = baseline_req.text
             baseline_status = baseline_req.status_code
         except Exception as e:
-            return Response({'error': f'Failed to get baseline: {str(e)}'}, status=500)
+            return {'error': f'Failed to get baseline: {str(e)}'}
         
         # Test encoding bypasses for each blocked character
         results = []
@@ -494,15 +502,21 @@ def test_encoding_bypass(request, session_id):
                 except Exception as e:
                     logger.error(f"Error testing encoding {encoding_type} for {char}: {e}")
         
-        return Response({
+        return {
             'message': 'Encoding bypass testing completed',
             'bypasses_found': session.successful_bypasses,
             'encoding_attempts': session.encoding_attempts,
             'successful_bypasses': results
-        })
+        }
         
     except BypasserSession.DoesNotExist:
-        return Response({'error': 'Session not found'}, status=404)
+        return {'error': 'Session not found'}
+
+
+@api_view(['POST'])
+def test_encoding_bypass(request, session_id):
+    result = run_encoding_matrix(session_id)
+    return Response(result, status=404 if result.get('error') == 'Session not found' else 200)
 
 
 @api_view(['GET'])
@@ -1340,6 +1354,9 @@ def bypasser_analyze(request):
             include_emojis=bool(request.POST.get('include_emojis')),
             include_special=bool(request.POST.get('include_special')),
         )
+        if request.POST.get('encoding_matrix'):
+            run_encoding_matrix(session.id)
+        session.refresh_from_db()
         session.status = 'completed'
         session.completed_at = timezone.now()
         session.save()

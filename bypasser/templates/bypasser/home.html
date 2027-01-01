@@ -57,10 +57,11 @@
 <div style="font-size:12px;color:#64748b;margin-bottom:12px">No session yet — run an analysis to see real results.</div>
 {% endif %}
 <div style="display:flex;gap:0;border-bottom:1px solid #e2e8f0">
-<div style="padding:10px 14px;font-size:13px;font-weight:600;color:#0f172a;border-bottom:2px solid #6366f1">Character Probe</div>
-<div style="padding:10px 14px;font-size:13px;color:#64748b">Encoding Matrix</div>
-<div style="padding:10px 14px;font-size:13px;color:#64748b">Fingerprint</div>
+<button type="button" class="bp-tab" data-panel="panel-probe" style="padding:10px 14px;font-size:13px;font-weight:700;color:#0f172a;background:none;border:none;border-bottom:2px solid #6366f1;cursor:pointer">Character Probe</button>
+<button type="button" class="bp-tab" data-panel="panel-encoding" style="padding:10px 14px;font-size:13px;font-weight:600;color:#64748b;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer">Encoding Matrix{% if attempts %} ({{ attempts|length }}){% endif %}</button>
+<button type="button" class="bp-tab" data-panel="panel-fingerprint" style="padding:10px 14px;font-size:13px;font-weight:600;color:#64748b;background:none;border:none;border-bottom:2px solid transparent;cursor:pointer">Fingerprint</button>
 </div>
+<div id="panel-probe" class="bp-panel">
 <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:12px">
 <tr style="color:#64748b;text-transform:uppercase"><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Char</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Status</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Type</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Behaviour on this target</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">HTTP</th></tr>
 {% for probe in probes %}
@@ -69,6 +70,40 @@
 <tr><td colspan="5" style="padding:12px;color:#64748b">No probe results yet.</td></tr>
 {% endfor %}
 </table>
+</div>
+<div id="panel-encoding" class="bp-panel" style="display:none">
+{% if attempts %}
+<div style="font-size:12px;color:#334155;margin:10px 0">Attempts: <b>{{ session.encoding_attempts }}</b> · Successful bypasses: <b style="color:#15803d">{{ session.successful_bypasses }}</b> (first 5 blocked chars)</div>
+<table style="width:100%;font-size:12px;border-collapse:collapse">
+<tr style="color:#64748b;text-transform:uppercase"><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Char</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Encoding</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Encoded payload</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">Result</th><th style="padding:8px;text-align:left;border-bottom:1px solid #e2e8f0">HTTP</th></tr>
+{% for a in attempts %}
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-size:15px">{{ a.character_probe.character }}</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ a.encoding_type }}</td><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-family:monospace;word-break:break-all">{{ a.encoded_payload }}</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{% if a.success %}<span style="background:#f0fdf4;color:#15803d;padding:2px 6px;border-radius:8px;font-size:10px;font-weight:700">BYPASSED{% if a.bypass_confirmed %} + reflected{% endif %}</span>{% else %}<span style="background:#fef2f2;color:#b91c1c;padding:2px 6px;border-radius:8px;font-size:10px">blocked</span>{% endif %}</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ a.http_status_code|default:"—" }}</td></tr>
+{% endfor %}
+</table>
+{% else %}
+<div style="font-size:12px;color:#64748b;padding:14px 0">No encoding attempts for this session yet. Tick <b>Enable Encoding Matrix</b> and run an analysis: blocked characters get tested against every encoding in encoding.py. If nothing was blocked, there is nothing to bypass.</div>
+{% endif %}
+</div>
+<div id="panel-fingerprint" class="bp-panel" style="display:none">
+{% if session %}
+<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:10px">
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-weight:700;width:180px">Target</td><td style="padding:8px;border-bottom:1px solid #f1f5f9;word-break:break-all">{{ session.target.url }}</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-weight:700">WAF fingerprint</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ session.waf_fingerprint|default:"not captured (run a new analysis)" }}</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-weight:700">Server header</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ session.server_header|default:"—" }}</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-weight:700">Baseline</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">HTTP {{ session.baseline_status|default:"—" }} · {{ session.baseline_length|default:"—" }} bytes</td></tr>
+<tr><td style="padding:8px;border-bottom:1px solid #f1f5f9;font-weight:700">Profile note</td><td style="padding:8px;border-bottom:1px solid #f1f5f9">{{ waf_profile.note }} · suggested rate {{ waf_profile.rate_limit }}/s</td></tr>
+<tr><td style="padding:8px;font-weight:700">Probe summary</td><td style="padding:8px">tested {{ session.characters_tested }} · blocked {{ session.characters_blocked }} · allowed {{ session.characters_allowed }} · encoding attempts {{ session.encoding_attempts }} · bypasses {{ session.successful_bypasses }}</td></tr>
+</table>
+{% else %}<div style="font-size:12px;color:#64748b;padding:14px 0">No session yet.</div>{% endif %}
+</div>
+<script>
+document.querySelectorAll('.bp-tab').forEach(function(t){t.addEventListener('click',function(){
+  document.querySelectorAll('.bp-panel').forEach(function(p){p.style.display='none'});
+  document.getElementById(t.dataset.panel).style.display='block';
+  document.querySelectorAll('.bp-tab').forEach(function(x){x.style.color='#64748b';x.style.borderBottom='2px solid transparent'});
+  t.style.color='#0f172a';t.style.borderBottom='2px solid #6366f1';
+});});
+</script>
 <div style="margin-top:16px;background:#0f172a;color:#e2e8f0;padding:12px;border-radius:8px;font-family:monospace;font-size:11px">Engine flow:<br>1. fingerprint(target) -> profile<br>2. probe blocked chars<br>3. generate variants via encoding.py<br>4. scanner calls engine if auto=ON</div>
 </div>
 
