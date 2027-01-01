@@ -13,15 +13,19 @@ def api_whitelist(request):
             except:
                 data = {}
         data.update(request.GET.dict())
+        if not data.get('company'):
+            return JsonResponse({"error":"need company"}, status=400)
         email = generate_whitelist_email(
-            company=data.get('company','xp'),
+            company=data.get('company'),
             h1_user=data.get('h1_user') or os.getenv('H1_USER','radicalglitch'),
             ip=data.get('ip') or request.META.get('REMOTE_ADDR','REDACTED'),
             reference_id=data.get('reference_id','REDACTED_REF_ID'),
             target=data.get('target'),
             custom_email=data.get('custom_email')
         )
-        return JsonResponse({"email": email, "company": data.get('company','xp')})
+        return JsonResponse({"email": email, "company": data.get('company')})
+    except ValueError as e:
+        return JsonResponse({"error": str(e)}, status=400)
     except Exception as e:
         traceback.print_exc()
         return JsonResponse({"error": str(e), "trace": traceback.format_exc()}, status=500)

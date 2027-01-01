@@ -7,9 +7,7 @@ def load_companies():
             return json.loads(p.read_text())
         except:
             pass
-    return {
-        "xp": {"name":"XP Inc.","email":"REDACTED_WHITELIST_EMAIL","cc":"security@xpi.com.br","waf":"Akamai Ghost","default_target":"https://www.xpi.com.br/"}
-    }
+    return {}
 
 def save_company(company_id, config):
     p = pathlib.Path(__file__).parent / "knowledge" / "companies.json"
@@ -19,9 +17,11 @@ def save_company(company_id, config):
     p.write_text(json.dumps(companies, indent=2))
     return companies
 
-def generate_whitelist_email(company="xp", h1_user="radicalglitch", ip="REDACTED", reference_id="REDACTED_REF_ID", target=None, custom_email=None):
+def generate_whitelist_email(company=None, h1_user="radicalglitch", ip="REDACTED", reference_id="REDACTED_REF_ID", target=None, custom_email=None):
     companies = load_companies()
-    cfg = companies.get(company, companies["xp"])
+    if not company or company not in companies:
+        raise ValueError(f"unknown company {company!r}; known: {sorted(companies)}")
+    cfg = dict(companies[company])
     if target: cfg["default_target"] = target
     if custom_email: cfg["email"] = custom_email
     body = f"""To: {cfg['email']}
