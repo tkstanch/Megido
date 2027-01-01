@@ -310,8 +310,7 @@ All logs in vault/
         print(f" - {f}")
 
 if __name__ == "__main__":
-    target = sys.argv[1] if len(sys.argv) > 1 else "https://www.xpi.com.br/"
-    run_megido_first(target)
+    if len(sys.argv) < 2:
+        sys.exit(f"Usage: {sys.argv[0]} <target-url>")
+    run_megido_first(sys.argv[1])
 
-    data = json.loads(master.read_text())
-    return data.get(vuln_type, [])
