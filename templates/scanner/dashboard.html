@@ -107,6 +107,45 @@
                 </label>
                 <input type="text" id="scan-name" class="form-input glass-refract focus:border-living" placeholder="My Security Scan">
             </div>
+
+            <details open class="form-group" style="border:2px solid #8b5cf6;border-radius:.5rem;padding:1rem;background:rgba(139,92,246,.05);position:relative;z-index:5;pointer-events:auto;">
+                <summary style="cursor:pointer;color:#6d28d9;font-weight:700;">
+                    💉 Custom Payloads (optional, paste before scanning)
+                </summary>
+                <p class="text-sm mt-2">
+                    One payload per line. After the scanner finds a weakness, payloads are
+                    injected into that exact parameter. XSS payloads only go to XSS findings,
+                    SQLi payloads only to SQLi findings, and so on. Only test targets you are
+                    authorized to test.
+                </p>
+                <div id="custom-payload-fields" style="display:grid;gap:.75rem;margin-top:1rem;"></div>
+            </details>
+            <script>
+            (function () {
+                const types = [
+                    ['xss','XSS'], ['sqli','SQL Injection'], ['lfi','LFI / Path Traversal'],
+                    ['rce','RCE / Command Injection'], ['ssrf','SSRF'], ['ssti','SSTI'],
+                    ['xxe','XXE'], ['open_redirect','Open Redirect'],
+                    ['crlf_injection','CRLF Injection'], ['idor','IDOR'],
+                    ['generic','Generic (try on every finding with a parameter)']
+                ];
+                const wrap = document.getElementById('custom-payload-fields');
+                types.forEach(([key, label]) => {
+                    const div = document.createElement('div');
+                    const lab = document.createElement('label');
+                    lab.className = 'form-label';
+                    lab.textContent = label + ' payloads:';
+                    const ta = document.createElement('textarea');
+                    ta.className = 'form-input custom-payload-input';
+                    ta.dataset.vulnType = key;
+                    ta.rows = 3;
+                    ta.placeholder = 'Paste one ' + label + ' payload per line';
+                    ta.style.fontFamily = 'monospace';
+                    div.append(lab, ta);
+                    wrap.appendChild(div);
+                });
+            })();
+            </script>
             <div class="form-group" style="border: 2px solid #f59e0b; border-radius: 0.5rem; padding: 1rem; background: rgba(245, 158, 11, 0.05); position: relative; z-index: 1;">
                 <label class="form-label flex items-center gap-2 cursor-pointer" for="enable-dos-testing">
                     <input type="checkbox" id="enable-dos-testing" style="width:1rem;height:1rem;accent-color:#f59e0b;position:relative;z-index:1;">
@@ -600,6 +639,11 @@ async function startScan() {
         // Start scan with authentication
         const enableDosTesting = document.getElementById('enable-dos-testing')?.checked ?? false;
         const enableSqliTesting = document.getElementById('enable-sqli-testing')?.checked ?? false;
+        const customPayloads = {};
+        document.querySelectorAll('.custom-payload-input').forEach(el => {
+            const lines = el.value.split('\n').map(x => x.trim()).filter(Boolean);
+            if (lines.length) customPayloads[el.dataset.vulnType] = lines;
+        });
         const scanResponse = await fetch(`/scanner/api/targets/${target.id}/scan/`, {
             method: 'POST',
             headers: {
@@ -607,7 +651,7 @@ async function startScan() {
                 'X-CSRFToken': csrfToken
             },
             credentials: 'same-origin',
-            body: JSON.stringify({ enable_dos_testing: enableDosTesting, enable_sqli_testing: enableSqliTesting })
+            body: JSON.stringify({ enable_dos_testing: enableDosTesting, enable_sqli_testing: enableSqliTesting, custom_payloads: customPayloads })
         });
         
         // Check response status before parsing JSON

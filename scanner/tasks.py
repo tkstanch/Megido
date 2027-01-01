@@ -337,6 +337,26 @@ def async_scan_task(self, scan_id: int) -> Dict[str, Any]:
                         },
                     )
 
+        # Inject user-supplied payloads into the specific weaknesses found.
+        # E.g. an XSS finding on ?q= receives only the pasted XSS payloads.
+        if getattr(scan, 'custom_payloads', None):
+            try:
+                from scanner.custom_payloads import run_custom_payload_confirmation
+                custom_findings = run_custom_payload_confirmation(
+                    scan, all_findings, config
+                )
+                if custom_findings:
+                    all_findings.extend(custom_findings)
+                    logger.info(
+                        "Scan %d: %d custom payload(s) confirmed a weakness",
+                        scan_id, len(custom_findings),
+                    )
+            except Exception as cp_exc:
+                logger.error(
+                    "Custom payload confirmation failed for scan %d: %s",
+                    scan_id, cp_exc,
+                )
+
         # Persist findings to the database
         try:
             engine.save_findings_to_db(scan, all_findings)

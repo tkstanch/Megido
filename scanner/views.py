@@ -280,6 +280,24 @@ def start_scan(request, target_id):
         # Read optional SQL Injection testing opt-in flag from request body
         enable_sqli_testing = bool(request.data.get('enable_sqli_testing', False))
 
+        # Custom payloads pasted before the scan, grouped by vulnerability type:
+        # {"xss": ["<svg ...>"], "sqli": ["' OR ..."]}
+        raw_payloads = request.data.get('custom_payloads') or {}
+        custom_payloads = {}
+        if isinstance(raw_payloads, dict):
+            for vuln_type, payloads in list(raw_payloads.items())[:30]:
+                if isinstance(payloads, str):
+                    payloads = payloads.splitlines()
+                if not isinstance(payloads, list):
+                    continue
+                cleaned = []
+                for payload in payloads[:100]:
+                    payload = str(payload).strip()
+                    if payload and len(payload) <= 4000 and payload not in cleaned:
+                        cleaned.append(payload)
+                if cleaned:
+                    custom_payloads[str(vuln_type).strip().lower()[:50]] = cleaned
+
         # --- Scope validation ---
         scope_id = request.data.get('scope_id') if 'scope_id' in request.data else request.data.get('program_scope_id')
         program_scope = None
@@ -311,6 +329,7 @@ def start_scan(request, target_id):
             status='pending',
             enable_dos_testing=enable_dos_testing,
             enable_sqli_testing=enable_sqli_testing,
+            custom_payloads=custom_payloads,
             program_scope=program_scope,
             warnings=scope_warnings,
         )
