@@ -60,11 +60,11 @@ def _severity_for_path(path: str) -> str:
     lower = path.lower()
     for kw in _ADMIN_KEYWORDS:
         if kw in lower:
-            return 'critical'
+            return 'high'
     for kw in _SENSITIVE_KEYWORDS:
         if kw in lower:
-            return 'high'
-    return 'medium'
+            return 'medium'
+    return 'low'
 
 
 def _build_remediation(technique: str, bypass_url: str) -> str:
@@ -641,6 +641,10 @@ class ForbiddenBypassDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         parsed = urllib.parse.urlparse(url)
         path = parsed.path or '/'
         severity = _severity_for_path(path)
+        _b = (body_preview or '').lower()
+        if status_code in (301, 302, 307) or any(m in _b for m in
+                ('login', 'sign in', 'access denied', 'forbidden', 'not found')):
+            severity = 'low'  # redirect/login page is not content access
 
         evidence = (
             f"Bypass technique: {technique}\n"

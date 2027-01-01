@@ -11,6 +11,7 @@ This plugin detects Remote Code Execution vulnerabilities including:
 import logging
 import re
 import time
+import uuid
 from typing import Dict, List, Any, Optional
 from urllib.parse import urljoin, parse_qs, urlparse, quote, urlencode
 
@@ -192,115 +193,93 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         return findings
     
     def _test_command_injection(self, url: str, verify_ssl: bool, timeout: int) -> List[VulnerabilityFinding]:
-        """Test for command injection vulnerabilities."""
+        """Marker-confirmed output phase, then control-confirmed timing phase."""
         findings = []
-        
         try:
-            # Get baseline response
-            response = requests.get(url, timeout=timeout, verify=verify_ssl)
-            baseline_time = response.elapsed.total_seconds()
-            
-            # Parse URL to find parameters
             parsed = urlparse(url)
             params = parse_qs(parsed.query)
-            
             if not params:
-                # No parameters to test
                 return findings
-            
-            # Test time-based command injection
-            for param_name in params.keys():
-                for payload in self.TIME_BASED_PAYLOADS:
-                    test_params = params.copy()
-                    test_params[param_name] = [payload]
-                    
+            base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+            baseline = requests.get(url, timeout=timeout, verify=verify_ssl)
+            baseline_text = baseline.text
+            baseline_time = baseline.elapsed.total_seconds()
+            id_sig = re.compile(r'uid=\d+\([^)]+\)\s+gid=\d+\(')
+
+            def send(param, value, tmo=None):
+                tp = params.copy(); tp[param] = [value]
+                start = time.time()
+                r = requests.get(base_url, params=tp, timeout=tmo or timeout, verify=verify_ssl)
+                return r, time.time() - start
+
+            confirmed = set()
+            # Output phase: unique echo marker + strong id signature
+            for param_name in params:
+                marker = 'mgd' + uuid.uuid4().hex[:12]
+                probes = [f'; echo {marker}', f'| echo {marker}',
+                          f'&& echo {marker}', f'$(echo {marker})',
+                          f'`echo {marker}`',
+                          '; id', '| id', '&& id', '$(id)']
+                for payload in probes:
                     try:
-                        start_time = time.time()
-                        test_response = requests.get(
-                            f"{parsed.scheme}://{parsed.netloc}{parsed.path}",
-                            params=test_params,
-                            timeout=timeout + 10,
-                            verify=verify_ssl
-                        )
-                        response_time = time.time() - start_time
-                        
-                        # Check if response was delayed (indicating command executed)
-                        # Using TIMING_THRESHOLD_SECONDS to allow for network latency
-                        if response_time > baseline_time + self.TIMING_THRESHOLD_SECONDS:
-                            finding = VulnerabilityFinding(
-                                vulnerability_type='rce',
-                                severity='critical',
-                                url=url,
-                                description=f'Time-based command injection detected in parameter "{param_name}"',
-                                evidence=f'Payload: {payload}, Response time: {response_time:.2f}s (baseline: {baseline_time:.2f}s)',
-                                remediation='Never execute user input as system commands. Use safe APIs, input validation, and whitelist allowed operations.',
-                                parameter=param_name,
-                                confidence=0.85,
-                                cwe_id='CWE-78'  # OS Command Injection
-                            )
-                            self._attach_vpoc(finding, test_response, payload, 0.85, reproduction_steps="1. Send request with command injection payload\n2. Observe command output in response")
-                            findings.append(finding)
-                            logger.info(f"Found time-based command injection in {param_name}")
-                            break  # Found vulnerability, move to next parameter
-                    except requests.Timeout:
-                        # Timeout might indicate successful injection
+                        resp, _ = send(param_name, payload)
+                    except Exception as e:
+                        logger.debug(f"RCE output probe failed: {e}")
+                        continue
+                    text = resp.text
+                    echo_hit = (marker in text and marker not in baseline_text
+                                and f'echo {marker}' not in text)
+                    id_hit = bool(id_sig.search(text)) and not id_sig.search(baseline_text)
+                    if echo_hit or id_hit:
                         finding = VulnerabilityFinding(
-                            vulnerability_type='rce',
-                            severity='critical',
-                            url=url,
-                            description=f'Possible command injection (timeout) in parameter "{param_name}"',
-                            evidence=f'Payload: {payload}, Request timed out',
+                            vulnerability_type='rce', severity='critical', url=url,
+                            description=f'Command injection confirmed in parameter "{param_name}"',
+                            evidence=f'Payload: {payload!r} | Marker/signature in response, absent in baseline, payload not reflected',
                             remediation='Never execute user input as system commands. Use safe APIs, input validation, and whitelist allowed operations.',
-                            parameter=param_name,
-                            confidence=0.7,
-                            cwe_id='CWE-78'
-                        )
+                            parameter=param_name, confidence=0.95, cwe_id='CWE-78',
+                            verified=True, successful_payloads=[payload])
+                        self._attach_vpoc(finding, resp, payload, 0.95, reproduction_steps="1. Send request with command injection payload\n2. Observe marker/command output in response")
                         findings.append(finding)
+                        confirmed.add(param_name)
+                        logger.info(f"Found command injection in {param_name}")
                         break
-                    except Exception as e:
-                        logger.debug(f"Error testing command injection: {e}")
-            
-            # Test output-based command injection
-            for param_name in params.keys():
-                for payload in self.OUTPUT_BASED_PAYLOADS[:3]:  # Test a few
-                    test_params = params.copy()
-                    test_params[param_name] = [payload]
-                    
+
+            # Timing phase: delay must repeat, benign control must stay fast
+            for param_name in params:
+                if param_name in confirmed:
+                    continue
+                for payload in self.TIME_BASED_PAYLOADS:
                     try:
-                        test_response = requests.get(
-                            f"{parsed.scheme}://{parsed.netloc}{parsed.path}",
-                            params=test_params,
-                            timeout=timeout,
-                            verify=verify_ssl
-                        )
-                        
-                        # Check for command output in response
-                        response_text = test_response.text.lower()
-                        if ('root:' in response_text or 'uid=' in response_text or 
-                            'rce_test_string' in response_text):
-                            finding = VulnerabilityFinding(
-                                vulnerability_type='rce',
-                                severity='critical',
-                                url=url,
-                                description=f'Output-based command injection detected in parameter "{param_name}"',
-                                evidence=f'Payload: {payload}, Command output detected in response',
-                                remediation='Never execute user input as system commands. Use safe APIs, input validation, and whitelist allowed operations.',
-                                parameter=param_name,
-                                confidence=0.9,
-                                cwe_id='CWE-78'
-                            )
-                            self._attach_vpoc(finding, test_response, payload, 0.9, reproduction_steps="1. Send request with command injection payload\n2. Observe command output in response")
-                            findings.append(finding)
-                            logger.info(f"Found output-based command injection in {param_name}")
+                        resp, elapsed = send(param_name, payload, timeout + 10)
+                        if elapsed <= baseline_time + self.TIMING_THRESHOLD_SECONDS:
+                            continue
+                        _, control_time = send(param_name, 'mgdcontrol', timeout + 10)
+                        if control_time > baseline_time + 2.0:
+                            logger.debug("Timing control also slow, discarding")
                             break
+                        resp2, elapsed2 = send(param_name, payload, timeout + 10)
+                        if elapsed2 <= baseline_time + self.TIMING_THRESHOLD_SECONDS:
+                            continue
+                    except requests.Timeout:
+                        logger.debug("RCE timing probe timed out, not evidence")
+                        continue
                     except Exception as e:
-                        logger.debug(f"Error testing output-based injection: {e}")
-        
+                        logger.debug(f"RCE timing probe failed: {e}")
+                        continue
+                    finding = VulnerabilityFinding(
+                        vulnerability_type='rce', severity='critical', url=url,
+                        description=f'Time-based command injection confirmed in parameter "{param_name}"',
+                        evidence=f'Payload: {payload} | Delays: {elapsed:.2f}s, {elapsed2:.2f}s | Baseline: {baseline_time:.2f}s | Control: {control_time:.2f}s',
+                        remediation='Never execute user input as system commands. Use safe APIs, input validation, and whitelist allowed operations.',
+                        parameter=param_name, confidence=0.9, cwe_id='CWE-78',
+                        verified=True, successful_payloads=[payload])
+                    self._attach_vpoc(finding, resp2, payload, 0.9, reproduction_steps="1. Send request with sleep payload\n2. Observe repeatable delay vs benign control")
+                    findings.append(finding)
+                    logger.info(f"Found time-based command injection in {param_name}")
+                    break
         except Exception as e:
             logger.error(f"Error in command injection testing: {e}")
-        
         return findings
-    
 
     # Strong output signatures for PD payloads, keyed by what they execute.
     _PD_SIGNATURES = [
@@ -394,11 +373,11 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 # Same for ${7*7} / #{7*7} families - we require BOTH math + string-repeat
                 pairs = [
                     ("{{7*7}}", "49", "{{7*'7'}}", "7777777"),
-                    ("${7*7}", "49", "{{7*'7'}}", "7777777"),
-                    ("#{7*7}", "49", "{{7*'7'}}", "7777777"),
-                    ("{7*7}", "49", "{{7*'7'}}", "7777777"),
-                    ("[[7*7]]", "49", "{{7*'7'}}", "7777777"),
-                    ("[(7*7)]", "49", "{{7*'7'}}", "7777777"),
+                    ("${7*7}", "49", "${8*8}", "64"),
+                    ("#{7*7}", "49", "#{8*8}", "64"),
+                    ("{7*7}", "49", "{8*8}", "64"),
+                    ("[[7*7]]", "49", "[[8*8]]", "64"),
+                    ("[(7*7)]", "49", "[(8*8)]", "64"),
                 ]
                 for payload, expected, confirm_payload, confirm_expected in pairs:
                     try:
@@ -420,7 +399,7 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             evidence=f'Payload: {payload} -> {expected} AND {confirm_payload} -> {confirm_expected}, both absent in baseline, payload not echoed',
                             remediation='Use sandboxed template engines, disable dangerous functions, and validate all user input before template processing.',
                             parameter=param_name,
-                            confidence=0.95,
+                            confidence=0.95, verified=True,
                             cwe_id='CWE-94'
                         )
                         self._attach_vpoc(finding, r1, payload, 0.95, reproduction_steps="1. Send request with template injection payload\n2. Observe template expression evaluated in response")
@@ -477,56 +456,53 @@ class RCEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         return findings
     
     def _test_el_injection(self, url: str, verify_ssl: bool, timeout: int) -> List[VulnerabilityFinding]:
-        """Test for Expression Language injection."""
+        """EL injection: two arithmetic probes, baseline-subtracted,
+        payload not echoed. (Old check matched '\\b49\\b' or the word
+        applicationScope, which the payload itself contains.)"""
         findings = []
-        
         try:
             parsed = urlparse(url)
             params = parse_qs(parsed.query)
-            
             if not params:
                 return findings
-            
-            for param_name in params.keys():
-                for payload in self.EL_INJECTION_PAYLOADS:
-                    test_params = params.copy()
-                    test_params[param_name] = [payload]
-                    
+            base_url = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+            try:
+                baseline = requests.get(base_url, params=params,
+                                        timeout=timeout, verify=verify_ssl).text
+            except Exception:
+                baseline = ''
+            pairs = [("${7*7}", "49", "${8*8}", "64"),
+                     ("#{7*7}", "49", "#{8*8}", "64")]
+            for param_name in params:
+                for payload, expected, cpayload, cexpected in pairs:
                     try:
-                        test_response = requests.get(
-                            f"{parsed.scheme}://{parsed.netloc}{parsed.path}",
-                            params=test_params,
-                            timeout=timeout,
-                            verify=verify_ssl
-                        )
-                        
-                        # Check for EL evaluation (49 from 7*7)
-                        # Use regex to avoid false positives from status codes, etc.
-                        if (re.search(r'\b49\b', test_response.text) or 
-                            'applicationScope' in test_response.text):
-                            finding = VulnerabilityFinding(
-                                vulnerability_type='rce',
-                                severity='high',
-                                url=url,
-                                description=f'Expression Language injection detected in parameter "{param_name}"',
-                                evidence=f'Payload: {payload}, Expression evaluated in response',
-                                remediation='Sanitize all user input before EL evaluation, use safe EL resolvers, and avoid evaluating user-controlled expressions.',
-                                parameter=param_name,
-                                confidence=0.8,
-                                cwe_id='CWE-94'
-                            )
-                            self._attach_vpoc(finding, test_response, payload, 0.8, reproduction_steps="1. Send request with template injection payload\n2. Observe template expression evaluated in response")
-                            findings.append(finding)
-                            logger.info(f"Found EL injection in {param_name}")
-                            break
+                        tp = params.copy(); tp[param_name] = [payload]
+                        r1 = requests.get(base_url, params=tp, timeout=timeout,
+                                          verify=verify_ssl)
+                        if not self._is_ssti_confirmed(baseline, r1.text, payload, expected):
+                            continue
+                        tp2 = params.copy(); tp2[param_name] = [cpayload]
+                        r2 = requests.get(base_url, params=tp2, timeout=timeout,
+                                          verify=verify_ssl)
+                        if not self._is_ssti_confirmed(baseline, r2.text, cpayload, cexpected):
+                            continue
                     except Exception as e:
                         logger.debug(f"Error testing EL injection: {e}")
-        
+                        continue
+                    finding = VulnerabilityFinding(
+                        vulnerability_type='rce', severity='high', url=url,
+                        description=f'Expression Language injection confirmed in parameter "{param_name}"',
+                        evidence=f'{payload} -> {expected} AND {cpayload} -> {cexpected}, absent in baseline, payload not echoed',
+                        remediation='Sanitize all user input before EL evaluation, use safe EL resolvers, and avoid evaluating user-controlled expressions.',
+                        parameter=param_name, confidence=0.9, verified=True,
+                        cwe_id='CWE-94', successful_payloads=[payload, cpayload])
+                    self._attach_vpoc(finding, r1, payload, 0.9, reproduction_steps="1. Send EL arithmetic payloads\n2. Observe both expressions evaluated")
+                    findings.append(finding)
+                    break
         except Exception as e:
             logger.error(f"Error in EL injection testing: {e}")
-        
         return findings
-    
+
     def get_default_config(self) -> Dict[str, Any]:
         """Return default configuration for RCE scanning."""
         return {

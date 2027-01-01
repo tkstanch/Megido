@@ -92,6 +92,12 @@ class AdvancedSQLiScannerPlugin(VPoCDetectorMixin, StealthScanMixin, BaseScanPlu
         Returns:
             List of vulnerability findings
         """
+        # Deprecated: superseded by sqli_scanner (error/boolean/time/UNION
+        # with baseline + confirmation). This plugin matched bare substrings
+        # like 'mysql'/'oracle' with no baseline, producing critical FPs on
+        # any page mentioning a database. Kept registered for compatibility.
+        logger.info("advanced_sqli_scanner deprecated, use sqli_scanner")
+        return []
         if not HAS_REQUESTS or not HAS_BS4:
             logger.warning("Required dependencies not available")
             return []

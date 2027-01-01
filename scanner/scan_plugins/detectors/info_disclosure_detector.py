@@ -30,14 +30,14 @@ class InfoDisclosureDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'api_key': r'(api[_-]?key|apikey)["\s:=]+([a-zA-Z0-9_-]{20,})',
         'aws_key': r'AKIA[0-9A-Z]{16}',
         'private_key': r'-----BEGIN (RSA |)PRIVATE KEY-----',
-        'password': r'(password|passwd|pwd)["\s:=]+[^\s]{6,}',
+        'password': r'(password|passwd|pwd)["\']?\s*[:=]\s*["\']([^"\'\s]{6,})["\']',
         'database': r'(mysql://|postgres://|mongodb://)[^\s]+',
         'jwt': r'eyJ[a-zA-Z0-9_-]+\.eyJ[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+',
         'credit_card': r'\b\d{4}[\s-]?\d{4}[\s-]?\d{4}[\s-]?\d{4}\b',
         'ssn': r'\b\d{3}-\d{2}-\d{4}\b',
         'email': r'[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}',
         'ip_address': r'\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b',
-        'stack_trace': r'(Exception|Error|Traceback|at\s+[\w\.]+\([\w\.]+:\d+\))',
+        'stack_trace': r'(Traceback \(most recent call last\)|at\s+[\w\.]+\([\w\.]+:\d+\)|File "[^"]+", line \d+)',
     }
     
     @property
@@ -95,6 +95,16 @@ class InfoDisclosureDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             
             for pattern_name, pattern in self.PATTERNS.items():
                 matches = re.findall(pattern, content, re.IGNORECASE)
+                if pattern_name == 'credit_card':
+                    def _luhn(m):
+                        d = [int(c) for c in re.sub(r'\D', '', str(m))]
+                        return len(d) == 16 and sum(
+                            x if i % 2 == len(d) % 2 else (2*x - 9 if 2*x > 9 else 2*x)
+                            for i, x in enumerate(d)) % 10 == 0
+                    matches = [m for m in matches if _luhn(m)]
+                if pattern_name == 'password':
+                    matches = [m for m in matches if str(m).lower() not in
+                               ('password','changeme','********','your-password')]
                 if matches:
                     matched_patterns[pattern_name] = matches
             
@@ -106,7 +116,7 @@ class InfoDisclosureDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 # Extract sample matches for evidence (limit to first 3)
                 sample_matches = matches[:3]
                 evidence_details = f'Found {len(matches)} instance(s) of {pattern_name}. '
-                evidence_details += f'Samples: {", ".join(str(m)[:50] for m in sample_matches)}'
+                evidence_details += 'Samples (redacted): ' + ', '.join(str(m)[:4] + '***' for m in sample_matches)
                 
                 # Create repeater request for manual verification
                 repeater_req = create_repeater_request(
@@ -157,22 +167,22 @@ class InfoDisclosureDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         # High-confidence patterns that indicate definite vulnerability
         verified_patterns = {
             'stack_trace', 'private_key', 'aws_key', 'password', 
-            'database', 'jwt', 'api_key', 'credit_card', 'ssn'
+            'private_key', 'aws_key', 'database', 'credit_card'
         }
         
         return pattern_name in verified_patterns
     
     def _get_severity(self, pattern_name: str) -> str:
         """Get severity level based on pattern type."""
-        critical_patterns = {'private_key', 'aws_key', 'password', 'database', 'credit_card', 'ssn'}
-        high_patterns = {'api_key', 'jwt', 'stack_trace'}
-        
-        if pattern_name in critical_patterns:
+        if pattern_name in {'private_key', 'aws_key', 'database', 'credit_card'}:
             return 'critical'
-        elif pattern_name in high_patterns:
+        if pattern_name in {'api_key', 'password', 'ssn'}:
             return 'high'
-        else:
+        if pattern_name in {'stack_trace'}:
             return 'medium'
+        if pattern_name in {'jwt'}:
+            return 'low'
+        return 'info'  # email, ip_address: normally public
     
     def get_default_config(self) -> Dict[str, Any]:
         return {'verify_ssl': False, 'timeout': 10}

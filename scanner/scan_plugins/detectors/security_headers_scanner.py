@@ -63,7 +63,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             'description': 'Missing X-Frame-Options header',
             'evidence': 'X-Frame-Options header not found',
             'remediation': 'Add X-Frame-Options: DENY or SAMEORIGIN header to prevent clickjacking attacks',
-            'severity': 'medium',
+            'severity': 'low',
             'cwe_id': 'CWE-1021',  # Improper Restriction of Rendered UI Layers
             'valid_values': ['DENY', 'SAMEORIGIN'],
             'check_value': True
@@ -72,7 +72,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             'description': 'Missing X-Content-Type-Options header',
             'evidence': 'X-Content-Type-Options header not found',
             'remediation': 'Add X-Content-Type-Options: nosniff header to prevent MIME-sniffing attacks',
-            'severity': 'medium',
+            'severity': 'low',
             'cwe_id': 'CWE-16',  # Configuration
             'valid_values': ['nosniff'],
             'check_value': True
@@ -81,7 +81,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             'description': 'Missing Strict-Transport-Security (HSTS) header',
             'evidence': 'HSTS header not found',
             'remediation': 'Add Strict-Transport-Security: max-age=31536000; includeSubDomains; preload to enforce HTTPS',
-            'severity': 'high',
+            'severity': 'low',
             'cwe_id': 'CWE-319',  # Cleartext Transmission of Sensitive Information
             'check_value': True,
             'value_check': 'custom_hsts'
@@ -90,7 +90,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             'description': 'Missing Content-Security-Policy header',
             'evidence': 'CSP header not found',
             'remediation': 'Implement Content-Security-Policy to mitigate XSS, data injection, and clickjacking attacks',
-            'severity': 'high',
+            'severity': 'low',
             'cwe_id': 'CWE-1021',
             'check_value': True,
             'value_check': 'custom_csp'
@@ -157,25 +157,25 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         'Server': {
             'description': 'Server header exposes server information',
             'remediation': 'Remove or obfuscate Server header to prevent information disclosure',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         'X-Powered-By': {
             'description': 'X-Powered-By header exposes technology stack',
             'remediation': 'Remove X-Powered-By header to prevent technology fingerprinting',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         'X-AspNet-Version': {
             'description': 'X-AspNet-Version header exposes ASP.NET version',
             'remediation': 'Remove X-AspNet-Version header',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
         'X-AspNetMvc-Version': {
             'description': 'X-AspNetMvc-Version header exposes ASP.NET MVC version',
             'remediation': 'Remove X-AspNetMvc-Version header',
-            'severity': 'low',
+            'severity': 'info',
             'cwe_id': 'CWE-200'
         },
     }
@@ -436,7 +436,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if max_age < 31536000:
                 finding = VulnerabilityFinding(
                     vulnerability_type='security_misconfiguration',
-                    severity='medium',
+                    severity='low',
                     url=url,
                     description='HSTS max-age is too short',
                     evidence=f'max-age={max_age} (recommended: 31536000 or higher)',
@@ -464,7 +464,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if 'preload' not in hsts_value.lower():
             finding = VulnerabilityFinding(
                 vulnerability_type='security_misconfiguration',
-                severity='low',
+                severity='info',
                 url=url,
                 description='HSTS missing preload directive',
                 evidence=f'Strict-Transport-Security: {hsts_value}',
@@ -669,7 +669,7 @@ class SecurityHeadersScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         ]
         combined.append(VulnerabilityFinding(
             vulnerability_type='security_misconfiguration',
-            severity='medium',
+            severity='low',
             url=url,
             description=(
                 'Missing clickjacking protection: neither X-Frame-Options nor '

@@ -104,13 +104,6 @@ JS_RCE_PAYLOADS = [
 # Output indicators of successful command execution
 CMD_OUTPUT_INDICATORS = [
     'uid=',
-    'root:',
-    'www-data',
-    'daemon:',
-    '/bin/bash',
-    '/bin/sh',
-    'Linux',
-    'command not found',
     'ping: ',
     'PING ',
 ]
@@ -482,7 +475,7 @@ class EmailRCEDetectorPlugin(BaseScanPlugin):
 
                     finding = VulnerabilityFinding(
                         vulnerability_type='email_rce',
-                        severity='critical',
+                        
                         url=action,
                         description=(
                             f'Blind time-based email field command injection detected: '
@@ -513,7 +506,7 @@ class EmailRCEDetectorPlugin(BaseScanPlugin):
             except requests.Timeout:
                 finding = VulnerabilityFinding(
                     vulnerability_type='email_rce',
-                    severity='high',
+                    severity='medium',
                     url=action,
                     description='Possible blind OS command injection in email field (request timed out)',
                     evidence=f'Payload: {payload}\nField: {email_field}\nRequest timed out',
@@ -590,7 +583,7 @@ class EmailRCEDetectorPlugin(BaseScanPlugin):
                                 }
                                 finding = VulnerabilityFinding(
                                     vulnerability_type='email_rce',
-                                    severity='critical',
+                                    severity='high',
                                     url=url,
                                     description=(
                                         f'OS command injection in path parameter "{param_name}": '
@@ -684,7 +677,7 @@ class EmailRCEDetectorPlugin(BaseScanPlugin):
                                 }
                                 finding = VulnerabilityFinding(
                                     vulnerability_type='email_rce',
-                                    severity='critical',
+                                    severity='high',
                                     url=url,
                                     description=(
                                         f'JS framework RCE via "{param_name}" parameter: '

@@ -88,33 +88,110 @@ class ScanEngine:
         if not django.apps.apps.is_installed('scanner'):
             logger.warning("Django models not available, skipping database save")
             return []
-        vulnerabilities = []
+
+        # Normalise to dicts
+        normalised = []
         for finding in findings:
-            # Convert VulnerabilityFinding dataclass (or any non-dict) to a plain dict
             if hasattr(finding, 'to_dict'):
                 finding = finding.to_dict()
             elif not isinstance(finding, dict):
                 finding = dataclasses.asdict(finding)
+            normalised.append(finding)
 
-            http_traffic = finding.get('http_traffic', {})
-            confidence = finding.get('confidence') if finding.get('confidence') is not None else finding.get('confidence_score')
+        # Strongest copy first, so dedupe keeps verified/high-confidence
+        def _strength(f):
+            conf = f.get('confidence')
+            if conf is None:
+                conf = f.get('confidence_score') or 0
+            return (bool(f.get('verified')), float(conf or 0))
+
+        normalised.sort(key=_strength, reverse=True)
+
+        try:
+            from scanner.false_positive_filter import FalsePositiveFilter
+            fp_filter = FalsePositiveFilter()
+        except Exception as exc:
+            logger.warning("FP filter unavailable, saving unfiltered: %s", exc)
+            fp_filter = None
+
+        vulnerabilities, seen, dropped = [], set(), 0
+        for finding in normalised:
+            vtype = (finding.get('vulnerability_type') or '').lower()
+            url = finding.get('url') or ''
+            parameter = finding.get('parameter') or ''
+            confidence = finding.get('confidence')
+            if confidence is None:
+                confidence = finding.get('confidence_score')
+            confidence = float(confidence) if confidence is not None else 0.5
+            verified = bool(finding.get('verified'))
+
+            # Informational observations are not vulnerabilities
+            description = (finding.get('description') or '').lower()
+            informational = (
+                'waf detected', 'missing security.txt',
+                'no /clientaccesspolicy.xml', 'no /crossdomain.xml',
+                'server header exposes', 'exposed azure tenant',
+                'exposed us phone number', 'payload blocked by waf',
+                'not a confirmed',
+            )
+            if not verified and any(p in description for p in informational):
+                dropped += 1
+                logger.info("Dropped informational finding %s %s: %s", vtype, url, description[:80])
+                continue
+
+            # Dedupe: parameterised findings by type+path+parameter;
+            # parameter-less ones also by description, so distinct
+            # header/config issues on one URL are not collapsed.
+            if parameter:
+                dedupe_key = (vtype, url.split('?')[0], parameter)
+            else:
+                dedupe_key = (vtype, url, description[:80])
+            if dedupe_key in seen:
+                dropped += 1
+                continue
+
+            # False positive removal (verified findings are exempt)
+            if fp_filter is not None and not verified:
+                traffic = finding.get('http_traffic') or {}
+                result = fp_filter.filter_finding({
+                    'vuln_type': vtype,
+                    'confidence': confidence,
+                    'url': url,
+                    'parameter': parameter,
+                    'response_body': traffic.get('response_body', '') if isinstance(traffic, dict) else '',
+                    'response_headers': traffic.get('response_headers', '') if isinstance(traffic, dict) else '',
+                })
+                if result.is_false_positive:
+                    dropped += 1
+                    logger.info(
+                        "Dropped false positive %s %s (%s): %s",
+                        vtype, url, parameter, result.reason,
+                    )
+                    continue
+
+            seen.add(dedupe_key)
             vuln = Vulnerability.objects.create(
                 scan=scan,
                 vulnerability_type=finding.get('vulnerability_type'),
                 severity=finding.get('severity'),
-                url=finding.get('url'),
+                url=url,
                 parameter=finding.get('parameter'),
                 description=finding.get('description'),
                 evidence=finding.get('evidence'),
                 remediation=finding.get('remediation'),
                 confidence_score=confidence,
-                verified=finding.get('verified'),
-                successful_payloads=finding.get('successful_payloads', []),
-                repeater_data=finding.get('repeater_requests', finding.get('repeater_data', [])),
-                http_traffic=http_traffic,
+                verified=verified,
+                false_positive_status='confirmed' if verified else 'not_reviewed',
+                successful_payloads=finding.get('successful_payloads') or [],
+                repeater_data=finding.get('repeater_requests') or finding.get('repeater_data') or [],
+                http_traffic=finding.get('http_traffic') or {},
             )
             vulnerabilities.append(vuln)
-        logger.info(f"Saved {len(vulnerabilities)} vulnerability(ies) to database for scan {scan.id}")
+
+        logger.info(
+            "Saved %d vulnerability(ies) to database for scan %d (%d dropped as false positive/duplicate)",
+            len(vulnerabilities), scan.id, dropped,
+        )
         return vulnerabilities
 
     def _pre_scan_recon(self, url: str, config: Dict[str, Any]) -> Dict[str, Any]:

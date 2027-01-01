@@ -259,7 +259,7 @@ class JWTScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 evidence=(
                     f'Source: {source} | '
                     f'Header: {json.dumps(header)} | '
-                    f'Payload: {json.dumps(payload)}'
+                    f'Payload claims: {list(payload.keys())}'
                 ),
                 remediation=_REMEDIATION_ALG_NONE,
                 confidence=0.95,
@@ -270,10 +270,10 @@ class JWTScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if config.get('test_weak_alg', True) and alg in _WEAK_ALGORITHMS and alg != 'none':
             findings.append(VulnerabilityFinding(
                 vulnerability_type='jwt',
-                severity='high',
+                severity='info',
                 url=url,
                 description=(
-                    f'JWT uses weak signing algorithm "{header.get("alg")}" '
+                    f'JWT uses HMAC signing algorithm "{header.get("alg")}" '
                     f'(source: {source}). HMAC-based algorithms are susceptible '
                     'to brute-force if the secret is short or predictable.'
                 ),
@@ -283,14 +283,14 @@ class JWTScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     f'Header: {json.dumps(header)}'
                 ),
                 remediation=_REMEDIATION_WEAK_ALG,
-                confidence=0.85,
+                confidence=0.50,
                 cwe_id='CWE-347',
             ))
 
         if config.get('test_no_exp', True) and 'exp' not in payload:
             findings.append(VulnerabilityFinding(
                 vulnerability_type='jwt',
-                severity='medium',
+                severity='low',
                 url=url,
                 description=(
                     f'JWT missing "exp" (expiration) claim (source: {source}). '
@@ -308,7 +308,7 @@ class JWTScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if config.get('test_key_confusion', True) and alg in ('rs256', 'rs384', 'rs512'):
             findings.append(VulnerabilityFinding(
                 vulnerability_type='jwt',
-                severity='high',
+                severity='info',
                 url=url,
                 description=(
                     f'JWT uses RSA algorithm "{header.get("alg")}" (source: {source}). '
@@ -321,7 +321,7 @@ class JWTScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     f'Header: {json.dumps(header)}'
                 ),
                 remediation=_REMEDIATION_KEY_CONFUSION,
-                confidence=0.65,
+                confidence=0.40,
                 cwe_id='CWE-347',
             ))
 
@@ -339,7 +339,7 @@ class JWTScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     evidence=(
                         f'Source: {source} | '
                         f'Sensitive claims found: {exposed} | '
-                        f'Full payload: {json.dumps(payload)}'
+                        f'Claim names only (values redacted): {list(payload.keys())}'
                     ),
                     remediation=_REMEDIATION_SENSITIVE_DATA,
                     confidence=0.80,

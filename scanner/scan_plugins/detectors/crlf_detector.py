@@ -147,13 +147,12 @@ class CRLFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         timeout: int,
     ) -> Optional[VulnerabilityFinding]:
         """Inject a CRLF payload and check for injected headers in the response."""
-        test_params = dict(all_params)
-        test_params[param] = payload
-
+        others = {k: v for k, v in all_params.items() if k != param}
+        qs = urlencode(others)
+        qs += ('&' if qs else '') + f"{param}={payload}"
         try:
             response = requests.get(
-                base_url,
-                params=test_params,
+                f"{base_url}?{qs}",
                 timeout=timeout,
                 verify=verify_ssl,
                 allow_redirects=False,

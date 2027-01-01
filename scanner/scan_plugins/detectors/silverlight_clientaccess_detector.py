@@ -164,23 +164,6 @@ class SilverlightClientAccessDetectorPlugin(BaseScanPlugin):
                     policy_url,
                     response.status_code,
                 )
-                findings.append(VulnerabilityFinding(
-                    vulnerability_type='info_disclosure',
-                    severity='informational',
-                    url=policy_url,
-                    description=(
-                        'No /clientaccesspolicy.xml found (HTTP %d). Silverlight '
-                        'will fall back to /crossdomain.xml; ensure that file is '
-                        'also reviewed for overly permissive grants.'
-                        % response.status_code
-                    ),
-                    evidence=(
-                        f"URL: {policy_url} | Status: {response.status_code}"
-                    ),
-                    remediation=_REMEDIATION_FALLBACK,
-                    confidence=0.70,
-                    cwe_id='CWE-942',
-                ))
 
         except requests.RequestException as exc:
             logger.error("Error fetching %s: %s", policy_url, exc)
@@ -228,7 +211,7 @@ class SilverlightClientAccessDetectorPlugin(BaseScanPlugin):
             if uri == '*':
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='cors',
-                    severity='critical',
+                    severity='low',
                     url=policy_url,
                     description=(
                         'Silverlight client access policy grants access to all '
@@ -245,7 +228,7 @@ class SilverlightClientAccessDetectorPlugin(BaseScanPlugin):
             elif uri.startswith('*'):
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='cors',
-                    severity='high',
+                    severity='low',
                     url=policy_url,
                     description=(
                         f'Silverlight client access policy uses a wildcard '
@@ -270,7 +253,7 @@ class SilverlightClientAccessDetectorPlugin(BaseScanPlugin):
                 )
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='cors',
-                    severity='medium',
+                    severity='info',
                     url=policy_url,
                     description=(
                         'Silverlight client access policy allows all request '

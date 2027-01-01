@@ -212,7 +212,10 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 findings.extend(crlf_findings)
             if crlf_findings:
                 crlf_confirmed = True
-                if 'set-cookie' in confirmed_payload.lower():
+                if 'set-cookie' in confirmed_payload.lower() or any(
+                        'set-cookie' in (sp or '').lower()
+                        for f in crlf_findings
+                        for sp in (f.successful_payloads or [])):
                     set_cookie_confirmed = True
 
         # Phase 3 – response splitting assessment
@@ -342,16 +345,15 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         for label, payload in _CRLF_PAYLOADS:
             if param == '__path__':
                 probe_url = url.rstrip('/') + '/' + payload
-                probe_params = None
             else:
-                probe_url = base_url
-                probe_params = dict(existing_params)
-                probe_params[param] = payload
+                others = {k: v for k, v in existing_params.items() if k != param}
+                qs = urllib.parse.urlencode(others)
+                qs += ('&' if qs else '') + f"{param}={payload}"
+                probe_url = f"{base_url}?{qs}"
 
             try:
                 response = requests.get(
                     probe_url,
-                    params=probe_params,
                     timeout=timeout,
                     verify=verify_ssl,
                     allow_redirects=False,
@@ -538,9 +540,23 @@ class CRLFInjectionDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
         # Marker must land in the body. Content-Length: 0 alone proves
         # nothing (empty redirects have it legitimately).
-        body_split_confirmed = 'MegidoSplit' in response.text
-        if not body_split_confirmed:
+        if 'MegidoSplit' not in response.text:
             return findings
+        try:
+            if param == '__path__':
+                control_url = url.rstrip('/') + '/MegidoSplit'
+            else:
+                others = {k: v for k, v in existing_params.items() if k != param}
+                qs = urllib.parse.urlencode(others)
+                qs += ('&' if qs else '') + f"{param}=MegidoSplit"
+                control_url = f"{base_url}?{qs}"
+            control = requests.get(control_url, timeout=timeout,
+                                   verify=verify_ssl, allow_redirects=False)
+            if 'MegidoSplit' in control.text:
+                return findings  # plain body reflection, not splitting
+        except Exception:
+            return findings
+        body_split_confirmed = True
 
         if body_split_confirmed:
             description = (

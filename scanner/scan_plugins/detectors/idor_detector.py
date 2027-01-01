@@ -45,6 +45,21 @@ _TEST_UUIDS = [
     'ffffffff-ffff-ffff-ffff-ffffffffffff',
 ]
 
+_ID_PARAM_RE = re.compile(r'(?i)(^|_)(id|uid|user|account|order|invoice|'
+                          r'document|file|profile|customer|record|item|post)($|_)')
+_EXCLUDE_PARAMS = {'page','limit','offset','per_page','year','month','day',
+                   'version','v','count','size','sort','price','qty'}
+
+def _soft404(resp, control):
+    '''Control (nonexistent ID) also returns similar 200: not IDOR evidence.'''
+    if control is None or control.status_code != 200:
+        return False
+    if len(control.text) < 100:
+        return False
+    import difflib
+    return difflib.SequenceMatcher(None, resp.text[:4000],
+                                   control.text[:4000]).ratio() > 0.7
+
 _REMEDIATION = (
     "Implement proper access control checks on every object access. "
     "Verify that the authenticated user has permission to access the requested "
@@ -55,6 +70,7 @@ _REMEDIATION = (
 
 
 class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
+    _headers: Dict[str, str] = {}
     """
     IDOR vulnerability detection plugin.
 
@@ -116,6 +132,7 @@ class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         try:
             verify_ssl = config.get('verify_ssl', False)
             timeout = config.get('timeout', 10)
+            self._headers = config.get('headers') or {}
 
             # Test query-string parameters
             parsed = urlparse(url)
@@ -171,6 +188,8 @@ class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         delta = config.get('id_delta', 1)
         sequential_n = config.get('sequential_n', 3)
 
+        if param.lower() in _EXCLUDE_PARAMS or not _ID_PARAM_RE.search(param):
+            return findings
         if _NUMERIC_RE.match(value):
             orig_id = int(value)
             candidates: List[int] = []
@@ -217,26 +236,34 @@ class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             orig_params = dict(all_params)
             orig_params[param] = original_value
             orig_response = requests.get(
-                base_url, params=orig_params, timeout=timeout, verify=verify_ssl
+                base_url, params=orig_params, timeout=timeout, verify=verify_ssl, headers=self._headers
             )
 
             test_params = dict(all_params)
             test_params[param] = candidate_value
             test_response = requests.get(
-                base_url, params=test_params, timeout=timeout, verify=verify_ssl
+                base_url, params=test_params, timeout=timeout, verify=verify_ssl, headers=self._headers
             )
         except Exception as exc:
             logger.debug("IDOR probe failed (param=%s): %s", param, exc)
             return None
 
-        # Significant data if both return 200 with sizeable, differing content
+        control = None
+        try:
+            cp = dict(all_params); cp[param] = '999999937'
+            control = requests.get(base_url, params=cp, timeout=timeout,
+                                   verify=verify_ssl, headers=self._headers)
+        except Exception:
+            pass
+        if _soft404(test_response, control):
+            return None
         if (
             orig_response.status_code == 200 and
             test_response.status_code == 200 and
             len(test_response.text) > 100 and
             len(test_response.text) != len(orig_response.text)
         ):
-            severity = 'high'
+            severity = 'high' if self._headers else 'medium'
             finding = VulnerabilityFinding(
                 vulnerability_type='idor',
                 severity=severity,
@@ -278,12 +305,21 @@ class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             test_params = dict(all_params)
             test_params[param] = candidate_uuid
             test_response = requests.get(
-                base_url, params=test_params, timeout=timeout, verify=verify_ssl
+                base_url, params=test_params, timeout=timeout, verify=verify_ssl, headers=self._headers
             )
         except Exception as exc:
             logger.debug("IDOR UUID probe failed (param=%s): %s", param, exc)
             return None
 
+        control = None
+        try:
+            cp = dict(all_params); cp[param] = str(uuid.uuid4())
+            control = requests.get(base_url, params=cp, timeout=timeout,
+                                   verify=verify_ssl, headers=self._headers)
+        except Exception:
+            pass
+        if _soft404(test_response, control):
+            return None
         if test_response.status_code == 200 and len(test_response.text) > 100:
             finding = VulnerabilityFinding(
                 vulnerability_type='idor',
@@ -333,8 +369,8 @@ class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 test_url = urlunparse(parsed._replace(path=new_path))
 
                 try:
-                    orig_response = requests.get(url, timeout=timeout, verify=verify_ssl)
-                    test_response = requests.get(test_url, timeout=timeout, verify=verify_ssl)
+                    orig_response = requests.get(url, timeout=timeout, verify=verify_ssl, headers=self._headers)
+                    test_response = requests.get(test_url, timeout=timeout, verify=verify_ssl, headers=self._headers)
                 except Exception as exc:
                     logger.debug("IDOR path probe failed: %s", exc)
                     continue
@@ -347,7 +383,7 @@ class IDORDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 ):
                     finding = VulnerabilityFinding(
                         vulnerability_type='idor',
-                        severity='high',
+                        severity='high' if self._headers else 'medium',
                         url=url,
                         description=(
                             f'Potential IDOR in URL path segment (position {idx}): '

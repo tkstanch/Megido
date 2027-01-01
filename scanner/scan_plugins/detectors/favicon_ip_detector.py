@@ -215,7 +215,7 @@ class FaviconIPDetectorPlugin(BaseScanPlugin):
                 if known_product:
                     description_parts.append(f'Favicon matches known product: {known_product}')
 
-                severity = 'medium' if cdn_name else 'low'
+                severity = 'info'
                 confidence = 0.9 if favicon_data else 0.5
 
                 vpoc = None

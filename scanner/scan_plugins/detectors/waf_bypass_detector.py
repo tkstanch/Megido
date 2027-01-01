@@ -362,6 +362,12 @@ class WAFBypassDetectorPlugin(BaseScanPlugin):
         """
         findings = []
         bypass_methods = []
+        try:  # only meaningful if a captcha exists in the first place
+            _base = requests.get(url, timeout=timeout, verify=verify_ssl)
+            if 'captcha' not in _base.text.lower():
+                return findings
+        except Exception:
+            return findings
 
         try:
             # 1. Empty captcha submission

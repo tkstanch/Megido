@@ -106,7 +106,7 @@ PROFILES: Dict[str, Dict[str, Any]] = {
             'cors_scanner',
             'idor_detector',
             'ssrf_detector',
-            'crlf_detector',
+            'crlf_injection_detector',
             'host_header_detector',
             'cache_poisoning_detector',
         ],
@@ -131,7 +131,7 @@ PROFILES: Dict[str, Dict[str, Any]] = {
             'xss_scanner',
             'sqli_scanner',
             'xxe_detector',
-            'crlf_detector',
+            'crlf_injection_detector',
             # A04 - Insecure Design (covered by multiple detectors)
             'csrf_scanner',
             # A05 - Security Misconfiguration
@@ -182,7 +182,7 @@ OWASP_MAPPING: Dict[str, List[str]] = {
     'xss_scanner': ['A03:2021 – Injection'],
     'sqli_scanner': ['A03:2021 – Injection'],
     'xxe_detector': ['A03:2021 – Injection'],
-    'crlf_detector': ['A03:2021 – Injection'],
+    'crlf_injection_detector': ['A03:2021 – Injection'],
     'ssrf_detector': ['A10:2021 – SSRF'],
     'idor_detector': ['A01:2021 – Broken Access Control'],
     'cors_scanner': ['A01:2021 – Broken Access Control', 'A05:2021 – Security Misconfiguration'],

@@ -381,7 +381,7 @@ class JavaScriptHijackingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             stripped = body.lstrip()
             if stripped.startswith(('{', '[')):
                 has_sensitive = bool(_SENSITIVE_KEYWORDS.search(body))
-                severity = 'medium' if has_sensitive else 'low'
+                severity = 'low' if has_sensitive else 'info'
                 confidence = 0.60 if has_sensitive else 0.40
                 snippet = body[:200].replace('\n', ' ')
                 return VulnerabilityFinding(
@@ -409,8 +409,8 @@ class JavaScriptHijackingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
     def _jsonp_severity(callback_name: str, has_sensitive: bool) -> Tuple[str, float]:
         """Return (severity, confidence) for a detected JSONP wrapper."""
         if has_sensitive:
-            return 'high', 0.85
-        return 'medium', 0.70
+            return 'medium', 0.85
+        return 'low', 0.70
 
     @staticmethod
     def _assignment_severity(key: str) -> str:
@@ -423,7 +423,7 @@ class JavaScriptHijackingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         )
         medium_keys = re.compile(r'uid|email|username', re.IGNORECASE)
         if critical_keys.search(key):
-            return 'high'
-        if medium_keys.search(key):
             return 'medium'
+        if medium_keys.search(key):
+            return 'low'
         return 'low'

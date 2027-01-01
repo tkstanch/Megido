@@ -148,8 +148,8 @@ class CookieSecurityScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                  for pattern in self.SENSITIVE_COOKIE_PATTERNS)
                 
                 # Check Secure flag
-                if 'secure' not in cookie_str.lower():
-                    severity = 'high' if is_sensitive else 'medium'
+                if url.startswith('https') and not re.search(r';\s*secure\b', cookie_str, re.I):
+                    severity = 'low' if is_sensitive else 'info'
                     finding = VulnerabilityFinding(
                         vulnerability_type='session_management',
                         severity=severity,
@@ -163,10 +163,10 @@ class CookieSecurityScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     findings.append(finding)
                 
                 # Check HttpOnly flag
-                if is_sensitive and 'httponly' not in cookie_str.lower():
+                if is_sensitive and not re.search(r';\s*httponly\b', cookie_str, re.I):
                     finding = VulnerabilityFinding(
                         vulnerability_type='session_management',
-                        severity='high',
+                        severity='medium',
                         url=url,
                         description=f'Sensitive cookie "{cookie_name}" missing HttpOnly flag',
                         evidence=f'Cookie: {cookie_name} (HttpOnly flag not set)',
@@ -177,8 +177,8 @@ class CookieSecurityScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     findings.append(finding)
                 
                 # Check SameSite attribute
-                if 'samesite' not in cookie_str.lower():
-                    severity = 'medium' if is_sensitive else 'low'
+                if not re.search(r';\s*samesite=', cookie_str, re.I):
+                    severity = 'low' if is_sensitive else 'info'
                     finding = VulnerabilityFinding(
                         vulnerability_type='session_management',
                         severity=severity,
@@ -210,7 +210,7 @@ class CookieSecurityScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     if not cookie_name.startswith('__Secure-') and not cookie_name.startswith('__Host-'):
                         finding = VulnerabilityFinding(
                             vulnerability_type='session_management',
-                            severity='low',
+                            severity='info',
                             url=url,
                             description=f'Sensitive cookie "{cookie_name}" not using security prefix',
                             evidence=f'Cookie: {cookie_name} (no __Secure- or __Host- prefix)',

@@ -128,7 +128,7 @@ class WebSocketScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 # Report the discovered WebSocket endpoint
                 finding = VulnerabilityFinding(
                     vulnerability_type='websocket',
-                    severity='low',
+                    severity='info',
                     url=url,
                     description=f'WebSocket endpoint discovered: {ws_url}',
                     evidence=(
@@ -231,7 +231,7 @@ class WebSocketScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if response.status_code == 101:
             finding = VulnerabilityFinding(
                 vulnerability_type='websocket',
-                severity='high',
+                severity='medium',
                 url=source_url,
                 description=(
                     f'Cross-Site WebSocket Hijacking (CSWSH) potential at {ws_url}. '

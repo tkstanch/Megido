@@ -68,31 +68,12 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
     
     # Signatures that indicate successful file read
     FILE_SIGNATURES = {
-        '/etc/passwd': [
-            'root:x:0:0',
-            'root:.*:/root:/bin',
-            'daemon:',
-            '/bin/bash',
-            '/bin/sh',
-        ],
-        '/etc/hosts': [
-            '127.0.0.1',
-            'localhost',
-            '::1',
-        ],
-        '/etc/group': [
-            'root:x:0:',
-            'daemon:x:',
-        ],
-        'win.ini': [
-            r'\[fonts\]',
-            r'\[extensions\]',
-            '; for 16-bit app support',
-        ],
-        'hosts': [
-            '127.0.0.1',
-            'localhost',
-        ]
+        'passwd': [r'(?m)^root:[x*]:0:0:[^:\n]*:/root:'],
+        'hosts': [r'(?m)^127\.0\.0\.1\s+localhost\b',
+                  r'(?m)^::1\s+.*localhost'],
+        'group': [r'(?m)^root:x:0:', r'(?m)^daemon:x:\d+:'],
+        'win.ini': [r'\[fonts\]', r'; for 16-bit app support'],
+        'boot.ini': [r'\[boot loader\]'],
     }
     
     @property
@@ -136,7 +117,12 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         try:
             verify_ssl = config.get('verify_ssl', False)
             timeout = config.get('timeout', 10)
-            
+            try:
+                self._baseline_text = requests.get(
+                    url, timeout=timeout, verify=verify_ssl).text
+            except Exception:
+                self._baseline_text = ''
+
             # Test for path traversal
             if config.get('test_path_traversal', True):
                 traversal_findings = self._test_path_traversal(url, verify_ssl, timeout)
@@ -214,7 +200,7 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                     evidence=f'Successfully read file: {target_file} using payload: {payload}',
                                     remediation='Use whitelist validation for file paths, avoid user input in file operations, use absolute paths, and implement proper access controls.',
                                     parameter=param_name,
-                                    confidence=0.9,
+                                    confidence=0.95, verified=True,
                                     cwe_id='CWE-22'  # Path Traversal
                                 )
                                 self._attach_vpoc(finding, response, payload, 0.9, reproduction_steps="1. Send GET request with path traversal payload\n2. Observe file content in response")
@@ -345,7 +331,9 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         )
                         
                         # Check for passwd or win.ini
-                        if ('root:' in response.text or '[fonts]' in response.text):
+                        if (re.search(r'root:[x*]:0:0:|\[fonts\]', response.text)
+                                and not re.search(r'root:[x*]:0:0:|\[fonts\]',
+                                                  getattr(self, '_baseline_text', ''))):
                             finding = VulnerabilityFinding(
                                 vulnerability_type='lfi',
                                 severity='high',
@@ -413,6 +401,8 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     logger.debug(f"Error testing PD LFI payload: {e}")
                     continue
                 if any(re.search(sig, response.text, re.IGNORECASE)
+                       and not re.search(sig, getattr(self, '_baseline_text', ''),
+                                         re.IGNORECASE)
                        for sig in self._PD_SIGNATURES):
                     finding = VulnerabilityFinding(
                         vulnerability_type='lfi',
@@ -447,11 +437,11 @@ class LFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             else:
                 return False
         
-        # Check each signature pattern
+        baseline = getattr(self, '_baseline_text', '')
         for pattern in patterns:
-            if re.search(pattern, response_text, re.IGNORECASE):
+            if (re.search(pattern, response_text, re.IGNORECASE)
+                    and not re.search(pattern, baseline, re.IGNORECASE)):
                 return True
-        
         return False
     
     def get_default_config(self) -> Dict[str, Any]:

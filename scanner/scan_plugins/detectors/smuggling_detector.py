@@ -164,7 +164,7 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         wait for more data completing the chunked body, causing a hang.
         """
         raw_request = (
-            "POST / HTTP/1.1\r\n"
+            "POST {path} HTTP/1.1\r\n"
             "Host: {host}\r\n"
             "Content-Type: application/x-www-form-urlencoded\r\n"
             "Content-Length: 6\r\n"
@@ -176,11 +176,8 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             "X"
         )
 
-        elapsed = self._send_raw_probe(url, raw_request, timeout + 10)
-        if elapsed is None:
-            return None
-
-        if elapsed > baseline_time + _TIMING_THRESHOLD:
+        elapsed = self._timing_confirmed(url, raw_request, baseline_time, timeout)
+        if elapsed is not None:
             return VulnerabilityFinding(
                 vulnerability_type='smuggling',
                 severity='high',
@@ -217,7 +214,7 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         passes extra data that poisons the next request.
         """
         raw_request = (
-            "POST / HTTP/1.1\r\n"
+            "POST {path} HTTP/1.1\r\n"
             "Host: {host}\r\n"
             "Content-Type: application/x-www-form-urlencoded\r\n"
             "Content-Length: 3\r\n"
@@ -230,11 +227,8 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             "\r\n"
         )
 
-        elapsed = self._send_raw_probe(url, raw_request, timeout + 10)
-        if elapsed is None:
-            return None
-
-        if elapsed > baseline_time + _TIMING_THRESHOLD:
+        elapsed = self._timing_confirmed(url, raw_request, baseline_time, timeout)
+        if elapsed is not None:
             return VulnerabilityFinding(
                 vulnerability_type='smuggling',
                 severity='high',
@@ -257,6 +251,24 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             )
         return None
 
+
+    def _timing_confirmed(self, url, raw_request, baseline_time, timeout):
+        """Probe must hang twice; benign raw control must stay fast."""
+        control_raw = (
+            "POST {path} HTTP/1.1\r\nHost: {host}\r\n"
+            "Content-Type: application/x-www-form-urlencoded\r\n"
+            "Content-Length: 3\r\nConnection: close\r\n\r\nx=1")
+        control = self._send_raw_probe(url, control_raw, timeout + 10)
+        if control is None or control > baseline_time + 2.0:
+            return None
+        first = self._send_raw_probe(url, raw_request, timeout + 10)
+        if first is None or first <= baseline_time + _TIMING_THRESHOLD:
+            return None
+        second = self._send_raw_probe(url, raw_request, timeout + 10)
+        if second is None or second <= baseline_time + _TIMING_THRESHOLD:
+            return None
+        return second
+
     # ------------------------------------------------------------------
     # Raw TCP helper
     # ------------------------------------------------------------------
@@ -276,7 +288,11 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             port = parsed.port or (443 if parsed.scheme == 'https' else 80)
             use_ssl = parsed.scheme == 'https'
 
-            raw_request = raw_request_template.replace('{host}', host)
+            _path = parsed.path or '/'
+            if parsed.query:
+                _path += '?' + parsed.query
+            raw_request = (raw_request_template.replace('{host}', host)
+                           .replace('{path}', _path))
 
             sock = socket.create_connection((host, port), timeout=timeout)
             if use_ssl:
@@ -299,6 +315,21 @@ class SmugglingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     if not chunk:
                         break
                     response += chunk
+                    if b'\r\n\r\n' in response:
+                        head, _, body = response.partition(b'\r\n\r\n')
+                        head_l = head.lower()
+                        if b'transfer-encoding: chunked' in head_l:
+                            if body.rstrip().endswith(b'0\r\n\r\n') or b'\r\n0\r\n\r\n' in body:
+                                break
+                        elif b'content-length:' in head_l:
+                            try:
+                                cl = int(head_l.split(b'content-length:')[1].split(b'\r\n')[0])
+                                if len(body) >= cl:
+                                    break
+                            except Exception:
+                                pass
+                        else:
+                            break  # headers complete, no body framing
             except socket.timeout:
                 pass  # Expected for timing-based detection
             finally:

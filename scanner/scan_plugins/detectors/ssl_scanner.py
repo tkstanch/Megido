@@ -104,7 +104,7 @@ class SSLScannerPlugin(BaseScanPlugin):
             if parsed.scheme == 'http':
                 finding = VulnerabilityFinding(
                     vulnerability_type='crypto',
-                    severity='high',
+                    severity='info' if parsed.hostname in ('localhost','127.0.0.1','::1') else 'medium',
                     url=url,
                     description='Site uses insecure HTTP protocol',
                     evidence='URL scheme is http:// instead of https://',
@@ -262,9 +262,9 @@ class SSLScannerPlugin(BaseScanPlugin):
         # Test for deprecated protocols (only those available in Python version)
         deprecated_protocols = []
         if hasattr(ssl, 'PROTOCOL_TLSv1'):
-            deprecated_protocols.append((ssl.PROTOCOL_TLSv1, 'TLSv1.0', 'high'))
+            deprecated_protocols.append((ssl.PROTOCOL_TLSv1, 'TLSv1.0', 'low'))
         if hasattr(ssl, 'PROTOCOL_TLSv1_1'):
-            deprecated_protocols.append((ssl.PROTOCOL_TLSv1_1, 'TLSv1.1', 'medium'))
+            deprecated_protocols.append((ssl.PROTOCOL_TLSv1_1, 'TLSv1.1', 'low'))
         
         for protocol_const, protocol_name, severity in deprecated_protocols:
             try:
@@ -342,9 +342,10 @@ class SSLScannerPlugin(BaseScanPlugin):
             content = response.text.lower()
             
             # Look for HTTP resources in HTTPS page
-            if 'http://' in content:
-                # Count occurrences
-                http_count = content.count('http://')
+            import re as _re
+            _res = _re.findall(r'<(?:script|link|img|iframe|video|audio|source|form)[^>]+(?:src|href|action)\s*=\s*["\']http://', content)
+            if _res:
+                http_count = len(_res)
                 
                 finding = VulnerabilityFinding(
                     vulnerability_type='security_misconfiguration',

@@ -280,7 +280,7 @@ class CICDSSRFDetectorPlugin(BaseScanPlugin):
                         verify=verify_ssl,
                     )
                     resp_lower = post_resp.text.lower()
-                    if any(s in resp_lower for s in SSRF_INDICATORS) or post_resp.status_code == 200:
+                    if any(s in resp_lower for s in SSRF_INDICATORS):
                         vpoc = None
                         if HAS_VPOC:
                             vpoc = capture_request_response_evidence(

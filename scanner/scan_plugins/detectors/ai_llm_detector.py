@@ -399,7 +399,7 @@ class AILLMDetectorPlugin(BaseScanPlugin):
                     )
                 finding = VulnerabilityFinding(
                     vulnerability_type='ai_llm',
-                    severity='high',
+                    severity='medium',
                     url=endpoint['url'],
                     description=(
                         f'Prompt injection vulnerability: LLM responded with sensitive '
@@ -468,7 +468,7 @@ class AILLMDetectorPlugin(BaseScanPlugin):
                     )
                 finding = VulnerabilityFinding(
                     vulnerability_type='ai_llm',
-                    severity='high',
+                    severity='medium',
                     url=endpoint['url'],
                     description=(
                         f'LLM-triggered XSS: LLM response contains unsanitized XSS payload '

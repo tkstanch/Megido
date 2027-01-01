@@ -124,7 +124,7 @@ class RFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             for param_name in params.keys():
                 for protocol in self.PROTOCOLS[:2]:  # Test first 2 protocols
                     # Build remote URL with test marker
-                    test_url = f"{protocol}{test_server}/test_rfi.txt?marker={self.TEST_MARKERS[0]}"
+                    test_url = f"{protocol}{test_server}/test_rfi.txt"  # marker only in file content, never in URL
                     
                     test_params = params.copy()
                     test_params[param_name] = [test_url]
@@ -148,6 +148,7 @@ class RFIDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                 remediation='Never use user input directly in file paths, whitelist allowed files, disable allow_url_include in PHP.',
                                 parameter=param_name,
                                 confidence=0.95,
+                                verified=True,
                                 cwe_id='CWE-98'  # Remote File Inclusion
                             )
                             self._attach_vpoc(finding, response, test_url, 0.95, reproduction_steps="1. Send GET request with remote file inclusion payload\n2. Observe remote file execution")

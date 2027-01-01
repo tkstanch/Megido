@@ -158,11 +158,14 @@ class CSRFScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 has_csrf_token = True
                 break
         
+        if not has_csrf_token and any(
+                n in str(form).lower() for n in self.CSRF_TOKEN_NAMES):
+            has_csrf_token = True  # token in data-attr / hidden markup
         if not has_csrf_token:
             # Form lacks CSRF protection
             return VulnerabilityFinding(
                 vulnerability_type='csrf',
-                severity='medium',
+                severity='low' if 'password' in str(form).lower() else 'medium',  # login CSRF is low
                 url=url,
                 description=f'Form without CSRF protection (method: {method})',
                 evidence=f'Form action: {action}, No CSRF token field found',
@@ -185,11 +188,15 @@ class CSRFScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             VulnerabilityFinding if SameSite missing
         """
         # Check Set-Cookie headers
-        set_cookie_headers = response.headers.get('Set-Cookie', '')
-        
-        if set_cookie_headers and 'samesite' not in set_cookie_headers.lower():
+        try:
+            raw = response.raw.headers.getlist('Set-Cookie')
+        except Exception:
+            raw = [response.headers.get('Set-Cookie', '')]
+        missing = [c.split('=', 1)[0] for c in raw
+                   if c and 'samesite' not in c.lower()]
+        if missing:
             # Cookies without SameSite attribute
-            cookie_names = [cookie.name for cookie in response.cookies]
+            cookie_names = missing
             
             finding = VulnerabilityFinding(
                 vulnerability_type='csrf',

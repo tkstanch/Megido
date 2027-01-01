@@ -94,8 +94,8 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
     
     # File signature patterns
     FILE_SIGNATURES = {
-        '/etc/passwd': [r'root:.*:0:0:', r'daemon:', r'/bin/'],
-        'win.ini': [r'\[fonts\]', r'\[extensions\]'],
+        '/etc/passwd': [r'root:[x*]:0:0:'],
+        'win.ini': [r'\[fonts\]'],
     }
     
     @property
@@ -221,6 +221,12 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     payloads += get_pd_payloads('xxe')
                 except ImportError:
                     pass
+            try:
+                baseline_text = requests.post(
+                    url, data='<foo>baseline</foo>', headers=headers,
+                    timeout=timeout, verify=verify_ssl).text
+            except Exception:
+                baseline_text = ''
             for payload in payloads:
                 try:
                     response = requests.post(
@@ -274,7 +280,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         continue
 
                     # Check for /etc/passwd indicators (confirmed file read)
-                    if any(re.search(pattern, response_text) for pattern in self.FILE_SIGNATURES['/etc/passwd']):
+                    if any(re.search(pattern, response_text) and not re.search(pattern, baseline_text) for pattern in self.FILE_SIGNATURES['/etc/passwd']):
                         finding = VulnerabilityFinding(
                             vulnerability_type='xxe',
                             severity='critical',
@@ -282,7 +288,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             description='XXE vulnerability detected - able to read /etc/passwd',
                             evidence=f'Payload succeeded in reading file, found passwd content in response',
                             remediation='Disable XML external entity processing, use safe XML parsers, validate and sanitize XML input.',
-                            confidence=0.95,
+                            confidence=0.95, verified=True,
                             cwe_id='CWE-611'  # XML External Entities
                         )
                         self._attach_vpoc(finding, response, payload, 0.95, reproduction_steps="1. Send request with XXE payload\n2. Observe XML external entity injection response")
@@ -291,7 +297,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         return findings
                     
                     # Check for win.ini indicators (confirmed file read)
-                    if any(re.search(pattern, response_text, re.IGNORECASE) for pattern in self.FILE_SIGNATURES['win.ini']):
+                    if any(re.search(pattern, response_text, re.IGNORECASE) and not re.search(pattern, baseline_text, re.IGNORECASE) for pattern in self.FILE_SIGNATURES['win.ini']):
                         finding = VulnerabilityFinding(
                             vulnerability_type='xxe',
                             severity='critical',
@@ -299,7 +305,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             description='XXE vulnerability detected - able to read win.ini',
                             evidence=f'Payload succeeded in reading Windows file',
                             remediation='Disable XML external entity processing, use safe XML parsers.',
-                            confidence=0.95,
+                            confidence=0.95, verified=True,
                             cwe_id='CWE-611'
                         )
                         self._attach_vpoc(finding, response, payload, 0.95, reproduction_steps="1. Send request with XXE payload\n2. Observe XML external entity injection response")
@@ -313,13 +319,12 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     # suggest the XML parser processed the entity reference.
                     error_indicators = [
                         'java.io.FileNotFoundException',
-                        'XML External Entity',
-                        'External Entity',
-                        'DOCTYPE',
-                        'ENTITY',
+                        'Failed to load external entity',
+                        'failed to load external entity',
                     ]
-                    
-                    if any(indicator in response_text for indicator in error_indicators):
+                    if any(indicator in response_text
+                           and indicator not in baseline_text
+                           for indicator in error_indicators):
                         finding = VulnerabilityFinding(
                             vulnerability_type='xxe',
                             severity='medium',
@@ -327,7 +332,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             description='Possible XXE vulnerability - XML entity processing detected',
                             evidence=f'XML error message in response indicates entity processing',
                             remediation='Disable XML external entity processing.',
-                            confidence=0.6,
+                            confidence=0.5,
                             cwe_id='CWE-611'
                         )
                         self._attach_vpoc(finding, response, payload, 0.6, reproduction_steps="1. Send request with XXE payload\n2. Observe XML external entity injection response")
@@ -347,7 +352,13 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         
         try:
             headers = {'Content-Type': 'application/xml'}
-            
+            try:
+                control = requests.post(url, data='<foo>baseline</foo>',
+                                        headers=headers, timeout=timeout,
+                                        verify=verify_ssl)
+                control_time = control.elapsed.total_seconds()
+            except Exception:
+                return findings
             for payload in self.EXPANSION_PAYLOADS:
                 try:
                     # Send expansion payload
@@ -360,7 +371,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     )
                     
                     # If server responds slowly or errors, might indicate expansion attack worked
-                    if response.elapsed.total_seconds() > 3:
+                    if 'lol' * 50 in response.text or response.elapsed.total_seconds() > max(5, control_time * 3 + 3):
                         finding = VulnerabilityFinding(
                             vulnerability_type='xxe',
                             severity='high',
@@ -368,7 +379,7 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             description='Possible XXE entity expansion vulnerability (DoS)',
                             evidence=f'Server took {response.elapsed.total_seconds():.2f}s to respond to expansion payload',
                             remediation='Disable entity expansion, limit entity nesting depth.',
-                            confidence=0.7,
+                            confidence=0.6,
                             cwe_id='CWE-776'  # Entity Expansion
                         )
                         self._attach_vpoc(finding, response, payload, 0.7, reproduction_steps="1. Send request with XXE payload\n2. Observe XML external entity injection response")
@@ -376,15 +387,16 @@ class XXEDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         return findings
                 
                 except requests.Timeout:
-                    # Timeout might indicate successful expansion attack
+                    if control_time > 2:
+                        continue  # origin already slow, timeout proves nothing
                     finding = VulnerabilityFinding(
                         vulnerability_type='xxe',
-                        severity='high',
+                        severity='medium',
                         url=url,
-                        description='XXE entity expansion vulnerability detected (timeout)',
+                        description='Possible XXE entity expansion (timeout, fast control)',
                         evidence='Server timeout on entity expansion payload',
                         remediation='Disable entity expansion, limit entity nesting depth.',
-                        confidence=0.75,
+                        confidence=0.5,
                         cwe_id='CWE-776'
                     )
                     findings.append(finding)

@@ -38,7 +38,7 @@ _JAVA_MAGIC_B64_PREFIXES = (
 )
 
 # Python pickle opcodes – MARK, GLOBAL, REDUCE all indicate a pickle stream
-_PYTHON_PICKLE_OPCODES = re.compile(rb'[\x80-\x8c][\x00-\x05]|[cgidlp]')
+_PYTHON_PICKLE_OPCODES = re.compile(rb'^\x80[\x02-\x05]')
 
 # PHP serialised strings: s:N:"..."; a:N:{...} O:N:"..."
 _PHP_SERIAL_RE = re.compile(
@@ -49,7 +49,7 @@ _PHP_SERIAL_RE = re.compile(
 
 # Simpler pattern for PHP serialised data in parameter values
 _PHP_SERIAL_SIMPLE_RE = re.compile(
-    r'^(?:s:\d+:".*?";|a:\d+:\{|O:\d+:"[^"]*":\d+:\{|i:\d+;|b:[01];)',
+    r'^(?:s:\d+:".*?";|a:\d+:\{|O:\d+:"[^"]*":\d+:\{)',
     re.DOTALL,
 )
 
@@ -193,34 +193,13 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         self, url: str, location: str, value: str
     ) -> Optional[VulnerabilityFinding]:
         """Detect Java serialized objects (ObjectInputStream magic bytes)."""
-        # Direct check for base64 prefix of magic bytes
-        if any(value.startswith(prefix) for prefix in _JAVA_MAGIC_B64_PREFIXES):
-            return VulnerabilityFinding(
-                vulnerability_type='deserialization',
-                severity='critical',
-                url=url,
-                description=(
-                    f'Java serialized object detected in {location}. '
-                    'If deserialized server-side without validation, this is '
-                    'exploitable for remote code execution via gadget chains.'
-                ),
-                evidence=(
-                    f'Location: {location} | '
-                    f'Value prefix: {value[:32]!r} | '
-                    f'Signature: Java ObjectInputStream magic bytes (base64: rO0…)'
-                ),
-                remediation=_REMEDIATION,
-                confidence=0.90,
-                cwe_id='CWE-502',
-            )
-
         # Try decoding and checking raw bytes
         try:
             decoded = base64.b64decode(value + '==')
-            if decoded.startswith(_JAVA_MAGIC_BYTES):
+            if len(decoded) >= 16 and decoded.startswith(_JAVA_MAGIC_BYTES):
                 return VulnerabilityFinding(
                     vulnerability_type='deserialization',
-                    severity='critical',
+                    severity='high',
                     url=url,
                     description=(
                         f'Java serialized object detected in {location} '
@@ -231,7 +210,7 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         f'Decoded magic bytes: {decoded[:4].hex()}'
                     ),
                     remediation=_REMEDIATION,
-                    confidence=0.90,
+                    confidence=0.75,
                     cwe_id='CWE-502',
                 )
         except Exception:
@@ -247,10 +226,10 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         for attempt in [value, value + '==']:
             try:
                 decoded = base64.b64decode(attempt)
-                if len(decoded) > 2 and _PYTHON_PICKLE_OPCODES.match(decoded):
+                if len(decoded) > 8 and _PYTHON_PICKLE_OPCODES.match(decoded) and decoded.rstrip().endswith(b'.'):
                     return VulnerabilityFinding(
                         vulnerability_type='deserialization',
-                        severity='critical',
+                        severity='high',
                         url=url,
                         description=(
                             f'Python pickle stream detected in {location}. '
@@ -262,7 +241,7 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                             f'Decoded byte prefix: {decoded[:8].hex()}'
                         ),
                         remediation=_REMEDIATION,
-                        confidence=0.85,
+                        confidence=0.72,
                         cwe_id='CWE-502',
                     )
             except Exception:
@@ -277,7 +256,7 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if _PHP_SERIAL_SIMPLE_RE.match(value):
             return VulnerabilityFinding(
                 vulnerability_type='deserialization',
-                severity='critical',
+                severity='high',
                 url=url,
                 description=(
                     f'PHP serialized data detected in {location}. '
@@ -289,7 +268,7 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     f'Value preview: {value[:64]!r}'
                 ),
                 remediation=_REMEDIATION,
-                confidence=0.85,
+                confidence=0.72,
                 cwe_id='CWE-502',
             )
         return None
@@ -303,7 +282,7 @@ class DeserializationDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if _PHP_SERIAL_RE.search(body):
             return VulnerabilityFinding(
                 vulnerability_type='deserialization',
-                severity='high',
+                severity='info',
                 url=url,
                 description=(
                     'PHP serialized data pattern found in response body. '

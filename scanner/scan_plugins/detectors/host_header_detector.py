@@ -29,11 +29,8 @@ logger = logging.getLogger(__name__)
 
 # Malicious Host header values to test
 _PROBE_HOSTS = [
+    'megido-probe.evil.com',
     'evil.com',
-    'localhost',
-    '127.0.0.1',
-    '0.0.0.0',
-    'attacker.evil.com',
 ]
 
 # Additional headers used in some frameworks/proxies
@@ -225,10 +222,10 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if self._is_reset_page(url, response.text):
                 finding = VulnerabilityFinding(
                     vulnerability_type='host_header',
-                    severity='high',
+                    severity='medium',
                     url=url,
                     description=(
-                        f'Host header injection — password reset poisoning: '
+                        f'Host header injection — possible password reset poisoning: '
                         f'injected host "{probe_host}" is reflected on a '
                         f'password-reset page. '
                         'Attack scenario: An attacker can poison password-reset '
@@ -242,11 +239,11 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         f'bounty_eligible: true'
                     ),
                     remediation=_REMEDIATION,
-                    confidence=0.90,
+                    confidence=0.65,
                     cwe_id='CWE-644',
-                    verified=True,
+                    verified=False,
                 )
-                self._attach_vpoc(finding, response, probe_host, 0.90, reproduction_steps="1. Send request with injected Host header\n2. Observe host value reflected in response or redirect")
+                self._attach_vpoc(finding, response, probe_host, 0.65, reproduction_steps="1. Send request with injected Host header\n2. Observe host value reflected in response or redirect")
                 return finding
 
             # Generic body reflection only — no confirmed exploitable impact
@@ -278,10 +275,13 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
         # Check reflection in Location redirect header
         location = response.headers.get('Location', '')
-        if probe_host in location:
+        import urllib.parse as _up
+        _loc_host = (_up.urlparse(
+            location if '://' in location else 'https:' + location).hostname or '')
+        if _loc_host.lower() == probe_host.lower():
             finding = VulnerabilityFinding(
                 vulnerability_type='host_header',
-                severity='high',
+                severity='medium',
                 url=url,
                 description=(
                     f'Host header injection: injected host "{probe_host}" '
@@ -334,7 +334,7 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if probe_host in response.text and probe_host not in baseline_text:
             finding = VulnerabilityFinding(
                 vulnerability_type='host_header',
-                severity='medium',
+                severity='info',
                 url=url,
                 description=(
                     f'Host override header injection via "{override_header}": '
@@ -351,8 +351,9 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     f'bounty_eligible: true'
                 ),
                 remediation=_REMEDIATION,
-                confidence=0.75,
+                confidence=0.40,
                 cwe_id='CWE-644',
+                verified=False,
             )
             self._attach_vpoc(finding, response, probe_host, 0.75, reproduction_steps="1. Send request with injected Host header\n2. Observe host value reflected in response or redirect")
             return finding
@@ -399,13 +400,20 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             except Exception:
                 continue
 
-            if response.status_code in (200, 302) and probe_host in response.text:
+            try:
+                _base = requests.get(reset_url, timeout=timeout,
+                                     verify=verify_ssl).text
+            except Exception:
+                _base = ''
+            if (response.status_code in (200, 302)
+                    and probe_host in response.text
+                    and probe_host not in _base):
                 finding = VulnerabilityFinding(
                     vulnerability_type='host_header',
-                    severity='high',
+                    severity='medium',
                     url=reset_url,
                     description=(
-                        f'Host header injection — password reset poisoning confirmed: '
+                        f'Host header injection — possible password reset poisoning: '
                         f'injected host "{probe_host}" appears in the password-reset '
                         f'response at {reset_url}. '
                         'Attack scenario: An attacker sends the victim a password-reset '
@@ -419,9 +427,9 @@ class HostHeaderDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         f'bounty_eligible: true'
                     ),
                     remediation=_REMEDIATION,
-                    confidence=0.95,
+                    confidence=0.70,
                     cwe_id='CWE-644',
-                    verified=True,
+                    verified=False,
                 )
                 self._attach_vpoc(finding, response, probe_host, 0.95, reproduction_steps="1. Send request with injected Host header\n2. Observe host value reflected in response or redirect")
                 return finding

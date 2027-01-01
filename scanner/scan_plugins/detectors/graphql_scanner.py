@@ -199,7 +199,7 @@ class GraphQLScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
 
         finding = VulnerabilityFinding(
             vulnerability_type='graphql',
-            severity='medium',
+            severity='low',
             url=endpoint_url,
             description=description,
             evidence=(
@@ -211,7 +211,7 @@ class GraphQLScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             ),
             remediation=_REMEDIATION,
             confidence=0.95,
-            cwe_id='CWE-200',
+            cwe_id='CWE-200', verified=True,
         )
         self._attach_vpoc(finding, response, '', 0.95, reproduction_steps="1. Send GraphQL introspection query\n2. Observe schema information in response")
         return finding

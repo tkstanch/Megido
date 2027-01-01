@@ -256,7 +256,7 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 # Browsers reject this combination but it indicates misconfiguration.
                 finding = VulnerabilityFinding(
                     vulnerability_type='cors_misconfiguration',
-                    severity='high',
+                    severity='low',
                     url=url,
                     description=(
                         'CORS wildcard (Access-Control-Allow-Origin: *) combined '
@@ -274,7 +274,7 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             else:
                 finding = VulnerabilityFinding(
                     vulnerability_type='cors_misconfiguration',
-                    severity='medium',
+                    severity='info',
                     url=url,
                     description=(
                         'CORS policy allows all origins '
@@ -300,7 +300,7 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if has_credentials:
                 finding = VulnerabilityFinding(
                     vulnerability_type='cors_misconfiguration',
-                    severity='critical',
+                    severity='medium' if origin == 'null' else 'high',
                     url=url,
                     description=(
                         'CORS policy reflects an untrusted origin back in '
@@ -313,13 +313,14 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
                     remediation=_REMEDIATION_CREDENTIALS,
                     confidence=0.95,
                     cwe_id='CWE-942',
+                    verified=True,
                 )
                 self._attach_vpoc(finding, response, origin, 0.95, reproduction_steps="1. Send request with Origin: attacker.example.com header\n2. Observe Access-Control-Allow-Origin reflects attacker origin")
                 findings.append(finding)
             else:
                 finding = VulnerabilityFinding(
                     vulnerability_type='cors_misconfiguration',
-                    severity='high',
+                    severity='medium',
                     url=url,
                     description=(
                         'CORS policy dynamically reflects the request Origin in '
@@ -338,7 +339,7 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if 'origin' not in vary.lower():
                 finding = VulnerabilityFinding(
                     vulnerability_type='cors_misconfiguration',
-                    severity='low',
+                    severity='info',
                     url=url,
                     description=(
                         'Dynamic Access-Control-Allow-Origin is returned but the '
@@ -379,6 +380,9 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         except requests.RequestException:
             return findings
 
+        acao = response.headers.get('Access-Control-Allow-Origin', '')
+        if acao not in ('*', origin):
+            return findings
         acam = response.headers.get('Access-Control-Allow-Methods', '')
         acah = response.headers.get('Access-Control-Allow-Headers', '')
 
@@ -398,7 +402,7 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if found_risky:
             finding = VulnerabilityFinding(
                 vulnerability_type='cors_misconfiguration',
-                severity='medium',
+                severity='low',
                 url=url,
                 description=(
                     f'CORS preflight allows risky HTTP methods: '
@@ -416,7 +420,7 @@ class CORSScannerPlugin(VPoCDetectorMixin, BaseScanPlugin):
         if acah and '*' in acah:
             finding = VulnerabilityFinding(
                 vulnerability_type='cors_misconfiguration',
-                severity='medium',
+                severity='low',
                 url=url,
                 description=(
                     'CORS preflight allows all request headers '

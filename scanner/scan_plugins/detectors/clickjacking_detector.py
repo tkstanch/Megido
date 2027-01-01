@@ -340,7 +340,7 @@ class ClickjackingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 ))
             else:
                 # HTML page with sensitive actions, or non-HTML — higher severity.
-                severity = 'high' if is_html else 'medium'
+                severity = 'medium' if is_html else 'info'
                 action_note = (
                     f' Sensitive actions that could be hijacked: '
                     f'{", ".join(sensitive_actions[:5])}.'
@@ -469,7 +469,6 @@ class ClickjackingDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
         # Look for buttons / inputs with sensitive action labels
         action_patterns = [
             (r'<(button|input)[^>]*(delete|remove|confirm|transfer|pay)[^>]*>', 'destructive action button'),
-            (r'<(button|input)[^>]*type\s*=\s*["\']?submit["\']?[^>]*>', 'submit button'),
         ]
         for pat, label in action_patterns:
             if re.search(pat, html_body, re.IGNORECASE) and label not in found:

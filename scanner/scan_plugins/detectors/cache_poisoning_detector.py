@@ -30,10 +30,7 @@ _UNKEYED_HEADERS: List[Tuple[str, str]] = [
     ('X-Forwarded-Host', 'evil.com'),
     ('X-Original-URL', '/poisoned-path'),
     ('X-Rewrite-URL', '/poisoned-path'),
-    ('X-Forwarded-Scheme', 'https'),
-    ('X-Forwarded-Proto', 'https'),
     ('X-Host', 'evil.com'),
-    ('X-Forwarded-For', '127.0.0.1'),
 ]
 
 # Cache-control header values that indicate cacheable responses
@@ -123,8 +120,10 @@ class CachePoisoningDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             for header_name, default_probe_value in _UNKEYED_HEADERS:
                 # Use a unique probe value to distinguish reflection from coincidence
                 unique_probe = f"{default_probe_value}-probe-{uuid.uuid4().hex[:8]}"
+                sep = '&' if '?' in url else '?'
+                busted = f"{url}{sep}mgdcb={uuid.uuid4().hex[:12]}"
                 finding = self._probe_header(
-                    url, header_name, unique_probe,
+                    busted, header_name, unique_probe,
                     baseline_text, baseline, verify_ssl, timeout, config
                 )
                 if finding:
@@ -176,12 +175,20 @@ class CachePoisoningDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             return None
 
         is_cacheable = self._is_cacheable(response)
-        severity = 'high' if is_cacheable else 'medium'
+        confirmed = False
+        try:
+            clean = requests.get(url, timeout=timeout, verify=verify_ssl,
+                                 allow_redirects=False)
+            confirmed = (probe_value in clean.text
+                         or probe_value in clean.headers.get('Location', ''))
+        except Exception:
+            pass
+        severity = 'high' if confirmed else ('medium' if is_cacheable else 'low')
 
         reflection_location = 'response body' if reflected_in_body else f'Location header ({location!r})'
 
         description = (
-            f'Web cache poisoning vector detected via header "{header_name}". '
+            f'{"Web cache poisoning confirmed" if confirmed else "Potential cache poisoning (unkeyed reflection, not confirmed cached)"} via header "{header_name}". '
             f'Injected probe value "{probe_value}" was reflected in the {reflection_location}.'
         )
         if is_cacheable and config.get('check_cacheable', True):
@@ -204,8 +211,9 @@ class CachePoisoningDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                 f'Cache-Control: {response.headers.get("Cache-Control", "not set")!r}'
             ),
             remediation=_REMEDIATION,
-            confidence=0.85,
+            confidence=0.95 if confirmed else 0.60,
             cwe_id='CWE-444',
+            verified=confirmed,
         )
         self._attach_vpoc(finding, response, probe_value, 0.85, reproduction_steps="1. Send request with cache-poisoning headers\n2. Observe poisoned response")
         return finding
@@ -214,9 +222,13 @@ class CachePoisoningDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
     def _is_cacheable(response: 'requests.Response') -> bool:
         """Return True if the response appears to be publicly cacheable."""
         cc = response.headers.get('Cache-Control', '').lower()
-        if 'no-store' in cc or 'private' in cc:
+        if 'no-store' in cc or 'private' in cc or 'no-cache' in cc:
             return False
-        if any(v in cc for v in _CACHEABLE_CC_VALUES):
+        import re as _re
+        m = _re.search(r'(?:s-)?max-age=(\d+)', cc)
+        if m:
+            return int(m.group(1)) > 0
+        if 'public' in cc:
             return True
         # Presence of Expires or Age header also indicates cacheability
         if response.headers.get('Expires') or response.headers.get('Age'):

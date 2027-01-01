@@ -175,13 +175,13 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         
                         # Check response for signs of SSRF
                         # Different response or timing might indicate internal access
-                        if (response_time > baseline_time + self.TIMING_THRESHOLD_SECONDS or 
-                            len(test_response.text) != len(baseline_response.text)):
-                            
-                            # Additional checks for metadata or internal content
+                        if True:
                             response_lower = test_response.text.lower()
-                            if any(indicator in response_lower for indicator in 
-                                  ['ami-id', 'instance-id', 'metadata', 'internal', 'private']):
+                            baseline_lower = baseline_response.text.lower()
+                            if any(indicator in response_lower
+                                   and indicator not in baseline_lower
+                                   for indicator in
+                                   ['ami-id', 'instance-id', 'security-credentials']):
                                 finding = VulnerabilityFinding(
                                     vulnerability_type='ssrf',
                                     severity='high',
@@ -190,7 +190,7 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                     evidence=f'Accessed internal target: {target}, Response indicates internal content',
                                     remediation='Implement URL whitelisting, disable unused protocols, block internal IP ranges, use DNS rebinding protection.',
                                     parameter=param_name,
-                                    confidence=0.85,
+                                    confidence=0.9, verified=True,
                                     cwe_id='CWE-918'  # SSRF
                                 )
                                 self._attach_vpoc(finding, test_response, f'http://{target}/', 0.85, reproduction_steps="1. Send request with internal URL payload\n2. Observe response indicating internal network access")
@@ -199,20 +199,10 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                 return findings
                     
                     except requests.Timeout:
-                        # Timeout might indicate internal port scanning
-                        finding = VulnerabilityFinding(
-                            vulnerability_type='ssrf',
-                            severity='medium',
-                            url=url,
-                            description=f'Possible SSRF in parameter "{param_name}" (timeout on internal target)',
-                            evidence=f'Request to {target} timed out, may indicate port scanning capability',
-                            remediation='Implement URL whitelisting and block internal IP ranges.',
-                            parameter=param_name,
-                            confidence=0.6,
-                            cwe_id='CWE-918'
-                        )
-                        findings.append(finding)
-                        return findings
+                        # Timeout alone proves nothing (slow origin, WAF
+                        # tarpit, rate limit). Log only, no finding.
+                        logger.debug(f"SSRF probe timed out: {param_name} -> {target}")
+                        continue
                     except Exception as e:
                         logger.debug(f"Error testing SSRF with {target}: {e}")
         
@@ -232,6 +222,11 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
             if not params:
                 return findings
             
+            try:
+                baseline_lower = requests.get(
+                    url, timeout=timeout, verify=verify_ssl).text.lower()
+            except Exception:
+                baseline_lower = ''
             for param_name in params.keys():
                 # Test AWS metadata
                 for metadata_url in self.CLOUD_METADATA['aws'][:2]:
@@ -248,8 +243,10 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                         
                         # Check for AWS metadata indicators
                         response_text = test_response.text.lower()
-                        if any(indicator in response_text for indicator in 
-                              ['ami-', 'instance-id', 'iam', 'security-credentials']):
+                        if any(indicator in response_text
+                               and indicator not in baseline_lower
+                               for indicator in
+                               ['ami-id', 'instance-id', 'security-credentials']):
                             finding = VulnerabilityFinding(
                                 vulnerability_type='ssrf',
                                 severity='critical',
@@ -258,7 +255,7 @@ class SSRFDetectorPlugin(VPoCDetectorMixin, BaseScanPlugin):
                                 evidence=f'Successfully accessed AWS metadata endpoint: {metadata_url}',
                                 remediation='Block access to 169.254.169.254, implement strict URL validation, use IMDSv2 on AWS.',
                                 parameter=param_name,
-                                confidence=0.95,
+                                confidence=0.95, verified=True,
                                 cwe_id='CWE-918'
                             )
                             self._attach_vpoc(finding, test_response, metadata_url, 0.95, reproduction_steps="1. Send request with internal URL payload\n2. Observe response indicating internal network access")

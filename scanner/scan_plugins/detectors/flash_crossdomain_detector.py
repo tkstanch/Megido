@@ -220,7 +220,7 @@ class FlashCrossdomainDetectorPlugin(BaseScanPlugin):
         if len(access_from_elements) > _BROAD_ALLOWLIST_THRESHOLD:
             findings.append(VulnerabilityFinding(
                 vulnerability_type='cors',
-                severity='informational',
+                severity='info',
                 url=policy_url,
                 description=(
                     f'Flash cross-domain policy contains {len(access_from_elements)} '
@@ -246,7 +246,7 @@ class FlashCrossdomainDetectorPlugin(BaseScanPlugin):
             if domain == '*':
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='cors',
-                    severity='critical',
+                    severity='low',
                     url=policy_url,
                     description=(
                         'Flash cross-domain policy grants access to all domains '
@@ -262,7 +262,7 @@ class FlashCrossdomainDetectorPlugin(BaseScanPlugin):
             elif domain.startswith('*'):
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='cors',
-                    severity='high',
+                    severity='low',
                     url=policy_url,
                     description=(
                         f'Flash cross-domain policy uses a wildcard subdomain grant '
@@ -279,7 +279,7 @@ class FlashCrossdomainDetectorPlugin(BaseScanPlugin):
             if _PRIVATE_IP_RE.search(domain):
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='info_disclosure',
-                    severity='informational',
+                    severity='info',
                     url=policy_url,
                     description=(
                         f'Flash cross-domain policy discloses an internal hostname '
@@ -301,7 +301,7 @@ class FlashCrossdomainDetectorPlugin(BaseScanPlugin):
             if permitted in ('all', 'by-ftp-filename', 'by-content-type'):
                 findings.append(VulnerabilityFinding(
                     vulnerability_type='cors',
-                    severity='medium',
+                    severity='info',
                     url=policy_url,
                     description=(
                         f'Flash cross-domain site-control permits '

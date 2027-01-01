@@ -105,36 +105,16 @@ _CDN_DOMAINS = {
 
 
 def _is_external_redirect(target: str, original_host: str) -> bool:
-    """
-    Return True when *target* resolves to a host that differs from *original_host*.
+    """True only if target host is our test host (evil.com).
 
-    Handles absolute, scheme-relative, and common bypass variants.
-    """
-    target = target.strip()
-
-    # javascript: scheme is always considered an external/dangerous redirect
-    if target.lower().startswith('javascript:'):
-        return True
-
-    # Triple-slash and backslash variants are always suspicious
-    if target.startswith('///') or target.startswith('\\\\') or target.startswith('\\'):
-        return True
-
-    # Normalise scheme-relative URLs so urlparse can handle them
-    if target.startswith('//'):
-        target = 'https:' + target
-
-    try:
-        parsed = urlparse(target)
-        target_host = parsed.hostname or ''
-        if not target_host:
-            return False
-        # Userinfo-based trick: https://trusted.com@evil.com/
-        # urlparse puts the *last* host in hostname, so this is handled naturally.
-        return target_host.lower() != original_host.lower()
-    except Exception:
-        return False
-
+    Any-external-host was an FP source: pages that normally redirect
+    externally (SSO, CDN, logout) flagged on every probe. Redirecting
+    to the payload's host is the actual proof of control."""
+    t = target.strip()
+    if t.lower().startswith('javascript:'):
+        return _TEST_HOST in t.lower()
+    host = OpenRedirectDetectorPlugin._location_host(t)
+    return host == _TEST_HOST or host.endswith('.' + _TEST_HOST)
 
 class OpenRedirectDetectorPlugin(BaseScanPlugin):
     """Open Redirect vulnerability detection plugin."""
@@ -261,6 +241,7 @@ class OpenRedirectDetectorPlugin(BaseScanPlugin):
                     if finding:
                         seen.add(dedup_key)
                         findings.append(finding)
+                        break
 
         except Exception as e:
             logger.error(f"Error in open redirect testing: {e}")
@@ -340,7 +321,7 @@ class OpenRedirectDetectorPlugin(BaseScanPlugin):
                         description=f'Open Redirect via Location header in parameter "{param_name}" (nuclei-templates payload)',
                         evidence=f'Payload: {payload!r} | Response status: {response.status_code} | Location: {location}',
                         remediation=_REMEDIATION, parameter=param_name,
-                        confidence=0.9, cwe_id='CWE-601', vpoc=vpoc))
+                        confidence=0.95, verified=True, cwe_id='CWE-601', vpoc=vpoc))
                     logger.info(f"Found open redirect via PD payload in {param_name}")
                     return findings
         return findings
