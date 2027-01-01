@@ -2,7 +2,7 @@
 {% block content %}
 {% include 'components/ai_panel.html' %}
 
-<div style="padding:20px;background:#f8fafc;min-height:100vh">
+<div style="padding:20px;background:#f8fafc;min-height:100vh;color:#0f172a">
 <div style="background:#0f172a;color:#fff;padding:20px;border-radius:12px">
 <h1 style="margin:0;font-size:22px">Filter Analysis Lab</h1>
 <p style="margin:6px 0 0;color:#94a3b8;font-size:13px">Character probing | Encoding matrix | Fingerprint | Scanner integration ON</p>
@@ -15,10 +15,10 @@
 <form method="POST" action="/bypasser/api/analyze/">
 {% csrf_token %}
 <label style="font-size:11px;font-weight:700">Target URL</label>
-<input name="target_url" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px;font-size:12px" placeholder="https://target.com/search?q=FUZZ" required>
+<input name="target_url" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;color:#0f172a;background:#ffffff" placeholder="https://target.com/search?q=FUZZ" required>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
-<div><label style="font-size:11px">Method</label><select name="method" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px"><option>GET</option><option>POST</option></select></div>
-<div><label style="font-size:11px">Param</label><input name="param" style="width:100%;padding:8px;border:1px solid #e2e8f0;border-radius:8px" value="q"></div>
+<div><label style="font-size:11px">Method</label><select name="method" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a;background:#ffffff"><option>GET</option><option>POST</option></select></div>
+<div><label style="font-size:11px">Param</label><input name="param" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;color:#0f172a;background:#ffffff" value="q"></div>
 </div>
 <div style="margin-top:12px">
 <label style="font-size:11px;font-weight:700;color:#0f172a">💉 Custom Characters / Emojis to Probe (optional)</label>
